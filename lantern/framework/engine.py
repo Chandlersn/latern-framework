@@ -1,0 +1,452 @@
+"""One execution path for observations, grounded inference and re-projection."""
+
+from dataclasses import replace
+
+from ..core import Axis
+from .bindings import Domain, synthesize
+from .contracts import (Cycle, Limits, Memory, Observation, Plan, Proposal, Result, Review,
+                        Rule, Step, Task, frozen, name, same)
+from .retention import checked_steps, restore, select, stages
+from .reflection import expand, reflect
+from .routes import audit_routes, choose_paths, outstanding, routes_for
+
+
+def _index(items, expected):
+    table = {}
+    for item in items:
+        if not isinstance(item, expected) or name(item.key) in table:
+            raise ValueError("定义类型不匹配或名称重复")
+        table[item.key] = item
+    return frozen(table)
+
+
+def _dependencies(goals, known, rules):
+    wanted = set(goals).difference(known)
+    while True:
+        size = len(wanted)
+        for rule in rules:
+            if rule.output in wanted:
+                wanted.update(k for k in rule.inputs if k not in known)
+        if len(wanted) == size:
+            return wanted
+
+
+def _propose(task, ready, values, proposer):
+    if not ready:
+        return ()
+    options = {r.key: r for r in ready}
+    if proposer is None:
+        return tuple(Proposal(r.key, r.question, r.principle.prediction, r.principle.refutation)
+                     for r in ready)
+    visible = frozen({k: values[k] for r in ready for k in r.inputs})
+    proposals = tuple(proposer(task, ready, visible))
+    seen = set()
+    for p in proposals:
+        if not isinstance(p, Proposal) or p.rule not in options or p.rule in seen:
+            raise ValueError("候选必须指向当前可用且不重复的规则")
+        seen.add(p.rule)
+    return proposals
+
+
+class Lantern:
+    """Immutable domain bindings. Per-task state lives only in run()."""
+
+    def __init__(self, axes, rules=(), *, version):
+        self.version = name(version)
+        self.axes = _index(axes, Axis)
+        self.rules = _index(rules, Rule)
+        if not self.axes:
+            raise ValueError("需要至少一个可观察维度")
+        for a in self.axes.values():
+            name(a.question)
+            if type(a.cost) is not int or a.cost < 1:
+                raise ValueError("读取成本应为正整数")
+        available = set(self.axes)
+        principles = {}
+        expressions = {}
+        for rule in self.rules.values():
+            p = rule.principle
+            if principles.setdefault(p.key, p) != p:
+                raise ValueError("同名原理必须有相同的依据和条件")
+            if rule.expression is not None:
+                expressions.setdefault(rule.expression, set()).add(rule.output)
+        aliases = {}
+        for group in expressions.values():
+            if len(group) > 1:
+                for output in group:
+                    aliases.setdefault(output, set()).update(group - {output})
+        self._aliases = frozen({k: frozenset(v) for k, v in aliases.items()})
+        # Cycles with an observation entering them are legal. A closed loop
+        # with no external evidence cannot establish any of its own premises.
+        while True:
+            before = len(available)
+            for rule in self.rules.values():
+                if available.issuperset(rule.inputs):
+                    available.add(rule.output)
+            if before == len(available):
+                break
+        for rule in self.rules.values():
+            if not available.issuperset(rule.inputs):
+                raise ValueError(f"缺少输入定义或存在无观察起点的循环 {rule.key}")
+        self.dimensions = frozenset(available)
+        self.gaps = ()
+        self.domain = None
+
+    @classmethod
+    def from_types(cls, axes, fields, operators, targets, *, version, depth=3, max_rules=256,
+                   reserve=()):
+        """Request named results by semantic role, unit and scope instead of expression."""
+        axes = tuple(axes)
+        if {a.key for a in axes} != set(fields):
+            raise ValueError("每项原始观察都必须有且只有一份字段说明")
+        domain = Domain(fields, operators, targets, reserve, depth, max_rules)
+        rules, gaps = synthesize(domain.fields, domain.operators, domain.targets,
+                                 depth=depth, max_rules=max_rules)
+        app = cls(axes, rules, version=version)
+        app.domain = domain
+        app.dimensions = app.dimensions.union(targets)
+        app.gaps = gaps
+        return app
+
+    def plan(self, task, *, limits=Limits()):
+        """Inspect possible dependency layers without material, model calls or evaluation."""
+        if not isinstance(task, Task) or not self.dimensions.issuperset(task.goals):
+            raise ValueError("目标维度尚未登记")
+        wanted = _dependencies(task.goals, (), self.rules.values())
+        axes = tuple(a for k, a in self.axes.items() if k in wanted)
+        found = {a.key for a in axes}
+        pending = [r for r in self.rules.values() if r.output in wanted]
+        layers = []
+        while pending:
+            layer = tuple(Step.from_rule(r) for r in pending if found.issuperset(r.inputs))
+            if not layer:
+                raise ValueError("规则无法从观察出发")
+            bound = {s.rule for s in layer}
+            pending = [r for r in pending if r.key not in bound]
+            found.update(s.output for s in layer)
+            layers.append(layer)
+        routes, complete = routes_for(task.goals, self.axes, self.rules.values(), limits.route_limit)
+        gaps = tuple(g for g in self.gaps if g.goal in task.goals)
+        return Plan(self.version, task, axes, tuple(layers), routes, gaps, complete)
+
+    def reflect(self, task, result=None, *, limits=Limits()):
+        """Diagnose gaps and propose grounded extensions without observing any values."""
+        return reflect(self, task, result, limits)
+
+    def expand(self, report, *, version, selected=None, axes=None):
+        """Compile selected hypotheses into a separate domain with no inherited answers."""
+        return expand(self, report, version, selected, axes)
+
+    def reopen(self, task, memory):
+        """Only reuse a summary from the same domain and subject revision."""
+        if not isinstance(memory, Memory) or (
+                memory.version, memory.subject, memory.revision) != (
+                self.version, task.subject, task.revision):
+            raise ValueError("摘要与当前框架版本、对象或材料版本不匹配")
+        if not self.dimensions.issuperset(memory.values):
+            raise ValueError("摘要含有未登记的维度")
+        return frozen(restore(memory.values, memory.recipes, self.rules))
+
+    def run(self, task, facts=None, *, reader=None, proposer=None, memory=None, limits=Limits()):
+        """Run one isolated task, including alternative paths and source checks."""
+        if not isinstance(task, Task) or not isinstance(limits, Limits):
+            raise TypeError("需要 Task 和 Limits")
+        return _Execution(self, task, facts, reader, proposer, memory, limits).run()
+
+    def evolve(self, task, facts=None, *, reader=None, proposer=None, bind=None,
+               limits=Limits(), max_trials=8, max_new_axes=None, simplify=False,
+               strategy="greedy", answer_loss=0):
+        """Grow greedily, compare initial unions, or revisit branches after each gain."""
+        from .evolution import evolve
+        return evolve(self, task, facts, reader, proposer, bind, limits, max_trials, max_new_axes,
+                      simplify, strategy, answer_loss)
+
+    def simplify(self, task, facts=None, *, reader=None, proposer=None, limits=Limits()):
+        """Find a reversible, independently replayed structure for this task."""
+        from .reduction import simplify
+        return simplify(self, task, facts, reader, proposer, limits)
+
+
+class _Execution:
+    """The audit log is write-only during inference. Scheduling uses IDs and statuses."""
+
+    def __init__(self, app, task, facts, reader, proposer, memory, limits, *, evidence=None):
+        self.app, self.task, self.limits = app, task, limits
+        self.reader, self.proposer = reader, proposer
+        self.facts = {} if facts is None else dict(facts)
+        if not app.axes.keys() >= self.facts.keys():
+            raise ValueError("直接输入只能提供已登记的观察维度")
+        self.supplied = {k for k, v in self.facts.items() if v is not None}
+        self.plan = app.plan(task, limits=limits)
+        prior = {} if memory is None else app.reopen(task, memory)
+        for k in self.supplied.intersection(prior):
+            if not same(prior[k], self.facts[k]):
+                raise ValueError("新读数与旧摘要矛盾，请更新材料版本并重新观察")
+        # A fresh confirmation must not count an old summary as a witness.
+        self.prior = prior
+        # The same expression can be bound to a target name in one rule
+        # and used under its original name in a longer derivation.
+        self.aliases = {g: app._aliases.get(g, frozenset()).difference(task.confirm)
+                        for g in task.confirm}
+        fresh = _dependencies(task.confirm, (), app.rules.values())
+        downstream = set(task.confirm).union(*self.aliases.values())
+        while True:
+            previous = len(downstream)
+            for rule in app.rules.values():
+                if not downstream.isdisjoint(rule.inputs):
+                    downstream.add(rule.output)
+            if len(downstream) == previous:
+                break
+        fresh.update(downstream)
+        self.active = {k: v for k, v in prior.items() if k not in fresh}
+        self.accepted = {}
+        self.routes, self.complete = self.plan.routes, self.plan.complete
+        if memory is not None:
+            self.accepted.update((k, app.rules[k]) for k in memory.recipes
+                                 if app.rules[k].output not in fresh and fresh.isdisjoint(app.rules[k].inputs))
+            self.routes, self.complete = routes_for(
+                task.goals, app.axes, app.rules.values(), limits.route_limit,
+                seeds=set(self.active), supplied=self.supplied)
+        self.sources, self.unavailable = {}, set()
+        # Only original readings are shared between alternatives. Each version
+        # must derive, verify and compact its answers again, without old recipes.
+        self.evidence = evidence
+        self.reused = {}
+        if evidence is not None:
+            for axis in self.plan.observations:
+                k = axis.key
+                if k not in evidence:
+                    continue
+                obs = self.reused[k] = evidence[k]
+                if obs.status == "known":
+                    self.active[k], self.sources[k] = obs.value, obs.source
+                else:
+                    self.unavailable.add(k)
+        self.passed, self.blocked = set(), set()
+        self.spent = self.checks = 0
+        self.history = []
+        self.conflict = ()
+
+    def audit(self):
+        # Unlock dependants only from established confirmations. Two pending
+        # claims cannot corroborate each other in a cycle.
+        waiting = set(self.task.confirm)
+        while True:
+            aliases = set().union(*(self.aliases[g] for g in waiting))
+            held = {r.key for r in self.app.rules.values()
+                    if r.output in aliases or not waiting.isdisjoint(r.inputs)}
+            audits = audit_routes(self.task, self.routes, self.sources, self.unavailable,
+                                  self.passed, self.blocked, self.conflict, held=held,
+                                  supplied=self.supplied if self.reader is None else None)
+            unlocked = {a.goal for a in audits if a.disjoint and a.goal in waiting}
+            if not unlocked:
+                return audits
+            waiting.difference_update(unlocked)
+
+    def pending(self, audits):
+        return tuple(outstanding(audits, self.task, self.limits, self.supplied))
+
+    @property
+    def remaining(self):
+        budget = self.limits.read_budget
+        return None if budget is None else budget-self.spent
+
+    def affordable(self, path):
+        return (not path.missing or self.remaining is None or
+                any(self.app.axes[k].cost <= self.remaining for k in path.missing))
+
+    def observe(self, routes, log):
+        for route in routes:
+            order = sorted(route.observations, key=lambda k: k not in self.supplied)
+            for k in order:
+                if k in self.sources:
+                    continue
+                if k in self.unavailable:
+                    break
+                axis = self.app.axes[k]
+                if self.remaining is not None and self.remaining < axis.cost:
+                    continue
+                if k in self.supplied:
+                    obs = Observation("known", self.facts[k], self.task.subject)
+                elif self.reader is not None:
+                    obs = self.reader(self.task, axis)
+                else:
+                    log[k] = Observation("unknown")
+                    self.unavailable.add(k)
+                    break
+                if not isinstance(obs, Observation):
+                    raise TypeError("读取器必须返回 Observation")
+                self.spent += axis.cost
+                log[k] = obs
+                if obs.status in ("conflict", "outside"):
+                    self.conflict = (k,)
+                    return obs.status
+                if self.evidence is not None:
+                    self.evidence[k] = obs
+                if obs.status == "unknown":
+                    self.unavailable.add(k)
+                    break
+                if any(k in v and not same(v[k], obs.value) for v in (self.active, self.prior)):
+                    self.conflict = (k,)
+                    return "conflict"
+                self.active[k] = obs.value
+                self.sources[k] = obs.source
+
+    def ready(self):
+        routes = self.pending(self.audit())
+        eligible = {k for p in routes for k in p.route.rules if k not in self.passed}
+        return tuple(r for k, r in self.app.rules.items()
+                     if k in eligible and self.active.keys() >= set(r.inputs))
+
+    def verify(self, proposals, reviews):
+        before = frozen(self.active)
+        for proposal in proposals:
+            rule = self.app.rules[proposal.rule]
+            if self.checks + len(stages(rule)) > self.limits.checks:
+                return "check_limit"
+            for step, status, value in checked_steps(rule, before):
+                self.checks += 1
+                question = proposal if step.key == rule.key else Proposal(
+                    step.key, step.question, step.principle.prediction, step.principle.refutation)
+                reviews.append(Review(question, step.inputs, step.output, step.principle, status, value))
+            if status != "accepted":
+                self.blocked.add(rule.key)
+                continue
+            key = rule.output
+            if any(key in v and not same(v[key], value) for v in (self.active, self.prior)):
+                self.conflict = (key,)
+                self.blocked.add(rule.key)
+                return "conflict"
+            self.active[key] = value
+            self.accepted[rule.key] = rule
+            self.passed.add(rule.key)
+
+    def compact(self, targets, stop):
+        if stop is None:
+            policy = replace(self.limits, capacity=None, loss=0)
+            protected = tuple(targets)
+        else:
+            policy = self.limits
+            protected = tuple(k for k in self.task.protected if k in targets)
+        choice = select(self.active, tuple(self.accepted.values()), targets, protected, policy)
+        seeds = {k: self.active[k] for k in choice.keys}
+        snapshot = Memory(self.app.version, self.task.subject, self.task.revision, seeds, choice.recipes)
+        replayed = self.app.reopen(self.task, snapshot)
+        for k in targets:
+            if k not in choice.missing and (k not in replayed or not same(self.active[k], replayed[k])):
+                raise ValueError(f"精简后无法复现 {k}，请检查规则是否依赖隐含状态")
+        if not set(protected).issubset(replayed):
+            snapshot = None
+            if stop == "resolved":
+                stop = "capacity" if choice.optimal else "search_limit"
+        return choice, snapshot, replayed, stop
+
+    def result(self, stop, answers=None, needs=(), memory=None):
+        answers = frozen(answers or {})
+        missing = tuple(k for k in self.task.goals if k not in answers)
+        return Result(stop, answers, missing, needs, memory, tuple(self.history), self.spent,
+                      self.conflict, self.audit(), self.plan.gaps, self.app.version, self.task)
+
+    def run(self):
+        if not self.complete:
+            return self.result("route_limit")
+        for number in range(1, self.limits.rounds+1):
+            observed = dict(self.reused) if number == 1 else {}
+            reviews = []
+            paths = tuple(p for p in self.pending(self.audit()) if self.affordable(p))
+            requested, price, optimal = choose_paths(
+                paths, self.task, self.app.axes, self.supplied, self.reader is not None,
+                self.remaining, self.limits.route_limit)
+            stop = self.observe(requested, observed)
+            projected = tuple(self.active)
+            ready = () if stop else self.ready()
+            proposals, cross_checks = (), ()
+            if ready and self.checks >= self.limits.checks:
+                stop = "check_limit"
+            elif ready:
+                rank_only = self.proposer is not None and self.limits.proposal_policy == "rank"
+                if not rank_only or len(ready) > 1:
+                    proposals = _propose(self.task, ready, self.active, self.proposer)
+                # The proposer may prioritize questions but cannot conceal a
+                # competing conclusion by omitting its corresponding rule.
+                # With ranking only, an empty list leaves the registered order intact.
+                if rank_only or proposals or self.passed or self.active.keys() & set(self.task.goals):
+                    chosen = {p.rule for p in proposals}
+                    omitted = tuple(r for r in ready if r.key not in chosen)
+                    cross_checks = tuple(r.key for r in omitted)
+                    proposals += _propose(self.task, omitted, self.active, None)
+                    stop = self.verify(proposals, reviews)
+                else:
+                    # An empty proposal leaves these paths untested, not rejected.
+                    stop = "no_candidate"
+
+            def log(selection, restored, reason):
+                self.history.append(Cycle(number, frozen(observed), projected,
+                                          tuple(r.key for r in ready), proposals, tuple(reviews),
+                                          selection, tuple(restored), reason, requested, cross_checks,
+                                          price, optimal, tuple(self.reused) if number == 1 else ()))
+
+            if stop is not None:
+                log(None, (), stop)
+                return self.result(stop)
+
+            audits = self.audit()
+            todo = self.pending(audits)
+            open_paths = set(todo)
+            pending_rules = {k for p in todo for k in p.route.rules if k not in self.passed}
+            unconfirmed = {a.goal for a in audits if a.goal in self.task.confirm and not a.disjoint}
+            answers = {k: self.active[k] for k in self.task.goals
+                       if k in self.active and k not in unconfirmed}
+            missing = set(self.task.goals).difference(answers)
+            need_keys = {k for a in audits for p in a.paths
+                         if (a.goal in missing and p.status == "unavailable") or p in open_paths
+                         for k in p.missing}
+            needs = tuple(k for k in self.app.axes if k in need_keys)
+            continuing = any(self.affordable(p) for p in todo)
+            if continuing and number == self.limits.rounds:
+                stop = "round_limit"
+            elif not continuing:
+                if todo:
+                    stop = "read_limit"
+                elif unconfirmed.intersection(self.active):
+                    stop = "needs_confirmation"
+                elif missing:
+                    stop = "needs_evidence" if needs else "no_candidate"
+                else:
+                    stop = "resolved"
+
+            # Unfinished competing routes must not be bypassed by resuming
+            # from a provisional value that looks like a settled answer.
+            if stop and (any(p.route.goal in self.active for p in todo)
+                         or any(self.app.rules[k].output in self.active for k in pending_rules)):
+                log(None, (), stop)
+                return self.result(stop, needs=needs)
+            if stop and unconfirmed.intersection(self.active):
+                log(None, (), stop)
+                return self.result(stop, answers, needs)
+
+            targets = {k: self.task.weights[k] for k in answers}
+            # Keep provisional values until independent goals finish, so
+            # that later rounds cannot mistake them for missing evidence.
+            for k in self.task.confirm:
+                if k in unconfirmed and k in self.active:
+                    targets[k] = self.task.weights[k]
+            # Protect operands of unfinished joins. A rejected route has no
+            # further claim on working memory.
+            for audit in audits:
+                for path in audit.paths:
+                    waiting = path.status in ("unavailable", "awaiting_confirmation")
+                    if path not in open_paths and not (audit.goal in missing and waiting):
+                        continue
+                    for k in path.route.rules:
+                        if k not in self.passed and k not in self.blocked:
+                            rule = self.app.rules[k]
+                            for dim in (*rule.inputs, rule.output):
+                                if dim in self.active:
+                                    targets.setdefault(dim, 1)
+            choice, memory, restored, stop = self.compact(targets, stop)
+            log(choice, restored, stop)
+            if stop is not None:
+                return self.result(stop, answers, needs, memory)
+            self.active = dict(restored)
+        raise AssertionError("运行轮次未正确终止")

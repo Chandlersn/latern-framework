@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>灯笼实验 04 · 保留多少个维度才够用？</title>
+<style>
+:root{--ink:#173936;--muted:#48655e;--line:#cedad1;--green:#086558;--paper:#f7f6ef}
+*{box-sizing:border-box}
+body{background:var(--paper);font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif;color:var(--ink);margin:0}
+main{max-width:1030px;margin:auto;padding:28px 25px}
+header,nav,.flex,.quantity,.bar,.stats{display:flex;align-items:center;gap:12px}
+header,.flex,.stats{justify-content:space-between}
+header{padding-bottom:15px;border-bottom:1px solid var(--line);letter-spacing:.06em;font-size:14px}
+a{color:var(--green);text-underline-offset:4px}
+h1,h2{font-family:Georgia,"Songti SC",SimSun,serif;line-height:1.3}
+h1{font-size:clamp(27px,4vw,43px);margin:24px 0 7px}
+h2{font-size:21px;margin:0}
+p{margin:6px 0 18px}
+small,footer{font-size:14px;color:var(--muted)}
+nav,.flex{flex-wrap:wrap}
+nav{gap:4px}
+button,select{background:transparent;font:inherit;font-size:15px;color:var(--ink);border:1px solid var(--line);cursor:pointer;padding:7px 13px;border-radius:8px}
+button:hover,select:hover{border-color:var(--green)}
+button[aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #2879c7;outline-offset:3px}
+button:disabled{opacity:.5;cursor:default}
+#fold{padding:6px 8px;background:#fffefa}
+article{margin-top:15px;background:#fffefa;border:1px solid var(--line);border-radius:18px;overflow:hidden;font-variant-numeric:tabular-nums}
+section{padding:23px 26px;min-width:0}
+label{font-weight:600}
+output{font-size:25px;color:var(--green);font-weight:620}
+.quantity{gap:6px;flex-wrap:wrap}
+.quantity button{padding:5px 11px;font-size:14px}
+input{width:100%;margin:18px 0 0;cursor:pointer;accent-color:var(--green)}
+.split{display:grid;grid-template-columns:1.22fr 1fr;border-top:1px solid var(--line)}
+aside{background:#ebf3ed;padding:23px 25px}
+#rows{display:grid;gap:5px;margin:17px 0 13px}
+.bar{gap:10px;color:var(--muted);min-height:34px;font-size:15px}
+.bar span{width:34px;white-space:nowrap}
+.track{flex:1;background:#edf0ea;height:17px;border-radius:4px;overflow:hidden}
+.fill{height:100%;background:#b8c7bf}
+.bar b{font-weight:550;min-width:66px;text-align:right}
+.bar em{font-style:normal;font-size:13px;min-width:40px;text-align:right}
+.useful{color:var(--ink)}
+.useful .fill{background:#76ac9d}
+.chosen,.chosen b{font-weight:700;color:var(--green)}
+.chosen .fill{background:var(--green)}
+.chosen em{font-weight:650}
+#pick{font-size:33px;line-height:1.3;display:block;margin-bottom:6px;color:var(--green)}
+#reason{font-size:15px;margin-bottom:13px}
+ol{padding-left:23px;font-size:15px}
+li{margin:5px 0}
+.stats{margin-top:17px;padding-top:13px;border-top:1px solid #c5dacf;align-items:flex-start}
+.stats b{display:block;font-size:21px;font-weight:630}
+#context{margin-top:15px;display:block}
+details{border-top:1px solid var(--line);margin-top:17px;padding:15px 0}
+summary{font-weight:620;cursor:pointer}
+details p{max-width:56em;margin-top:9px}
+footer{margin-top:7px}
+@media(max-width:800px){.split{grid-template-columns:1fr}aside{border-top:1px solid var(--line)}}
+@media(max-width:520px){main{padding:17px 13px}section,aside{padding:17px 14px}header{font-size:13px}.bar{gap:6px;font-size:14px}.bar b{min-width:57px}.bar em{min-width:34px}button{padding:6px 10px}.stats{gap:5px}.stats small{font-size:13px}.stats b{font-size:19px}}
+</style>
+<main>
+<header><strong>灯笼实验　/　04</strong><a href="../lantern/BALANCE.md">原理与测试结果</a></header>
+<h1>保留多少个维度才够用？</h1>
+<p>先找验证集上答对最多的组合，再试试能省掉几条规则。拖动滑块，观察哪些维度退出，哪些会被替换。</p>
+<div class="flex">
+<nav id="datasets" aria-label="实验材料"></nav>
+<select id="fold" aria-label="数据分折"></select>
+</div>
+<article>
+<section>
+<div class="flex">
+<label for="loss">允许准确率降低　<output for="loss" id="pp">0</output> 个百分点</label>
+<div class="quantity">
+<button id="strict">保留最高分</button>
+<button id="five">降幅上限 5 个百分点</button>
+<button id="next">再精简一档</button>
+</div>
+</div>
+<input type="range" min="0" value="0" step="1" max="1000" id="loss">
+<div class="flex"><small id="threshold"></small><small id="limit"></small></div>
+</section>
+<div class="split">
+<section>
+<h2>各维度数下的最高分</h2>
+<div id="rows"></div>
+<small>深绿为当前选择，浅绿为其他有效取舍。灰色表示已有更少维度的组合达到同样或更高的分数。</small>
+</section>
+<aside aria-live="polite">
+<strong id="pick"></strong>
+<p id="reason"></p>
+<ol id="rules"></ol>
+<div class="stats">
+<div><small>验证准确率</small><b id="acc"></b></div>
+<div><small>平均提问</small><b id="queries"></b></div>
+<div><small>平均读数</small><b id="fields"></b></div>
+</div>
+</aside>
+</div>
+</article>
+<small id="context"></small>
+<details><summary>逐组对比保留的问题</summary><div id="compare"></div></details>
+<details><summary>怎样理解维度数和读数？</summary>
+<p>每个可供选择的投影问题算一维。同一测量值上的两个阈值算两个问题，读数可以复用。也有一些关系只用一问，却需要两项读数。具体处理一条样本时，程序可能只用到部分问题。</p>
+<p>每根条形都来自该维度数下得分最高的一组问题。相邻两组可以完全不同。零维只按训练中最常见的标签作答。样本较少时，允许的降幅可能还不足以少答对一条。</p>
+<p>面票与力学为人工样本。企鹅按年份划分，鸢尾花和小麦各有五折，每次查看其中一折。这里只展示验证集，测试结果单独保存在实验记录中。</p>
+</details>
+<footer>候选先经过学科条件检查，阈值只在训练集拟合。最优范围限于本轮候选、预算和选问规则。　<a href="../lantern/balance_results.json">查看记录</a></footer>
+</main>
+<script type="application/json" id="report">[{"name":"面票","goal":"判断模拟集市是否收票","splits":[{"limits":{"axes":5,"questions":3,"fields":4},"train_n":64,"pool":[{"question":"票面约定由谁单独负责结算？","op":"value","left":"指定方","right":"","threshold":null},{"question":"面馆今天能正常结算吗？","op":"value","left":"面馆","right":"","threshold":null},{"question":"商户联盟今天能正常结算吗？","op":"value","left":"联盟","right":"","threshold":null},{"question":"票据的载体是什么？","op":"value","left":"载体","right":"","threshold":null},{"question":"到店日是否不晚于截止日？","op":"before","left":"到店日","right":"截止日","threshold":null}],"levels":[{"dimensions":0,"frontier":true,"evaluated":1,"rules":[],"validation":{"total":64,"correct":48,"unanimous":0,"unanimous_correct":0,"unsupported":0,"questions":0,"fields":0}},{"dimensions":1,"frontier":false,"evaluated":5,"rules":[0],"validation":{"total":64,"correct":48,"unanimous":0,"unanimous_correct":0,"unsupported":0,"questions":0,"fields":0}},{"dimensions":2,"frontier":true,"evaluated":10,"rules":[1,4],"validation":{"total":64,"correct":56,"unanimous":16,"unanimous_correct":16,"unsupported":0,"questions":96,"fields":128}},{"dimensions":3,"frontier":false,"evaluated":10,"rules":[0,1,4],"validation":{"total":64,"correct":56,"unanimous":16,"unanimous_correct":16,"unsupported":0,"questions":96,"fields":128}},{"dimensions":4,"frontier":true,"evaluated":5,"rules":[0,1,2,4],"validation":{"total":64,"correct":64,"unanimous":64,"unanimous_correct":64,"unsupported":0,"questions":128,"fields":192}},{"dimensions":5,"frontier":false,"evaluated":1,"rules":[0,1,2,3,4],"validation":{"total":64,"correct":64,"unanimous":64,"unanimous_correct":64,"unsupported":0,"questions":128,"fields":192}}]}]},{"name":"力与位移","goal":"这一个恒力是否做正功","splits":[{"limits":{"axes":3,"questions":2,"fields":2},"train_n":16,"pool":[{"question":"恒力分量 ≤ 0？","op":"cut","left":"恒力分量","right":"","threshold":0},{"question":"位移分量 ≤ 0？","op":"cut","left":"位移分量","right":"","threshold":0},{"question":"恒力分量和位移分量的方向组合在坐标轴反转下属于哪一组？","op":"orientation","left":"恒力分量","right":"位移分量","threshold":null}],"levels":[{"dimensions":0,"frontier":true,"evaluated":1,"rules":[],"validation":{"total":16,"correct":8,"unanimous":0,"unanimous_correct":0,"unsupported":0,"questions":0,"fields":0}},{"dimensions":1,"frontier":true,"evaluated":3,"rules":[2],"validation":{"total":16,"correct":16,"unanimous":16,"unanimous_correct":16,"unsupported":0,"questions":16,"fields":32}},{"dimensions":2,"frontier":false,"evaluated":3,"rules":[0,2],"validation":{"total":16,"correct":16,"unanimous":16,"unanimous_correct":16,"unsupported":0,"questions":16,"fields":32}},{"dimensions":3,"frontier":false,"evaluated":1,"rules":[0,1,2],"validation":{"total":16,"correct":16,"unanimous":16,"unanimous_correct":16,"unsupported":0,"questions":16,"fields":32}}]}]},{"name":"企鹅","goal":"区分企鹅种类","splits":[{"limits":{"axes":4,"questions":3,"fields":2},"train_n":109,"pool":[{"question":"喙长 ÷ 喙深 ≤ 2.396538？","op":"ratio","left":"喙长","right":"喙深","threshold":2.39653847385443},{"question":"鳍长 ≤ 199.5？","op":"cut","left":"鳍长","right":"","threshold":199.5},{"question":"喙深 ≤ 16.65？","op":"cut","left":"喙深","right":"","threshold":16.65},{"question":"喙长 ≤ 42.65？","op":"cut","left":"喙长","right":"","threshold":42.65},{"question":"体重 ≤ 4325？","op":"cut","left":"体重","right":"","threshold":4325.0},{"question":"鳍长 ≤ 204？","op":"cut","left":"鳍长","right":"","threshold":204.0},{"question":"喙深 ≤ 16.45？","op":"cut","left":"喙深","right":"","threshold":16.450000000000003},{"question":"喙长 ÷ 喙深 ≤ 2.901654？","op":"ratio","left":"喙长","right":"喙深","threshold":2.9016539618155113},{"question":"体重 ≤ 4175？","op":"cut","left":"体重","right":"","threshold":4175.0},{"question":"喙长 ≤ 50.25？","op":"cut","left":"喙长","right":"","threshold":50.25}],"levels":[{"dimensions":0,"frontier":true,"evaluated":1,"rules":[],"validation":{"total":114,"correct":50,"unanimous":0,"unanimous_correct":0,"unsupported":0,"questions":0,"fields":0}},{"dimensions":1,"frontier":true,"evaluated":10,"rules":[5],"validation":{"total":114,"correct":94,"unanimous":52,"unanimous_correct":46,"unsupported":0,"questions":114,"fields":114}},{"dimensions":2,"frontier":true,"evaluated":45,"rules":[0,6],"validation":{"total":114,"correct":109,"unanimous":91,"unanimous_correct":91,"unsupported":0,"questions":181,"fields":228}},{"dimensions":3,"frontier":false,"evaluated":120,"rules":[0,1,6],"validation":{"total":114,"correct":109,"unanimous":91,"unanimous_correct":91,"unsupported":0,"questions":181,"fields":228}},{"dimensions":4,"frontier":false,"evaluated":210,"rules":[0,1,2,6],"validation":{"total":114,"correct":109,"unanimous":91,"unanimous_correct":91,"unsupported":0,"questions":181,"fields":228}}]}]},{"name":"鸢尾花","goal":"区分鸢尾花种类","splits":[{"limits":{"axes":4,"questions":3,"fields":2},"train_n":90,"pool":[{"question":"花瓣宽 ≤ 0.8？","op":"cut","left":"花瓣宽","right":"","threshold":0.8},{"question":"花瓣长 ≤ 2.45？","op":"cut","left":"花瓣长","right":"","threshold":2.45},{"question":"萼片长 ≤ 5.75？","op":"cut","left":"萼片长","right":"","threshold":5.75},{"question":"萼片长 ÷ 萼片宽 ≤ 1.83364？","op":"ratio","left":"萼片长","right":"萼片宽","threshold":1.833639705882353},{"question":"花瓣长 ÷ 花瓣宽 ≤ 3.6625？","op":"ratio","left":"花瓣长","right":"花瓣宽","threshold":3.6624999999999996},{"question":"萼片宽 ≤ 3.05？","op":"cut","left":"萼片宽","right":"","threshold":3.05},{"question":"花瓣宽 ≤ 1.55？","op":"cut","left":"花瓣宽","right":"","threshold":1.55},{"question":"花瓣长 ≤ 4.85？","op":"cut","left":"花瓣长","right":"","threshold":4.85},{"question":"花瓣长 ÷ 花瓣宽 ≤ 2.885417？","op":"ratio","left":"花瓣长","right":"花瓣宽","threshold":2.8854166666666665},{"question":"萼片长 ≤ 6.25？","op":"cut","left":"萼片长","right":"","threshold":6.25},{"question":"萼片宽 ≤ 2.95？","op":"cut","left":"萼片宽","right":"","threshold":2.95},{"question":"萼片长 ÷ 萼片宽 ≤ 2.152199？","op":"ratio","left":"萼片长","right":"萼片宽","threshold":2.152199074074074}],"levels":[{"dimensions":0,"frontier":true,"evaluated":1,"rules":[],"validation":{"total":30,"correct":10,"unanimous":0,"unanimous_correct":0,"unsupported":0,"questions":0,"fields":0}},{"dimensions":1,"frontier":true,"evaluated":12,"rules":[0],"validation":{"total":30,"correct":20,"unanimous":10,"unanimous_correct":10,"unsupported":0,"questions":30,"fields":30}},{"dimensions":2,"frontier":true,"evaluated":66,"rules":[1,7],"validation":{"total":30,"correct":28,"unanimous":10,"unanimous_correct":10,"unsupported":0,"questions":50,"fields":30}},{"dimensions":3,"frontier":false,"evaluated":220,"rules":[1,2,7],"validation":{"total":30,"correct":28,"unanimous":10,"unanimous_correct":10,"unsupported":0,"questions":50,"fields":30}},{"dimensions":4,"frontier":false,"evaluated":495,"rules":[1,2,3,7],"validation":{"total":30,"correct":28,"unanimous":10,"unanimous_correct":10,"unsupported":0,"questions":50,"fields":30}}]},{"limits":{"axes":4,"questions":3,"fields":2},"train_n":90,"pool":[{"question":"花瓣宽 ≤ 0.7？","op":"cut","left":"花瓣宽","right":"","threshold":0.7},{"question":"花瓣长 ≤ 2.45？","op":"cut","left":"花瓣长","right":"","threshold":2.45},{"question":"花瓣长 ÷ 花瓣宽 ≤ 3.645833？","op":"ratio","left":"花瓣长","right":"花瓣宽","threshold":3.645833333333333},{"question":"萼片长 ÷ 萼片宽 ≤ 1.826471？","op":"ratio","left":"萼片长","right":"萼片宽","threshold":1.8264705882352943},{"question":"萼片长 ≤ 5.75？","op":"cut","left":"萼片长","right":"","threshold":5.75},{"question":"萼片宽 ≤ 2.95？","op":"cut","left":"萼片宽","right":"","threshold":2.95},{"question":"花瓣宽 ≤ 1.7？","op":"cut","left":"花瓣宽","right":"","threshold":1.7000000000000002},{"question":"花瓣长 ≤ 4.75？","op":"cut","left":"花瓣长","right":"","threshold":4.75},{"question":"花瓣长 ÷ 花瓣宽 ≤ 2.724747？","op":"ratio","left":"花瓣长","right":"花瓣宽","threshold":2.724747474747475},{"question":"萼片长 ≤ 6.25？","op":"cut","left":"萼片长","right":"","threshold":6.25},{"question":"萼片长 ÷ 萼片宽 ≤ 2.245？","op":"ratio","left":"萼片长","right":"萼片宽","threshold":2.245}],"levels":[{"dimensions":0,"frontier":true,"evaluated":1,"rules":[],"validation":{"total":30,"correct":10,"unanimous":0,"unanimous_correct":0,"unsupported":0,"questions":0,"fields":0}},{"dimensions":1,"frontier":true,"evaluated":11,"rules":[0],"validation":{"total":30,"correct":20,"unanimous":10,"unanimous_correct":10,"unsupported":0,"questions":30,"fields":30}},{"dimensions":2,"frontier":true,"evaluated":55,"rules":[0,6],"validation":{"total":30,"correct":28,"unanimous":20,"unanimous_correct":19,"unsupported":0,"questions":50,"fields":30}},{"dimensions":3,"frontier":false,"evaluated":165,"rules":[0,1,6],"validation":{"total":30,"correct":28,"unanimous":20,"unanimous_correct":19,"unsupported":0,"questions":50,"fields":30}},{"dimensions":4,"frontier":false,"evaluated":330,"rules":[0,1,2,6],"validation":{"total":30,"correct":28,"unanimous":20,"unanimous_correct":19,"unsupported":0,"questions":50,"fields":30}}]},{"limits":{"axes":4,"questions":3,"fields":2},"train_n":90,"pool":[{"question":"花瓣宽 ≤ 0.75？","op":"cut","left":"花瓣宽","right":"","threshold":0.75},{"question":"花瓣长 ≤ 2.5？","op":"cut","left":"花瓣长","right":"","threshold":2.5},{"question":"萼片长 ÷ 萼片宽 ≤ 1.958261？","op":"ratio","left":"萼片长","right":"萼片宽","threshold":1.9582608695652177},{"question":"花瓣长 ÷ 花瓣宽 ≤ 3.645833？","op":"ratio","left":"花瓣长","right":"花瓣宽","threshold":3.645833333333333},{"question":"萼片长 ≤ 5.55？","op":"cut","left":"萼片长","right":"","threshold":5.55},{"question":"萼片宽 ≤ 3.05？","op":"cut","left":"萼片宽","right":"","threshold":3.05},{"question":"花瓣长 ≤ 4.85？","op":"cut","left":"花瓣长","right":"","threshold":4.85},{"question":"花瓣宽 ≤ 1.65？","op":"cut","left":"花瓣宽","right":"","threshold":1.65},{"question":"花瓣长 ÷ 花瓣宽 ≤ 2.745726？","op":"ratio","left":"花瓣长","right":"花瓣宽","threshold":2.7457264957264957},{"question":"萼片长 ≤ 6.25？","op":"cut","left":"萼片长","right":"","threshold":6.25},{"question":"萼片长 ÷ 萼片宽 ≤ 2.224014？","op":"ratio","left":"萼片长","right":"萼片宽","threshold":2.2240143369175627},{"question":"萼片宽 ≤ 2.95？","op":"cut","left":"萼片宽","right":"","threshold":2.95}],"levels":[{"dimensions":0,"frontier":true,"evaluated":1,"rules":[],"validation":{"total":30,"correct":10,"unanimous":0,"unanimous_correct":0,"unsupported":0,"questions":0,"fields":0}},{"dimensions":1,"frontier":true,"evaluated":12,"rules":[0],"validation":{"total":30,"correct":20,"unanimous":10,"unanimous_correct":10,"unsupported":0,"questions":30,"fields":30}},{"dimensions":2,"frontier":true,"evaluated":66,"rules":[0,7],"validation":{"total":30,"correct":30,"unanimous":10,"unanimous_correct":10,"unsupported":0,"questions":50,"fields":30}},{"dimensions":3,"frontier":false,"evaluated":220,"rules":[0,1,7],"validation":{"total":30,"correct":30,"unanimous":10,"unanimous_correct":10,"unsupported":0,"questions":50,"fields":30}},{"dimensions":4,"frontier":false,"evaluated":495,"rules":[0,1,2,7],"validation":{"total":30,"correct":30,"unanimous":10,"unanimous_correct":10,"unsupported":0,"questions":50,"fields":30}}]},{"limits":{"axes":4,"questions":3,"fields":2},"train_n":90,"pool":[{"question":"花瓣宽 ≤ 0.8？","op":"cut","left":"花瓣宽","right":"","threshold":0.8},{"question":"花瓣长 ≤ 2.5？","op":"cut","left":"花瓣长","right":"","threshold":2.5},{"question":"萼片长 ÷ 萼片宽 ≤ 1.715686？","op":"ratio","left":"萼片长","right":"萼片宽","threshold":1.715686274509804},{"question":"萼片长 ≤ 5.55？","op":"cut","left":"萼片长","right":"","threshold":5.55},{"question":"花瓣长 ÷ 花瓣宽 ≤ 3.5？","op":"ratio","left":"花瓣长","right":"花瓣宽","threshold":3.5},{"question":"萼片宽 ≤ 3.05？","op":"cut","left":"萼片宽","right":"","threshold":3.05},{"question":"花瓣宽 ≤ 1.65？","op":"cut","left":"花瓣宽","right":"","threshold":1.65},{"question":"花瓣长 ≤ 4.95？","op":"cut","left":"花瓣长","right":"","threshold":4.95},{"question":"花瓣长 ÷ 花瓣宽 ≤ 2.745726？","op":"ratio","left":"花瓣长","right":"花瓣宽","threshold":2.7457264957264957},{"question":"萼片长 ≤ 6.15？","op":"cut","left":"萼片长","right":"","threshold":6.15},{"question":"萼片长 ÷ 萼片宽 ≤ 2.224014？","op":"ratio","left":"萼片长","right":"萼片宽","threshold":2.2240143369175627},{"question":"萼片宽 ≤ 2.95？","op":"cut","left":"萼片宽","right":"","threshold":2.95}],"levels":[{"dimensions":0,"frontier":true,"evaluated":1,"rules":[],"validation":{"total":30,"correct":10,"unanimous":0,"unanimous_correct":0,"unsupported":0,"questions":0,"fields":0}},{"dimensions":1,"frontier":true,"evaluated":12,"rules":[0],"validation":{"total":30,"correct":20,"unanimous":10,"unanimous_correct":10,"unsupported":0,"questions":30,"fields":30}},{"dimensions":2,"frontier":true,"evaluated":66,"rules":[0,6],"validation":{"total":30,"correct":29,"unanimous":10,"unanimous_correct":10,"unsupported":0,"questions":50,"fields":30}},{"dimensions":3,"frontier":true,"evaluated":220,"rules":[0,6,7],"validation":{"total":30,"correct":30,"unanimous":20,"unanimous_correct":20,"unsupported":0,"questions":61,"fields":41}},{"dimensions":4,"frontier":false,"evaluated":495,"rules":[0,1,6,7],"validation":{"total":30,"correct":30,"unanimous":20,"unanimous_correct":20,"unsupported":0,"questions":61,"fields":41}}]},{"limits":{"axes":4,"questions":3,"fields":2},"train_n":90,"pool":[{"question":"花瓣宽 ≤ 0.8？","op":"cut","left":"花瓣宽","right":"","threshold":0.8},{"question":"花瓣长 ≤ 2.45？","op":"cut","left":"花瓣长","right":"","threshold":2.45},{"question":"萼片长 ÷ 萼片宽 ≤ 1.745098？","op":"ratio","left":"萼片长","right":"萼片宽","threshold":1.7450980392156863},{"question":"萼片长 ≤ 5.85？","op":"cut","left":"萼片长","right":"","threshold":5.85},{"question":"花瓣长 ÷ 花瓣宽 ≤ 3.378571？","op":"ratio","left":"花瓣长","right":"花瓣宽","threshold":3.378571428571429},{"question":"萼片宽 ≤ 3.15？","op":"cut","left":"萼片宽","right":"","threshold":3.1500000000000004},{"question":"花瓣宽 ≤ 1.65？","op":"cut","left":"花瓣宽","right":"","threshold":1.65},{"question":"花瓣长 ≤ 4.85？","op":"cut","left":"花瓣长","right":"","threshold":4.85},{"question":"花瓣长 ÷ 花瓣宽 ≤ 2.885417？","op":"ratio","left":"花瓣长","right":"花瓣宽","threshold":2.8854166666666665},{"question":"萼片长 ≤ 6.15？","op":"cut","left":"萼片长","right":"","threshold":6.15},{"question":"萼片宽 ≤ 2.95？","op":"cut","left":"萼片宽","right":"","threshold":2.95},{"question":"萼片长 ÷ 萼片宽 ≤ 2.327381？","op":"ratio","left":"萼片长","right":"萼片宽","threshold":2.3273809523809526}],"levels":[{"dimensions":0,"frontier":true,"evaluated":1,"rules":[],"validation":{"total":30,"correct":10,"unanimous":0,"unanimous_correct":0,"unsupported":0,"questions":0,"fields":0}},{"dimensions":1,"frontier":true,"evaluated":12,"rules":[0],"validation":{"total":30,"correct":20,"unanimous":10,"unanimous_correct":10,"unsupported":0,"questions":30,"fields":30}},{"dimensions":2,"frontier":true,"evaluated":66,"rules":[0,6],"validation":{"total":30,"correct":30,"unanimous":10,"unanimous_correct":10,"unsupported":0,"questions":50,"fields":30}},{"dimensions":3,"frontier":false,"evaluated":220,"rules":[0,1,6],"validation":{"total":30,"correct":30,"unanimous":10,"unanimous_correct":10,"unsupported":0,"questions":50,"fields":30}},{"dimensions":4,"frontier":false,"evaluated":495,"rules":[0,1,2,6],"validation":{"total":30,"correct":30,"unanimous":10,"unanimous_correct":10,"unsupported":0,"questions":50,"fields":30}}]}]},{"name":"小麦","goal":"区分小麦品种","splits":[{"limits":{"axes":4,"questions":3,"fields":2},"train_n":126,"pool":[{"question":"周长 ≤ 13.98？","op":"cut","left":"周长","right":"","threshold":13.98},{"question":"粒宽 ≤ 3.1555？","op":"cut","left":"粒宽","right":"","threshold":3.1555},{"question":"面积 ≤ 13.385？","op":"cut","left":"面积","right":"","threshold":13.385},{"question":"粒长 ≤ 5.4525？","op":"cut","left":"粒长","right":"","threshold":5.4525},{"question":"沟长 ≤ 5.509？","op":"cut","left":"沟长","right":"","threshold":5.509},{"question":"不对称系数 ≤ 3.592？","op":"cut","left":"不对称系数","right":"","threshold":3.5919999999999996},{"question":"粒长 ÷ 粒宽 ≤ 1.738817？","op":"ratio","left":"粒长","right":"粒宽","threshold":1.7388173478466238},{"question":"4π × 面积 ÷ 周长² ≤ 0.8686247？","op":"circularity","left":"面积","right":"周长","threshold":0.8686247241077972},{"question":"沟长 ≤ 5.5755？","op":"cut","left":"沟长","right":"","threshold":5.5755},{"question":"周长 ≤ 15.3？","op":"cut","left":"周长","right":"","threshold":15.3},{"question":"粒长 ≤ 5.887？","op":"cut","left":"粒长","right":"","threshold":5.8870000000000005},{"question":"面积 ≤ 16.15？","op":"cut","left":"面积","right":"","threshold":16.15},{"question":"粒宽 ≤ 3.5195？","op":"cut","left":"粒宽","right":"","threshold":3.5195},{"question":"不对称系数 ≤ 2.8255？","op":"cut","left":"不对称系数","right":"","threshold":2.8255},{"question":"粒长 ÷ 粒宽 ≤ 1.757567？","op":"ratio","left":"粒长","right":"粒宽","threshold":1.7575665403239096},{"question":"4π × 面积 ÷ 周长² ≤ 0.8974288？","op":"circularity","left":"面积","right":"周长","threshold":0.8974288371389035}],"levels":[{"dimensions":0,"frontier":true,"evaluated":1,"rules":[],"validation":{"total":42,"correct":14,"unanimous":0,"unanimous_correct":0,"unsupported":0,"questions":0,"fields":0}},{"dimensions":1,"frontier":true,"evaluated":16,"rules":[0],"validation":{"total":42,"correct":28,"unanimous":0,"unanimous_correct":0,"unsupported":0,"questions":42,"fields":42}},{"dimensions":2,"frontier":true,"evaluated":120,"rules":[2,4],"validation":{"total":42,"correct":40,"unanimous":0,"unanimous_correct":0,"unsupported":0,"questions":69,"fields":69}},{"dimensions":3,"frontier":true,"evaluated":560,"rules":[0,4,13],"validation":{"total":42,"correct":41,"unanimous":0,"unanimous_correct":0,"unsupported":0,"questions":84,"fields":84}},{"dimensions":4,"frontier":false,"evaluated":1820,"rules":[0,1,4,13],"validation":{"total":42,"correct":41,"unanimous":0,"unanimous_correct":0,"unsupported":0,"questions":84,"fields":84}}]},{"limits":{"axes":4,"questions":3,"fields":2},"train_n":126,"pool":[{"question":"周长 ≤ 13.98？","op":"cut","left":"周长","right":"","threshold":13.98},{"question":"面积 ≤ 13.385？","op":"cut","left":"面积","right":"","threshold":13.385},{"question":"粒宽 ≤ 3.2385？","op":"cut","left":"粒宽","right":"","threshold":3.2385},{"question":"粒长 ≤ 5.543？","op":"cut","left":"粒长","right":"","threshold":5.543},{"question":"沟长 ≤ 5.509？","op":"cut","left":"沟长","right":"","threshold":5.509},{"question":"粒长 ÷ 粒宽 ≤ 1.738817？","op":"ratio","left":"粒长","right":"粒宽","threshold":1.7388173478466238},{"question":"4π × 面积 ÷ 周长² ≤ 0.8695584？","op":"circularity","left":"面积","right":"周长","threshold":0.8695584340583953},{"question":"不对称系数 ≤ 4.013？","op":"cut","left":"不对称系数","right":"","threshold":4.013},{"question":"沟长 ≤ 5.5755？","op":"cut","left":"沟长","right":"","threshold":5.5755},{"question":"面积 ≤ 16.215？","op":"cut","left":"面积","right":"","threshold":16.215},{"question":"粒长 ≤ 5.8415？","op":"cut","left":"粒长","right":"","threshold":5.8415},{"question":"粒宽 ≤ 3.5095？","op":"cut","left":"粒宽","right":"","threshold":3.5095},{"question":"周长 ≤ 15.17？","op":"cut","left":"周长","right":"","threshold":15.17},{"question":"不对称系数 ≤ 2.83？","op":"cut","left":"不对称系数","right":"","threshold":2.83},{"question":"粒长 ÷ 粒宽 ≤ 1.703287？","op":"ratio","left":"粒长","right":"粒宽","threshold":1.7032870756363576},{"question":"4π × 面积 ÷ 周长² ≤ 0.8747525？","op":"circularity","left":"面积","right":"周长","threshold":0.8747525314837203}],"levels":[{"dimensions":0,"frontier":true,"evaluated":1,"rules":[],"validation":{"total":42,"correct":14,"unanimous":0,"unanimous_correct":0,"unsupported":0,"questions":0,"fields":0}},{"dimensions":1,"frontier":true,"evaluated":16,"rules":[0],"validation":{"total":42,"correct":28,"unanimous":0,"unanimous_correct":0,"unsupported":0,"questions":42,"fields":42}},{"dimensions":2,"frontier":true,"evaluated":120,"rules":[12,13],"validation":{"total":42,"correct":37,"unanimous":0,"unanimous_correct":0,"unsupported":0,"questions":69,"fields":69}},{"dimensions":3,"frontier":true,"evaluated":560,"rules":[0,4,13],"validation":{"total":42,"correct":39,"unanimous":0,"unanimous_correct":0,"unsupported":0,"questions":84,"fields":84}},{"dimensions":4,"frontier":false,"evaluated":1820,"rules":[0,3,4,13],"validation":{"total":42,"correct":39,"unanimous":0,"unanimous_correct":0,"unsupported":0,"questions":84,"fields":84}}]},{"limits":{"axes":4,"questions":3,"fields":2},"train_n":126,"pool":[{"question":"周长 ≤ 14？","op":"cut","left":"周长","right":"","threshold":14.0},{"question":"粒宽 ≤ 3.237？","op":"cut","left":"粒宽","right":"","threshold":3.237},{"question":"面积 ≤ 13.435？","op":"cut","left":"面积","right":"","threshold":13.434999999999999},{"question":"粒长 ≤ 5.5475？","op":"cut","left":"粒长","right":"","threshold":5.5475},{"question":"沟长 ≤ 5.5095？","op":"cut","left":"沟长","right":"","threshold":5.509499999999999},{"question":"粒长 ÷ 粒宽 ≤ 1.733032？","op":"ratio","left":"粒长","right":"粒宽","threshold":1.7330321054659636},{"question":"4π × 面积 ÷ 周长² ≤ 0.8711084？","op":"circularity","left":"面积","right":"周长","threshold":0.8711084096401657},{"question":"不对称系数 ≤ 3.2485？","op":"cut","left":"不对称系数","right":"","threshold":3.2485},{"question":"沟长 ≤ 5.597？","op":"cut","left":"沟长","right":"","threshold":5.5969999999999995},{"question":"粒长 ≤ 5.7585？","op":"cut","left":"粒长","right":"","threshold":5.7585},{"question":"周长 ≤ 15.485？","op":"cut","left":"周长","right":"","threshold":15.485},{"question":"面积 ≤ 16.7？","op":"cut","left":"面积","right":"","threshold":16.7},{"question":"粒宽 ≤ 3.4295？","op":"cut","left":"粒宽","right":"","threshold":3.4295},{"question":"粒长 ÷ 粒宽 ≤ 1.730401？","op":"ratio","left":"粒长","right":"粒宽","threshold":1.7304008599214953},{"question":"不对称系数 ≤ 2.7125？","op":"cut","left":"不对称系数","right":"","threshold":2.7125000000000004},{"question":"4π × 面积 ÷ 周长² ≤ 0.8831535？","op":"circularity","left":"面积","right":"周长","threshold":0.8831535269929833}],"levels":[{"dimensions":0,"frontier":true,"evaluated":1,"rules":[],"validation":{"total":42,"correct":14,"unanimous":0,"unanimous_correct":0,"unsupported":0,"questions":0,"fields":0}},{"dimensions":1,"frontier":true,"evaluated":16,"rules":[0],"validation":{"total":42,"correct":28,"unanimous":0,"unanimous_correct":0,"unsupported":0,"questions":42,"fields":42}},{"dimensions":2,"frontier":true,"evaluated":120,"rules":[0,8],"validation":{"total":42,"correct":40,"unanimous":0,"unanimous_correct":0,"unsupported":0,"questions":69,"fields":69}},{"dimensions":3,"frontier":false,"evaluated":560,"rules":[0,2,8],"validation":{"total":42,"correct":40,"unanimous":0,"unanimous_correct":0,"unsupported":0,"questions":69,"fields":69}},{"dimensions":4,"frontier":false,"evaluated":1820,"rules":[0,1,2,8],"validation":{"total":42,"correct":40,"unanimous":0,"unanimous_correct":0,"unsupported":0,"questions":69,"fields":69}}]},{"limits":{"axes":4,"questions":3,"fields":2},"train_n":126,"pool":[{"question":"周长 ≤ 13.985？","op":"cut","left":"周长","right":"","threshold":13.985},{"question":"沟长 ≤ 5.3955？","op":"cut","left":"沟长","right":"","threshold":5.3955},{"question":"粒宽 ≤ 3.237？","op":"cut","left":"粒宽","right":"","threshold":3.237},{"question":"粒长 ≤ 5.4995？","op":"cut","left":"粒长","right":"","threshold":5.499499999999999},{"question":"面积 ≤ 13.435？","op":"cut","left":"面积","right":"","threshold":13.434999999999999},{"question":"4π × 面积 ÷ 周长² ≤ 0.8616197？","op":"circularity","left":"面积","right":"周长","threshold":0.8616197185976754},{"question":"粒长 ÷ 粒宽 ≤ 1.732868？","op":"ratio","left":"粒长","right":"粒宽","threshold":1.732867594362724},{"question":"不对称系数 ≤ 3.256？","op":"cut","left":"不对称系数","right":"","threshold":3.256},{"question":"沟长 ≤ 5.574？","op":"cut","left":"沟长","right":"","threshold":5.574},{"question":"粒长 ≤ 5.7695？","op":"cut","left":"粒长","right":"","threshold":5.7695},{"question":"周长 ≤ 15.17？","op":"cut","left":"周长","right":"","threshold":15.17},{"question":"面积 ≤ 16.14？","op":"cut","left":"面积","right":"","threshold":16.14},{"question":"粒宽 ≤ 3.378？","op":"cut","left":"粒宽","right":"","threshold":3.378},{"question":"不对称系数 ≤ 2.971？","op":"cut","left":"不对称系数","right":"","threshold":2.971},{"question":"4π × 面积 ÷ 周长² ≤ 0.8810602？","op":"circularity","left":"面积","right":"周长","threshold":0.8810601572523298}],"levels":[{"dimensions":0,"frontier":true,"evaluated":1,"rules":[],"validation":{"total":42,"correct":14,"unanimous":0,"unanimous_correct":0,"unsupported":0,"questions":0,"fields":0}},{"dimensions":1,"frontier":true,"evaluated":15,"rules":[0],"validation":{"total":42,"correct":28,"unanimous":0,"unanimous_correct":0,"unsupported":0,"questions":42,"fields":42}},{"dimensions":2,"frontier":true,"evaluated":105,"rules":[7,8],"validation":{"total":42,"correct":37,"unanimous":0,"unanimous_correct":0,"unsupported":0,"questions":71,"fields":71}},{"dimensions":3,"frontier":true,"evaluated":455,"rules":[0,7,8],"validation":{"total":42,"correct":39,"unanimous":9,"unanimous_correct":8,"unsupported":0,"questions":84,"fields":84}},{"dimensions":4,"frontier":false,"evaluated":1365,"rules":[0,1,7,8],"validation":{"total":42,"correct":39,"unanimous":9,"unanimous_correct":8,"unsupported":0,"questions":84,"fields":84}}]},{"limits":{"axes":4,"questions":3,"fields":2},"train_n":126,"pool":[{"question":"周长 ≤ 13.985？","op":"cut","left":"周长","right":"","threshold":13.985},{"question":"粒宽 ≤ 3.1555？","op":"cut","left":"粒宽","right":"","threshold":3.1555},{"question":"面积 ≤ 13.41？","op":"cut","left":"面积","right":"","threshold":13.41},{"question":"粒长 ≤ 5.4755？","op":"cut","left":"粒长","right":"","threshold":5.4755},{"question":"沟长 ≤ 5.3955？","op":"cut","left":"沟长","right":"","threshold":5.3955},{"question":"不对称系数 ≤ 3.5915？","op":"cut","left":"不对称系数","right":"","threshold":3.5915},{"question":"4π × 面积 ÷ 周长² ≤ 0.8656558？","op":"circularity","left":"面积","right":"周长","threshold":0.8656557873334554},{"question":"粒长 ÷ 粒宽 ≤ 1.730773？","op":"ratio","left":"粒长","right":"粒宽","threshold":1.730772942615673},{"question":"沟长 ≤ 5.5725？","op":"cut","left":"沟长","right":"","threshold":5.5725},{"question":"周长 ≤ 15.055？","op":"cut","left":"周长","right":"","threshold":15.055},{"question":"粒长 ≤ 5.8385？","op":"cut","left":"粒长","right":"","threshold":5.8385},{"question":"面积 ≤ 16.14？","op":"cut","left":"面积","right":"","threshold":16.14},{"question":"粒宽 ≤ 3.4665？","op":"cut","left":"粒宽","right":"","threshold":3.4665},{"question":"不对称系数 ≤ 2.8255？","op":"cut","left":"不对称系数","right":"","threshold":2.8255},{"question":"4π × 面积 ÷ 周长² ≤ 0.8807948？","op":"circularity","left":"面积","right":"周长","threshold":0.880794819138653},{"question":"粒长 ÷ 粒宽 ≤ 1.703318？","op":"ratio","left":"粒长","right":"粒宽","threshold":1.7033182524527304}],"levels":[{"dimensions":0,"frontier":true,"evaluated":1,"rules":[],"validation":{"total":42,"correct":14,"unanimous":0,"unanimous_correct":0,"unsupported":0,"questions":0,"fields":0}},{"dimensions":1,"frontier":true,"evaluated":16,"rules":[0],"validation":{"total":42,"correct":28,"unanimous":0,"unanimous_correct":0,"unsupported":0,"questions":42,"fields":42}},{"dimensions":2,"frontier":true,"evaluated":120,"rules":[2,8],"validation":{"total":42,"correct":41,"unanimous":0,"unanimous_correct":0,"unsupported":0,"questions":69,"fields":69}},{"dimensions":3,"frontier":false,"evaluated":560,"rules":[0,2,8],"validation":{"total":42,"correct":41,"unanimous":0,"unanimous_correct":0,"unsupported":0,"questions":69,"fields":69}},{"dimensions":4,"frontier":false,"evaluated":1820,"rules":[0,2,3,8],"validation":{"total":42,"correct":41,"unanimous":0,"unanimous_correct":0,"unsupported":0,"questions":69,"fields":69}}]}]}]</script>
+<script>
+"use strict";
+const el=id=>document.getElementById(id);
+const data=JSON.parse(el("report").textContent);
+const loss=el("loss"),fold=el("fold");
+let dataset,split,peak,n,chosen,front;
+const toStep=level=>Math.ceil(1000*(peak-level.validation.correct)/n);
+const percent=v=>(100*v/n).toFixed(1)+"%";
+function update(){
+  const value=Number(loss.value);
+  const allowance=Math.floor(n*value/1000);
+  chosen=front.findIndex(l=>l.validation.correct>=peak-allowance);
+  const option=front[chosen], s=option.validation;
+  el("pp").textContent=String(value/10);
+  loss.setAttribute("aria-valuetext",value/10+" 个百分点");
+  el("threshold").textContent="最高 "+peak+"/"+n+"，当前至少需答对 "+(peak-allowance)+" 条";
+  el("limit").textContent="每少答对 1 条，降低约 "+(100/n).toFixed(2)+" 个百分点";
+  el("next").disabled=chosen===0;
+  el("rows").replaceChildren();
+  split.levels.forEach(l=>{
+    const row=document.createElement("div"),label=document.createElement("span"),score=document.createElement("b");
+    const track=document.createElement("div"),fill=document.createElement("div"),state=document.createElement("em");
+    row.className="bar"+(l===option?" chosen":l.frontier?" useful":"");
+    label.textContent=l.dimensions+" 维";
+    track.className="track";fill.className="fill";fill.style.width=percent(l.validation.correct);
+    score.textContent=l.validation.correct+"/"+n;
+    state.textContent=l===option?"选中":l.frontier?"备选":"可省";
+    track.append(fill);row.append(label,track,score,state);el("rows").append(row);
+  });
+  el("pick").textContent=option.dimensions?"保留 "+option.dimensions+" 维":"保留 0 维";
+  const below=split.levels.slice(0,option.dimensions);
+  const gap=below.length?s.correct-Math.max(...below.map(l=>l.validation.correct)):0;
+  const outcome=s.correct===peak?"已达到验证最高分。":"比最高分少答对 "+(peak-s.correct)+" 条。";
+  el("reason").textContent=outcome+(option.dimensions?"再减少维度，至少会少答对 "+gap+" 条。":"只按训练中最常见的标签作答。");
+  el("rules").replaceChildren(...option.rules.map(i=>{
+    const li=document.createElement("li");li.textContent=split.pool[i].question;return li;
+  }));
+  el("acc").textContent=percent(s.correct);
+  el("queries").textContent=(s.questions/n).toFixed(2)+" 次";
+  el("fields").textContent=(s.fields/n).toFixed(2)+" 项";
+}
+function selectFold(){
+  split=dataset.splits[Number(fold.value)];
+  front=split.levels.filter(l=>l.frontier);
+  peak=front[front.length-1].validation.correct;n=front[0].validation.total;
+  loss.max=String(Math.max(1,toStep(front[0])));loss.value="0";
+  const checked=split.levels.reduce((a,l)=>a+l.evaluated,0);
+  el("compare").replaceChildren(...split.levels.map(level=>{
+    const p=document.createElement("p"),title=document.createElement("strong");
+    title.textContent=level.dimensions+" 维　"+level.validation.correct+"/"+n+"　";
+    p.append(title,level.rules.map(i=>split.pool[i].question).join("　")||"只用训练分布");
+    return p;
+  }));
+  el("context").textContent=dataset.goal+"　·　"+split.pool.length+" 条候选，共比较 "+checked+
+    " 种组合　·　每条样本最多 "+split.limits.questions+" 问，读取 "+split.limits.fields+" 项原始数据";
+  update();
+}
+function selectDataset(d){
+  dataset=d;
+  Array.from(el("datasets").children).forEach((b,i)=>b.setAttribute("aria-pressed",String(data[i]===d)));
+  fold.replaceChildren(...d.splits.map((_,i)=>new Option("第 "+(i+1)+" 折",i)));
+  fold.hidden=d.splits.length===1;
+  selectFold();
+}
+data.forEach(d=>{
+  const b=document.createElement("button");b.textContent=d.name;b.onclick=()=>selectDataset(d);el("datasets").append(b);
+});
+fold.onchange=selectFold;loss.oninput=update;
+el("strict").onclick=()=>{loss.value="0";update()};
+el("five").onclick=()=>{loss.value="50";update()};
+el("next").onclick=()=>{if(chosen>0){loss.value=String(toStep(front[chosen-1]));update()}};
+selectDataset(data[0]);
+</script>
+</html>

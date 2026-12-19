@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>灯笼实验 04 · 保留多少个维度才够用？</title>
+<style>
+:root{--ink:#173936;--muted:#48655e;--line:#cedad1;--green:#086558;--paper:#f7f6ef}
+*{box-sizing:border-box}
+body{background:var(--paper);font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif;color:var(--ink);margin:0}
+main{max-width:1030px;margin:auto;padding:28px 25px}
+header,nav,.flex,.quantity,.bar,.stats{display:flex;align-items:center;gap:12px}
+header,.flex,.stats{justify-content:space-between}
+header{padding-bottom:15px;border-bottom:1px solid var(--line);letter-spacing:.06em;font-size:14px}
+a{color:var(--green);text-underline-offset:4px}
+h1,h2{font-family:Georgia,"Songti SC",SimSun,serif;line-height:1.3}
+h1{font-size:clamp(27px,4vw,43px);margin:24px 0 7px}
+h2{font-size:21px;margin:0}
+p{margin:6px 0 18px}
+small,footer{font-size:14px;color:var(--muted)}
+nav,.flex{flex-wrap:wrap}
+nav{gap:4px}
+button,select{background:transparent;font:inherit;font-size:15px;color:var(--ink);border:1px solid var(--line);cursor:pointer;padding:7px 13px;border-radius:8px}
+button:hover,select:hover{border-color:var(--green)}
+button[aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #2879c7;outline-offset:3px}
+button:disabled{opacity:.5;cursor:default}
+#fold{padding:6px 8px;background:#fffefa}
+article{margin-top:15px;background:#fffefa;border:1px solid var(--line);border-radius:18px;overflow:hidden;font-variant-numeric:tabular-nums}
+section{padding:23px 26px;min-width:0}
+label{font-weight:600}
+output{font-size:25px;color:var(--green);font-weight:620}
+.quantity{gap:6px;flex-wrap:wrap}
+.quantity button{padding:5px 11px;font-size:14px}
+input{width:100%;margin:18px 0 0;cursor:pointer;accent-color:var(--green)}
+.split{display:grid;grid-template-columns:1.22fr 1fr;border-top:1px solid var(--line)}
+aside{background:#ebf3ed;padding:23px 25px}
+#rows{display:grid;gap:5px;margin:17px 0 13px}
+.bar{gap:10px;color:var(--muted);min-height:34px;font-size:15px}
+.bar span{width:34px;white-space:nowrap}
+.track{flex:1;background:#edf0ea;height:17px;border-radius:4px;overflow:hidden}
+.fill{height:100%;background:#b8c7bf}
+.bar b{font-weight:550;min-width:66px;text-align:right}
+.bar em{font-style:normal;font-size:13px;min-width:40px;text-align:right}
+.useful{color:var(--ink)}
+.useful .fill{background:#76ac9d}
+.chosen,.chosen b{font-weight:700;color:var(--green)}
+.chosen .fill{background:var(--green)}
+.chosen em{font-weight:650}
+#pick{font-size:33px;line-height:1.3;display:block;margin-bottom:6px;color:var(--green)}
+#reason{font-size:15px;margin-bottom:13px}
+ol{padding-left:23px;font-size:15px}
+li{margin:5px 0}
+.stats{margin-top:17px;padding-top:13px;border-top:1px solid #c5dacf;align-items:flex-start}
+.stats b{display:block;font-size:21px;font-weight:630}
+#context{margin-top:15px;display:block}
+details{border-top:1px solid var(--line);margin-top:17px;padding:15px 0}
+summary{font-weight:620;cursor:pointer}
+details p{max-width:56em;margin-top:9px}
+footer{margin-top:7px}
+@media(max-width:800px){.split{grid-template-columns:1fr}aside{border-top:1px solid var(--line)}}
+@media(max-width:520px){main{padding:17px 13px}section,aside{padding:17px 14px}header{font-size:13px}.bar{gap:6px;font-size:14px}.bar b{min-width:57px}.bar em{min-width:34px}button{padding:6px 10px}.stats{gap:5px}.stats small{font-size:13px}.stats b{font-size:19px}}
+</style>
+<main>
+<header><strong>灯笼实验　/　04</strong><a href="../lantern/BALANCE.md">原理与测试结果</a></header>
+<h1>保留多少个维度才够用？</h1>
+<p>先找验证集上答对最多的组合，再试试能省掉几条规则。拖动滑块，观察哪些维度退出，哪些会被替换。</p>
+<div class="flex">
+<nav id="datasets" aria-label="实验材料"></nav>
+<select id="fold" aria-label="数据分折"></select>
+</div>
+<article>
+<section>
+<div class="flex">
+<label for="loss">允许准确率降低　<output for="loss" id="pp">0</output> 个百分点</label>
+<div class="quantity">
+<button id="strict">保留最高分</button>
+<button id="five">降幅上限 5 个百分点</button>
+<button id="next">再精简一档</button>
+</div>
+</div>
+<input type="range" min="0" value="0" step="1" max="1000" id="loss">
+<div class="flex"><small id="threshold"></small><small id="limit"></small></div>
+</section>
+<div class="split">
+<section>
+<h2>各维度数下的最高分</h2>
+<div id="rows"></div>
+<small>深绿为当前选择，浅绿为其他有效取舍。灰色表示已有更少维度的组合达到同样或更高的分数。</small>
+</section>
+<aside aria-live="polite">
+<strong id="pick"></strong>
+<p id="reason"></p>
+<ol id="rules"></ol>
+<div class="stats">
+<div><small>验证准确率</small><b id="acc"></b></div>
+<div><small>平均提问</small><b id="queries"></b></div>
+<div><small>平均读数</small><b id="fields"></b></div>
+</div>
+</aside>
+</div>
+</article>
+<small id="context"></small>
+<details><summary>逐组对比保留的问题</summary><div id="compare"></div></details>
+<details><summary>怎样理解维度数和读数？</summary>
+<p>每个可供选择的投影问题算一维。同一测量值上的两个阈值算两个问题，读数可以复用。也有一些关系只用一问，却需要两项读数。具体处理一条样本时，程序可能只用到部分问题。</p>
+<p>每根条形都来自该维度数下得分最高的一组问题。相邻两组可以完全不同。零维只按训练中最常见的标签作答。样本较少时，允许的降幅可能还不足以少答对一条。</p>
+<p>面票与力学为人工样本。企鹅按年份划分，鸢尾花和小麦各有五折，每次查看其中一折。这里只展示验证集，测试结果单独保存在实验记录中。</p>
+</details>
+<footer>候选先经过学科条件检查，阈值只在训练集拟合。最优范围限于本轮候选、预算和选问规则。　<a href="../lantern/balance_results.json">查看记录</a></footer>
+</main>
+<script type="application/json" id="report"><!--BALANCE--></script>
+<script>
+"use strict";
+const el=id=>document.getElementById(id);
+const data=JSON.parse(el("report").textContent);
+const loss=el("loss"),fold=el("fold");
+let dataset,split,peak,n,chosen,front;
+const toStep=level=>Math.ceil(1000*(peak-level.validation.correct)/n);
+const percent=v=>(100*v/n).toFixed(1)+"%";
+function update(){
+  const value=Number(loss.value);
+  const allowance=Math.floor(n*value/1000);
+  chosen=front.findIndex(l=>l.validation.correct>=peak-allowance);
+  const option=front[chosen], s=option.validation;
+  el("pp").textContent=String(value/10);
+  loss.setAttribute("aria-valuetext",value/10+" 个百分点");
+  el("threshold").textContent="最高 "+peak+"/"+n+"，当前至少需答对 "+(peak-allowance)+" 条";
+  el("limit").textContent="每少答对 1 条，降低约 "+(100/n).toFixed(2)+" 个百分点";
+  el("next").disabled=chosen===0;
+  el("rows").replaceChildren();
+  split.levels.forEach(l=>{
+    const row=document.createElement("div"),label=document.createElement("span"),score=document.createElement("b");
+    const track=document.createElement("div"),fill=document.createElement("div"),state=document.createElement("em");
+    row.className="bar"+(l===option?" chosen":l.frontier?" useful":"");
+    label.textContent=l.dimensions+" 维";
+    track.className="track";fill.className="fill";fill.style.width=percent(l.validation.correct);
+    score.textContent=l.validation.correct+"/"+n;
+    state.textContent=l===option?"选中":l.frontier?"备选":"可省";
+    track.append(fill);row.append(label,track,score,state);el("rows").append(row);
+  });
+  el("pick").textContent=option.dimensions?"保留 "+option.dimensions+" 维":"保留 0 维";
+  const below=split.levels.slice(0,option.dimensions);
+  const gap=below.length?s.correct-Math.max(...below.map(l=>l.validation.correct)):0;
+  const outcome=s.correct===peak?"已达到验证最高分。":"比最高分少答对 "+(peak-s.correct)+" 条。";
+  el("reason").textContent=outcome+(option.dimensions?"再减少维度，至少会少答对 "+gap+" 条。":"只按训练中最常见的标签作答。");
+  el("rules").replaceChildren(...option.rules.map(i=>{
+    const li=document.createElement("li");li.textContent=split.pool[i].question;return li;
+  }));
+  el("acc").textContent=percent(s.correct);
+  el("queries").textContent=(s.questions/n).toFixed(2)+" 次";
+  el("fields").textContent=(s.fields/n).toFixed(2)+" 项";
+}
+function selectFold(){
+  split=dataset.splits[Number(fold.value)];
+  front=split.levels.filter(l=>l.frontier);
+  peak=front[front.length-1].validation.correct;n=front[0].validation.total;
+  loss.max=String(Math.max(1,toStep(front[0])));loss.value="0";
+  const checked=split.levels.reduce((a,l)=>a+l.evaluated,0);
+  el("compare").replaceChildren(...split.levels.map(level=>{
+    const p=document.createElement("p"),title=document.createElement("strong");
+    title.textContent=level.dimensions+" 维　"+level.validation.correct+"/"+n+"　";
+    p.append(title,level.rules.map(i=>split.pool[i].question).join("　")||"只用训练分布");
+    return p;
+  }));
+  el("context").textContent=dataset.goal+"　·　"+split.pool.length+" 条候选，共比较 "+checked+
+    " 种组合　·　每条样本最多 "+split.limits.questions+" 问，读取 "+split.limits.fields+" 项原始数据";
+  update();
+}
+function selectDataset(d){
+  dataset=d;
+  Array.from(el("datasets").children).forEach((b,i)=>b.setAttribute("aria-pressed",String(data[i]===d)));
+  fold.replaceChildren(...d.splits.map((_,i)=>new Option("第 "+(i+1)+" 折",i)));
+  fold.hidden=d.splits.length===1;
+  selectFold();
+}
+data.forEach(d=>{
+  const b=document.createElement("button");b.textContent=d.name;b.onclick=()=>selectDataset(d);el("datasets").append(b);
+});
+fold.onchange=selectFold;loss.oninput=update;
+el("strict").onclick=()=>{loss.value="0";update()};
+el("five").onclick=()=>{loss.value="50";update()};
+el("next").onclick=()=>{if(chosen>0){loss.value=String(toStep(front[chosen-1]));update()}};
+selectDataset(data[0]);
+</script>
+</html>

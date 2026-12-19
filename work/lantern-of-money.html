@@ -1,0 +1,277 @@
+<div id="thought-lantern" lang="zh-CN">
+  <style>
+    #thought-lantern {
+      --tl-warm:var(--viz-series-2);
+      --tl-cool:var(--viz-series-1);
+      --tl-edge:color-mix(in srgb,var(--foreground) 48%,var(--background));
+      --tl-fine:color-mix(in srgb,var(--foreground) 18%,var(--background));
+      --tl-ink:color-mix(in srgb,var(--foreground) 64%,var(--tl-cool));
+      --tl-amber:color-mix(in srgb,var(--foreground) 38%,var(--tl-warm));
+      --tl-paper:color-mix(in srgb,var(--tl-warm) 9%,var(--background));
+      --tl-metal:color-mix(in srgb,var(--tl-cool) 12%,var(--background));
+      --tl-glow:color-mix(in srgb,var(--yellow) 51%,var(--background));
+      --tl-silk:color-mix(in srgb,var(--tl-warm) 31%,var(--background));
+      --tl-halo:color-mix(in srgb,var(--yellow) 18%,var(--background));
+      --tl-seal:color-mix(in srgb,var(--foreground) 86%,var(--tl-warm));
+      width:100%; padding-block:4px 8px; color:var(--foreground);
+    }
+    #thought-lantern .tl-stage {position:relative; margin-inline:auto; max-width:650px}
+    #thought-lantern .tl-controls {
+      display:grid; position:absolute; grid-template-columns:max-content max-content;
+      grid-template-rows:repeat(3,1fr); justify-content:space-between;
+      align-items:center; inset-inline:clamp(3px,2.8%,22px);
+    }
+    #thought-lantern .tl-stage svg, #thought-lantern .tl-route {width:100%;display:block}
+    #thought-lantern .tl-detail {display:grid; justify-items:center; gap:7px; margin-top:6px}
+    #thought-lantern .tl-detail h3 {text-align:center;text-wrap:balance}
+    #thought-lantern .tl-route {max-width:575px;margin-inline:auto}
+    #thought-lantern .tl-ray {opacity:0;transition:opacity .24s ease-out}
+    #thought-lantern .tl-ray.lit {opacity:1}
+    #thought-lantern svg text {font-family:inherit;fill:var(--foreground);text-anchor:middle}
+    #thought-lantern svg .tl-glyph {font-family:STKaiti,KaiTi,"Songti SC",SimSun,serif;fill:var(--tl-seal)}
+    #thought-lantern svg .tl-tiny {fill:var(--tl-ink)}
+    #thought-lantern [hidden] {display:none}
+    @media (prefers-reduced-motion:reduce) {#thought-lantern .tl-ray {transition:none}}
+  </style>
+  <h3>一张面票，何时能当钱用？</h3>
+  <div class="tl-stage">
+    <svg aria-hidden="true" id="tl-drawing" height="270">
+      <defs>
+        <radialGradient id="tl-light" r="57%">
+          <stop stop-color="var(--tl-glow)" offset="0"/>
+          <stop stop-color="var(--tl-halo)" offset=".47"/>
+          <stop stop-color="var(--tl-paper)" offset=".81"/>
+          <stop stop-color="var(--tl-silk)" offset="1"/>
+        </radialGradient>
+        <radialGradient id="tl-sun">
+          <stop offset="0" stop-color="var(--yellow)" stop-opacity=".84"/>
+          <stop offset="1" stop-color="var(--yellow)" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <g id="tl-shape"></g>
+    </svg>
+    <div class="tl-controls" role="group" aria-label="点亮一条灯笼骨架">
+      <button type="button" class="btn" data-ray="0" aria-pressed="false">起源</button>
+      <button type="button" class="btn" data-ray="1" aria-pressed="false">范围</button>
+      <button type="button" class="btn" data-ray="2" aria-pressed="true">流通</button>
+      <button type="button" class="btn" data-ray="3" aria-pressed="false">期限</button>
+      <button type="button" class="btn" data-ray="4" aria-pressed="false">载体</button>
+      <button type="button" class="btn" data-ray="5" aria-pressed="false">未来</button>
+    </div>
+  </div>
+  <div class="tl-detail">
+    <h3 id="tl-inquiry"></h3>
+    <div class="viz-controls" role="group" aria-label="面馆停兑后的两种假设" id="tl-branch" hidden>
+      <button class="btn" type="button" aria-pressed="true">只为兑面</button>
+      <button class="btn" type="button" aria-pressed="false">商贩约定互收</button>
+    </div>
+    <svg class="tl-route" height="89" aria-hidden="true">
+      <defs>
+        <g id="tl-person" fill="var(--tl-metal)" stroke="var(--tl-ink)" stroke-width="1.45">
+          <path d="M-14 13 Q-13 2 0 2 Q13 2 14 13 Z"/>
+          <circle cy="-7" r="7"/>
+          <path d="M-5 3L0 9L5 3 M0 9V13" fill="none"/>
+        </g>
+        <g id="tl-greens" fill="var(--tl-metal)" stroke="var(--tl-ink)" stroke-width="1.45">
+          <path d="M0 3C-5-16-20-15-14-4Q-9 2 0 3ZM0 1C-8-15 4-23 6-12Q7-6 0 1ZM3 2Q8-13 16-8Q18 0 3 2Z"/>
+          <path d="M-9-7L-2 1M2-11L0 2M11-5L5 1" fill="none"/>
+          <path d="M-16 1H16L11 13H-11ZM-11 7H11M-6 3L-4 12M6 3L4 12"/>
+        </g>
+        <g id="tl-bolt" fill="var(--tl-metal)" stroke="var(--tl-ink)" stroke-width="1.45">
+          <path d="M-10-6L7-13Q14-15 15-4V6L-2 14H-13V5Z"/>
+          <path d="M-10-6C-1-6 1 7-8 7C-16 7-17-4-10-3Q-6-2-9 2L-12 2M-2 14V1L14-6M1 9L11 4" fill="var(--background)"/>
+        </g>
+        <g id="tl-noodles" fill="var(--tl-paper)" stroke="var(--tl-amber)" stroke-width="1.5">
+          <path d="M-16-2H16Q13 10 5 11H-5Q-14 9-16-2ZM-6 14H6M-12 3H12"/>
+          <path d="M3-2L11-15M8-2L17-13M-10-6Q-14-9-10-13M-4-6Q-8-10-4-15" fill="none"/>
+        </g>
+      </defs>
+      <g id="tl-path"></g>
+    </svg>
+    <div class="sr-only" role="status" aria-live="polite" id="tl-status"></div>
+  </div>
+  <script>
+  (() => {
+    const root=document.getElementById('thought-lantern');
+    const el=s=>root.querySelector(s);
+    const stage=el('.tl-stage'), lamp=el('#tl-drawing'), panel=el('.tl-controls');
+    const fingers=Array.from(panel.querySelectorAll('button'));
+    const branches=Array.from(el('#tl-branch').querySelectorAll('button'));
+    const flow=el('.tl-route');
+    const normal=['我','菜农','布商','面馆'];
+    const cases=[
+      {q:'我预付了面钱，面馆给了我什么承诺？',a:['我','面馆','我','面馆'],e:['预付','出票','兑面'],t:['cash','ticket','ticket']},
+      {q:'同一张面票，带到邻镇也能买布吗？',a:['我','菜农','邻镇布商'],e:['买菜','拒收'],t:['ticket','stop']},
+      {q:'菜农不吃面，为什么还肯收面票？',a:normal,e:['买菜','买布','兑面'],t:['ticket','ticket','ticket']},
+      {q:'过了兑付期限，纸和印章都没变，什么变了？',a:normal,e:['买菜','买布','已过期'],t:['ticket','ticket','stop']},
+      {q:'纸票换成可转让的账面余额，什么没变？',a:normal,e:['买菜','买布','兑面'],t:['book','book','book']},
+      {q:'面馆永久停兑，面票还能在集市里流通吗？',a:normal,e:['拒收','拒收','停兑'],t:['stop','stop','stop']},
+      {q:'面馆永久停兑，面票还能在集市里流通吗？',a:['我','菜农','布商','我'],e:['买菜','买布','付工钱'],t:['ticket','ticket','ticket']}
+    ];
+    const icons={'我':'person','菜农':'greens','布商':'bolt','邻镇布商':'bolt','面馆':'noodles'};
+    let selected=2,branch=0,oldWidth=0;
+    const item=()=>cases[selected===5?5+branch:selected];
+    const ns='http://www.w3.org/2000/svg';
+    function make(base,tag,attrs={},text){
+      const n=document.createElementNS(ns,tag);
+      for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);
+      if(text!==undefined)n.textContent=text;
+      base.appendChild(n);
+      return n;
+    }
+    const warm='var(--tl-amber)',cool='var(--tl-ink)',edge='var(--tl-edge)',thin='var(--tl-fine)';
+    const bg='var(--background)',metal='var(--tl-metal)',flare='var(--tl-warm)';
+    const line=(g,d,stroke,width=1,fill='none',more={})=>make(g,'path',{d,stroke,'stroke-width':width,fill,...more});
+    const dot=(g,x,y,r,fill,stroke='none',width=1)=>make(g,'circle',{cx:x,cy:y,r,fill,stroke,'stroke-width':width});
+    function curve(n,f){
+      let d='';
+      for(let i=0;i<=n;i++){
+        const [x,y]=f(i/n);
+        d+=(i?'L':'M')+x.toFixed(2)+' '+y.toFixed(2);
+      }
+      return d;
+    }
+    function draw(){
+      const rect=stage.getBoundingClientRect(),w=rect.width;
+      if(w<50)return;
+      oldWidth=w;
+      const pad=fingers[0].getBoundingClientRect().right-rect.left;
+      const rx=Math.max(49,Math.min(134,w*.26,w/2-pad-20));
+      const ry=rx*.58+30,mid=ry+43,h=mid+ry+54;
+      const step=Math.max(49,ry*.70);
+      const cx=w*.5;
+      lamp.setAttribute('viewBox','0 0 '+w+' '+h);
+      lamp.setAttribute('height',h);
+      panel.style.top=(mid-1.5*step)+'px';
+      panel.style.height=(3*step)+'px';
+      const shape=el('#tl-shape');
+      shape.replaceChildren();
+      const g=make(shape,'g',{transform:'translate('+cx+' '+mid+')','stroke-linecap':'round','stroke-linejoin':'round'});
+      const cut=Math.acos(.31),sn=Math.sin(cut),cap=rx*.31;
+      const d=(t,a)=>[rx*Math.sin(a)*Math.cos(t),ry*Math.sin(t)/sn+.106*ry*Math.cos(a)*Math.cos(t)];
+      const rib=a=>curve(52,p=>d(cut*(p*2-1),a));
+      const ring=(t,near)=>curve(40,p=>d(t,Math.PI*(p+(near?-.5:.5))));
+      const shell=rib(-Math.PI/2)+'L'+cap+' '+ry+curve(52,p=>d(cut*(1-2*p),Math.PI/2)).replace('M','L')+'Z';
+      line(g,shell,edge,1.1,'url(#tl-light)');
+      for(let j=-5;j<=5;j++)line(g,ring(Math.asin(j*.157),false),thin,.7,'none',{'stroke-dasharray':'2 4'});
+      for(let k=-6;k<=6;k++)line(g,rib(k*Math.PI/12),thin,.8);
+      for(let j=-10;j<=10;j++){
+        const t=Math.asin(j*.088);
+        line(g,ring(t,true),j%5===0?edge:thin,j%5===0?.85:.6);
+      }
+      const layers=[];
+      for(let k=0;k<6;k++){
+        const s=k%2?1:-1,row=Math.floor(k/2),a=[.54,1.34,.91][row]*s;
+        const t=[-.67,-.03,.58][row],point=d(t,a);
+        const [x,y]=point, by=step*(row-1);
+        const b=fingers[k].getBoundingClientRect();
+        const last=(s<0?b.right-rect.left+8:b.left-rect.left-8)-cx;
+        const knee=last*.62+x*.38;
+        const leader='M'+x+' '+y+'L'+knee+' '+by+'H'+last;
+        line(g,rib(a),edge,1.2);
+        line(g,leader,edge,1,'none',{'stroke-dasharray':'3 3'});
+        dot(g,x,y,3,bg,edge);
+        layers.push({x,y,a,leader});
+      }
+      layers.forEach(({x,y,a,leader},k)=>{
+        const active=make(g,'g',{'class':'tl-ray'+(k===selected?' lit':''),'data-lit':k});
+        const nx=-y/Math.hypot(x,y)*9,ny=x/Math.hypot(x,y)*9;
+        line(active,'M0 0L'+(x+nx)+' '+(y+ny)+'L'+(x-nx)+' '+(y-ny)+'Z','none',0,'var(--yellow)',{'fill-opacity':'.47'});
+        line(active,'M0 0L'+x+' '+y,flare,1.8);
+        line(active,rib(a),warm,2.35);
+        line(active,leader,warm,1.9);
+        dot(active,x,y,6,bg,warm,1.8);
+        dot(active,x,y,3.25,flare);
+      });
+      for(const s of [-1,1]){
+        const top=make(g,'g',{transform:'translate(0 '+(s*ry)+') scale(1 '+s+')'});
+        line(top,'M'+(-cap-2)+' -3 Q0 3 '+(cap+2)+' -3 L'+(cap-1)+' 8 Q0 13 '+(1-cap)+' 8 Z',cool,1.05,metal);
+        line(top,'M'+(-cap+1)+' 1 Q0 7 '+(cap-1)+' 1',warm,1.2);
+        line(top,'M'+(-cap*.59)+' 10L'+(-cap*.40)+' 14H'+(cap*.40)+'L'+(cap*.59)+' 10Z',cool,1,metal);
+      }
+      line(g,'M0 '+(-ry-14)+'v-6 M0 '+(-ry-31)+'v-10',cool,1.35);
+      dot(g,0,-ry-25.6,5.5,bg,cool,1.2);
+      line(g,'M0 '+(ry+14)+'v11',warm,1.3);
+      dot(g,0,ry+19,3.45,metal,cool);
+      for(let i=-3;i<=3;i++){
+        line(g,'M'+i+' '+(ry+27)+'l'+i+' '+(19-Math.abs(i)*.7),i%2===0?warm:flare,1.2);
+      }
+      line(g,'M-4 '+(ry+27)+'H4',cool,2.6);
+      const r=Math.min(34,rx*.30);
+      dot(g,0,0,r*1.8,'url(#tl-sun)');
+      dot(g,0,0,r,'var(--tl-halo)',warm,1.15);
+      dot(g,0,0,r-3,'none',flare,.85);
+      make(g,'text',{'class':'tl-glyph',y:r*.32,'font-size':Math.max(18,r*1.06),'font-weight':500},'钱');
+    }
+    function route(){
+      const sc=item(),r=el('#tl-path'),w=flow.getBoundingClientRect().width;
+      if(w<40)return;
+      flow.setAttribute('viewBox','0 0 '+w+' 89');
+      r.replaceChildren();
+      const group=make(r,'g',{'stroke-linecap':'round','stroke-linejoin':'round'});
+      const margin=Math.max(30,w*.075),step=(w-2*margin)/(sc.a.length-1);
+      const labelSize=Math.min(14,Math.max(12,step/6.6));
+      sc.a.forEach((actor,i)=>{
+        const x=margin+i*step;
+        make(group,'use',{href:'#tl-'+icons[actor],x,y:41});
+        make(group,'text',{x,y:79,'font-size':14},actor);
+        if(!i)return;
+        const mid=x-step*.5,kind=sc.t[i-1],stop=kind==='stop';
+        const sign=stop?warm:cool;
+        make(group,'text',{'class':'tl-tiny',x:mid,y:16,'font-size':labelSize},sc.e[i-1]);
+        const bridge=make(group,'g',{transform:'translate('+mid+' 41)'});
+        const side=step/2-20;
+        line(bridge,'M'+(-side)+' 0H'+side,sign,1.15,'none',stop?{'stroke-dasharray':'3 3'}:{});
+        if(!stop)line(bridge,'M'+(side-4.6)+' -3.5L'+side+' 0l-4.6 3.5',sign,1.4);
+        if(stop){
+          dot(bridge,0,0,8,bg,warm,1.3);
+          line(bridge,'M-3-3L3 3M3-3L-3 3',warm,1.55);
+        }else if(kind==='ticket'){
+          line(bridge,'M-10-6H10V-2Q6 0 10 2V6H-10V2Q-6 0-10-2Z',warm,1.15,'var(--tl-paper)');
+          line(bridge,'M4-4V4M-5-1H0M-5 2H-1',warm,.9);
+        }else if(kind==='cash'){
+          dot(bridge,0,0,7,'var(--tl-paper)',warm,1.15);
+          line(bridge,'M-2-2H2V2H-2Z',warm,1.1,bg);
+        }else{
+          line(bridge,'M-8-8H8V8H-8Z',cool,1.1,bg);
+          line(bridge,'M-4-8V8M-1-4H5M-1 0H5M-1 4H3',cool,1.05);
+        }
+      });
+    }
+    function show(){
+      const sc=item();
+      fingers.forEach((x,i)=>x.setAttribute('aria-pressed',i===selected?'true':'false'));
+      branches.forEach((x,i)=>x.setAttribute('aria-pressed',i===branch?'true':'false'));
+      root.querySelectorAll('[data-lit]').forEach(x=>x.classList.toggle('lit',Number(x.dataset.lit)===selected));
+      el('#tl-inquiry').textContent=sc.q;
+      el('#tl-branch').hidden=selected!==5;
+      el('#tl-status').textContent=sc.q+' '+sc.a.map((name,i)=>name+(sc.e[i]?'、'+sc.e[i]+'、':'')).join('');
+      route();
+    }
+    function save(){
+      if(!window.openai?.setWidgetState)return;
+      const modelContent={观察角度:fingers[selected].textContent,追问:item().q};
+      if(selected===5)modelContent.假设=branches[branch].textContent;
+      window.openai.setWidgetState({modelContent,privateContent:{selected,branch}}).catch(()=>{});
+    }
+    function restore(state){
+      const p=state?.privateContent;
+      selected=Number.isInteger(p?.selected)&&p.selected>=0&&p.selected<6?p.selected:2;
+      branch=p?.branch===1?1:0;
+      show();
+    }
+    fingers.forEach((node,i)=>node.addEventListener('click',()=>{selected=i;show();save()}));
+    branches.forEach((node,i)=>node.addEventListener('click',()=>{branch=i;show();save()}));
+    window.addEventListener('openai:set_globals',e=>{
+      const data=e.detail?.globals;
+      if(data&&'widgetState' in data)restore(data.widgetState);
+    });
+    restore(window.openai?.widgetState);
+    draw();
+    new ResizeObserver(()=>{
+      if(Math.abs(stage.getBoundingClientRect().width-oldWidth)>.1)draw();
+      route();
+    }).observe(root);
+  })();
+  </script>
+</div>

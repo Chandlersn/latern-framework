@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>灯笼实验 03 · 两个独立方向的交叉</title>
+<style>
+:root{--ink:#183837;--soft:#49655f;--paper:#f7f6ef;--line:#cbd7cf;--green:#096456;--rust:#933e28}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.7 system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:1010px;padding:34px 24px;margin:auto}
+header,nav,.readout,.switch,.measures{display:flex;justify-content:space-between;align-items:center;gap:12px}
+header{border-bottom:1px solid var(--line);padding-bottom:16px;font-size:14px;letter-spacing:.08em}
+a{color:var(--green);text-underline-offset:4px}
+h1,h2{font-family:Georgia,"Songti SC",SimSun,serif;line-height:1.35}
+h1{font-size:clamp(26px,4.3vw,43px);margin:28px 0 8px;letter-spacing:.025em}
+h2{margin:0 0 15px;font-size:21px}
+p{margin:4px 0 16px}
+small,.note{font-size:14px;color:var(--soft)}
+button{color:inherit;font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:8px;background:#fff;padding:7px 14px}
+button:hover{border-color:var(--green)}
+button:focus-visible{outline:3px solid #207cdb;outline-offset:3px}
+.switch{margin:24px 0 12px;flex-wrap:wrap}
+nav{gap:0;background:#e5ebe6;padding:4px;border-radius:10px}
+nav button{font-size:15px;background:transparent;border:0}
+nav button[aria-pressed=true]{background:var(--ink);color:#fff}
+article{display:grid;grid-template-columns:1fr 1.12fr;border:1px solid var(--line);background:#fffefa;border-radius:18px}
+section{padding:26px;min-width:0}
+section+section{border-left:1px solid var(--line)}
+.readout{padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
+.readout strong{font-size:19px;font-variant-numeric:tabular-nums}
+.readout button{font-size:14px;padding:6px 11px}
+#axis{margin:17px 0 1px;display:flex;gap:10px;align-items:center}
+#axis:before{content:"";flex:1;border-top:1px solid var(--soft)}
+output{display:block;border-left:3px solid var(--green);padding-left:14px;margin-top:16px}
+output b{font-size:22px}
+output span{display:block;font-size:14px}
+.grid{display:grid;grid-template-columns:52px 1fr 1fr;align-items:center;gap:9px;margin-top:6px;text-align:center;font-size:14px}
+.grid button{background:#e5f3ec;border-color:transparent;color:var(--green);padding:13px 0}
+.grid .other{background:#fbeadf;color:var(--rust)}
+.grid button[aria-pressed=true]{box-shadow:inset 0 0 0 2px currentColor}
+.grid b{display:block;font-size:17px}
+.grid span{display:block}
+.grid+small{display:block;margin-top:14px}
+.measures{padding:19px 0;border-bottom:1px solid var(--line);margin-bottom:15px;line-height:1.4}
+.measures div{flex:1;border-left:1px solid var(--line);padding-left:24px}
+.measures div:first-child{border:0;padding-left:0}
+.measures b{display:block;font-size:29px;font-weight:620;letter-spacing:.03em;font-variant-numeric:tabular-nums}
+#finding{margin:12px 0 22px}
+details{border-top:1px solid var(--line);padding:15px 0}
+summary{cursor:pointer;font-weight:600}
+details p{max-width:55em;margin:12px 0}
+footer{margin:14px 0}
+@media(max-width:770px){article{grid-template-columns:1fr}section+section{border-top:1px solid var(--line);border-left:0}}
+@media(max-width:520px){main{padding:20px 14px}section{padding:17px 13px}.measures{gap:4px}.measures div{padding-left:9px}.measures b{font-size:21px}.measures small{font-size:13px}.grid{gap:6px;grid-template-columns:45px 1fr 1fr}.grid b{font-size:16px}header{font-size:13px}.readout{gap:5px}.readout strong{font-size:17px}nav button{padding:7px 11px}}
+</style>
+<main>
+<header><strong>灯笼实验　/　03</strong><a href="../lantern/THEORY.md">实验说明与数据</a></header>
+<h1>两个独立的方向，能共同说明什么？</h1>
+<p>只看力的方向，猜不出位移的方向。把两次观察对齐到同一个过程，就能问它们的方向是否一致。</p>
+<div class="switch">
+<nav aria-label="实验条件"><button id="work" aria-pressed="true">判断正功</button><button id="null" aria-pressed="false">无关标签对照</button></nav>
+<small id="distribution"></small>
+</div>
+<article>
+<section>
+<h2>先改变一次观察</h2>
+<div class="readout">恒力 F <strong id="f"></strong><button id="flipF">反转力</button></div>
+<div class="readout">位移 Δx <strong id="x"></strong><button id="flipX">反转位移</button></div>
+<div id="axis"><span id="axisText"></span><button id="flipAxis">反选坐标正向</button></div>
+<small>只改坐标约定，两支箭头保持原方向，两个分量同时变号。</small>
+<output aria-live="polite"><b id="sign"></b><span id="description"></span></output>
+</section>
+<section>
+<h2>四种交叉，两组关系</h2>
+<div class="grid" id="grid">
+<div></div><div>Δx &gt; 0</div><div>Δx &lt; 0</div>
+<div>F &gt; 0</div><button></button><button></button>
+<div>F &lt; 0</div><button></button><button></button>
+</div>
+<small>点击任一格切换情形。边框表示当前选择，同色两格通过反选坐标正向互相转换。颜色只表示分组。</small>
+</section>
+</article>
+<div class="measures" aria-live="polite">
+<div><small>只看力的方向</small><b id="left"></b></div>
+<div><small>只看位移方向</small><b id="right"></b></div>
+<div><small>按方向关系判断</small><b id="joint"></b></div>
+</div>
+<p id="finding"></p>
+<details><summary>这条新关系和原来两个方向独立吗？</summary>
+<p>在这组等权记录里，固定力的方向，同向和反向依然各占一半。固定位移的方向也是如此。但是两个方向都给定时，关系就完全确定了。</p>
+<p id="triples"></p>
+</details>
+<details><summary>程序如何得到这两个分组？</summary>
+<p>程序只知道一个约束，反选坐标轴正方向时，标量的判断必须保持一致。它在读取样本前，把每种符号组合和整体反号后的组合归为一类。哪一组对应什么结果，由训练数据给出。再用另一批样本检验这项判断是否值得保留。</p>
+<p>前两栏按各自方向统计每组多数标签能答对的上限，第三栏是学习到的策略在测试集上的答对数。方向均为非零。功的数值仅用于显示和核对，分组过程没有调用做功公式。</p>
+<p>对照中每个完全相同的输入都配上甲、乙各一次。两种方向的联合频率保持不变，标签却无法由任何方向组合预测。</p>
+</details>
+<footer class="note">人工枚举的一维恒力情形　·　<a href="../lantern/intersection.json">原始结果</a>　·　<a href="https://openstax.org/books/university-physics-volume-1/pages/7-1-work">OpenStax 力学依据</a></footer>
+</main>
+<script type="application/json" id="report"><!--EXPERIMENT--></script>
+<script>
+"use strict";
+const el = id => document.getElementById(id);
+const data = JSON.parse(el("report").textContent);
+const buttons = Array.from(document.querySelectorAll("#grid button"));
+const states = [[1,1],[1,-1],[-1,1],[-1,-1]];
+let f=1,x=1,axis=1,control=false;
+const signed = n => (n>0?"+":"−")+Math.abs(n);
+const mark = n => n>0?"否":"是";
+const describe = n => n>0?"→":"←";
+function update(){
+  const ds = control?data.control:data.contingency;
+  const score=control?data.control_test:data.experiments["单问仅用坐标对称性"].test;
+  el("work").setAttribute("aria-pressed",String(!control));
+  el("null").setAttribute("aria-pressed",String(control));
+  el("distribution").textContent=ds.total+" 条测试记录 · 每格占 1/4";
+  el("f").textContent=describe(f)+"  "+signed(5*f*axis)+" N";
+  el("x").textContent=describe(x)+"  "+signed(6*x*axis)+" m";
+  el("axisText").textContent=axis>0?"向右为正":"向左为正";
+  el("sign").textContent=(f===x?"同向":"反向")+(control?" · 标签各半":" · "+(f===x?"正功":"负功"));
+  el("description").textContent=control?"同一组力和位移，同时配有甲、乙两条记录。":"按公式核对　W = F Δx = "+signed(30*f*x)+" J";
+  buttons.forEach((button,i)=>{
+    const [u,v]=states[i];
+    const cell = ds.cells.find(c=>c.left===mark(u)&&c.right===mark(v));
+    const same = data.groups["++"].some(([a,b])=>a===u&&b===v);
+    const result = Object.entries(cell.labels).map(([name,n])=>(name==="非正功"?"负功":name)+" "+n).join(" / ");
+    button.classList.toggle("other",!same);
+    button.setAttribute("aria-pressed",String(f*axis===u&&x*axis===v));
+    button.setAttribute("aria-label","力"+(u>0?"为正":"为负")+"，位移"+(v>0?"为正":"为负")+"，"+result);
+    const title=document.createElement("b"),detail=document.createElement("span");
+    title.textContent=same?"同向":"反向";
+    detail.textContent=result;
+    button.replaceChildren(title,detail);
+  });
+  for(const id of ["left","right"])el(id).textContent=ds.best_counts[id]+" / "+ds.total;
+  el("joint").textContent=score.correct+" / "+score.total;
+  const observed=data.dependence.cells.filter(c=>c.observed>0).length;
+  el("triples").textContent="三者两两独立。假如三者相互独立，应该出现 "+ data.dependence.cells.length+
+    " 种组合，实际只出现 "+observed+" 种。新关系能缩短提问过程，但它不能再算作一份独立证据。";
+  el("finding").textContent=control?
+    "四种交叉仍然存在，每格里两种标签一样多。验证后新增了 "+data.control_new_axes+" 个维度，策略只能按训练分布猜测。":
+    "分别问两次也能全部答对。把四种组合按方向关系归为两组，只要问一次，仍然需要两项原始读数。";
+}
+el("work").onclick=()=>{control=false;update()};
+el("null").onclick=()=>{control=true;update()};
+el("flipF").onclick=()=>{f=-f;update()};
+el("flipX").onclick=()=>{x=-x;update()};
+el("flipAxis").onclick=()=>{axis=-axis;update()};
+buttons.forEach((b,i)=>b.onclick=()=>{f=axis*states[i][0];x=axis*states[i][1];update()});
+update();
+</script>
+</html>

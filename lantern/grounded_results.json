@@ -1,0 +1,2672 @@
+{
+  "settings": {
+    "budget": 3,
+    "max_new": 3,
+    "min_validation_gain": 0.02,
+    "ticket_years": [
+      2022,
+      2023,
+      2024
+    ],
+    "penguin_years": [
+      2007,
+      2008,
+      2009
+    ]
+  },
+  "probe": {
+    "uid": "T2022-000",
+    "field": "门店",
+    "original": "北街",
+    "proposed": "南街",
+    "first": "收",
+    "second": "不收"
+  },
+  "tickets": {
+    "原有四轴": {
+      "budget": 3,
+      "max_fields": null,
+      "axes": [
+        "指定方是什么？",
+        "面馆是什么？",
+        "联盟是什么？",
+        "载体是什么？"
+      ],
+      "rules": [
+        {
+          "op": "value",
+          "left": "指定方",
+          "right": "",
+          "threshold": null
+        },
+        {
+          "op": "value",
+          "left": "面馆",
+          "right": "",
+          "threshold": null
+        },
+        {
+          "op": "value",
+          "left": "联盟",
+          "right": "",
+          "threshold": null
+        },
+        {
+          "op": "value",
+          "left": "载体",
+          "right": "",
+          "threshold": null
+        }
+      ],
+      "basis": {},
+      "train": {
+        "total": 64,
+        "correct": 48,
+        "unanimous": 0,
+        "unanimous_correct": 0,
+        "unsupported": 0,
+        "questions": 0,
+        "fields": 0,
+        "accuracy": 0.75
+      },
+      "validation": {
+        "total": 64,
+        "correct": 48,
+        "unanimous": 0,
+        "unanimous_correct": 0,
+        "unsupported": 0,
+        "questions": 0,
+        "fields": 0,
+        "accuracy": 0.75
+      },
+      "test": {
+        "total": 64,
+        "correct": 48,
+        "unanimous": 0,
+        "unanimous_correct": 0,
+        "unsupported": 0,
+        "questions": 0,
+        "fields": 0,
+        "accuracy": 0.75
+      }
+    },
+    "门店负对照（人工固定）": {
+      "budget": 3,
+      "max_fields": null,
+      "axes": [
+        "指定方是什么？",
+        "面馆是什么？",
+        "联盟是什么？",
+        "载体是什么？",
+        "门店是北街吗？"
+      ],
+      "rules": [
+        {
+          "op": "value",
+          "left": "指定方",
+          "right": "",
+          "threshold": null
+        },
+        {
+          "op": "value",
+          "left": "面馆",
+          "right": "",
+          "threshold": null
+        },
+        {
+          "op": "value",
+          "left": "联盟",
+          "right": "",
+          "threshold": null
+        },
+        {
+          "op": "value",
+          "left": "载体",
+          "right": "",
+          "threshold": null
+        },
+        {
+          "op": "is",
+          "left": "门店",
+          "right": "",
+          "threshold": "北街"
+        }
+      ],
+      "basis": {},
+      "train": {
+        "total": 64,
+        "correct": 64,
+        "unanimous": 64,
+        "unanimous_correct": 64,
+        "unsupported": 0,
+        "questions": 128,
+        "fields": 128,
+        "accuracy": 1.0
+      },
+      "validation": {
+        "total": 64,
+        "correct": 32,
+        "unanimous": 64,
+        "unanimous_correct": 32,
+        "unsupported": 0,
+        "questions": 128,
+        "fields": 128,
+        "accuracy": 0.5
+      },
+      "test": {
+        "total": 64,
+        "correct": 48,
+        "unanimous": 64,
+        "unanimous_correct": 48,
+        "unsupported": 0,
+        "questions": 128,
+        "fields": 128,
+        "accuracy": 0.75
+      }
+    },
+    "隐藏截止日": {
+      "budget": 3,
+      "max_fields": null,
+      "axes": [
+        "指定方是什么？",
+        "面馆是什么？",
+        "联盟是什么？",
+        "载体是什么？"
+      ],
+      "rules": [
+        {
+          "op": "value",
+          "left": "指定方",
+          "right": "",
+          "threshold": null
+        },
+        {
+          "op": "value",
+          "left": "面馆",
+          "right": "",
+          "threshold": null
+        },
+        {
+          "op": "value",
+          "left": "联盟",
+          "right": "",
+          "threshold": null
+        },
+        {
+          "op": "value",
+          "left": "载体",
+          "right": "",
+          "threshold": null
+        }
+      ],
+      "basis": {},
+      "train": {
+        "total": 64,
+        "correct": 48,
+        "unanimous": 0,
+        "unanimous_correct": 0,
+        "unsupported": 0,
+        "questions": 0,
+        "fields": 0,
+        "accuracy": 0.75
+      },
+      "validation": {
+        "total": 64,
+        "correct": 48,
+        "unanimous": 0,
+        "unanimous_correct": 0,
+        "unsupported": 0,
+        "questions": 0,
+        "fields": 0,
+        "accuracy": 0.75
+      },
+      "history": [
+        {
+          "cross_label_pairs": 768,
+          "before": {
+            "total": 64,
+            "correct": 48,
+            "unanimous": 0,
+            "unanimous_correct": 0,
+            "unsupported": 0,
+            "questions": 0,
+            "fields": 0,
+            "accuracy": 0.75
+          },
+          "proposed": [],
+          "validation": [],
+          "accepted": []
+        }
+      ],
+      "test": {
+        "total": 64,
+        "correct": 48,
+        "unanimous": 0,
+        "unanimous_correct": 0,
+        "unsupported": 0,
+        "questions": 0,
+        "fields": 0,
+        "accuracy": 0.75
+      }
+    },
+    "自动发现": {
+      "budget": 3,
+      "max_fields": null,
+      "axes": [
+        "指定方是什么？",
+        "面馆是什么？",
+        "联盟是什么？",
+        "载体是什么？",
+        "到店日是否不晚于截止日？"
+      ],
+      "rules": [
+        {
+          "op": "value",
+          "left": "指定方",
+          "right": "",
+          "threshold": null
+        },
+        {
+          "op": "value",
+          "left": "面馆",
+          "right": "",
+          "threshold": null
+        },
+        {
+          "op": "value",
+          "left": "联盟",
+          "right": "",
+          "threshold": null
+        },
+        {
+          "op": "value",
+          "left": "载体",
+          "right": "",
+          "threshold": null
+        },
+        {
+          "op": "before",
+          "left": "到店日",
+          "right": "截止日",
+          "threshold": null
+        }
+      ],
+      "basis": {
+        "到店日是否不晚于截止日？": {
+          "op": "before",
+          "left": "到店日",
+          "right": "截止日",
+          "scope": "面票",
+          "goal": "判断模拟集市是否收票",
+          "evidence": "lantern/study.py · tickets，截止日当天有效",
+          "rationale": "面票约定了最后兑付日。检验抵达时是否已越过这一上界。",
+          "principle": {
+            "key": "deadline",
+            "discipline": "时间顺序与约定的闭区间",
+            "premise": "对照同一事件的发生日与含当天的上界。含当天来自情境约定。",
+            "condition": "同一事项、同一日历，明示截止日当天有效。这里只检验上界。",
+            "prediction": "在其他条件相同时，跨过截止日会改变是否满足期限的判断。",
+            "refutation": "若同一约定允许越期或排除当天，应撤回或修订上界假设。",
+            "source": "https://www.w3.org/TR/owl-time/"
+          }
+        }
+      },
+      "train": {
+        "total": 64,
+        "correct": 64,
+        "unanimous": 64,
+        "unanimous_correct": 64,
+        "unsupported": 0,
+        "questions": 128,
+        "fields": 192,
+        "accuracy": 1.0
+      },
+      "validation": {
+        "total": 64,
+        "correct": 64,
+        "unanimous": 64,
+        "unanimous_correct": 64,
+        "unsupported": 0,
+        "questions": 128,
+        "fields": 192,
+        "accuracy": 1.0
+      },
+      "history": [
+        {
+          "cross_label_pairs": 768,
+          "before": {
+            "total": 64,
+            "correct": 48,
+            "unanimous": 0,
+            "unanimous_correct": 0,
+            "unsupported": 0,
+            "questions": 0,
+            "fields": 0,
+            "accuracy": 0.75
+          },
+          "proposed": [
+            {
+              "axis": "到店日是否不晚于截止日？",
+              "basis": {
+                "op": "before",
+                "left": "到店日",
+                "right": "截止日",
+                "scope": "面票",
+                "goal": "判断模拟集市是否收票",
+                "evidence": "lantern/study.py · tickets，截止日当天有效",
+                "rationale": "面票约定了最后兑付日。检验抵达时是否已越过这一上界。",
+                "principle": {
+                  "key": "deadline",
+                  "discipline": "时间顺序与约定的闭区间",
+                  "premise": "对照同一事件的发生日与含当天的上界。含当天来自情境约定。",
+                  "condition": "同一事项、同一日历，明示截止日当天有效。这里只检验上界。",
+                  "prediction": "在其他条件相同时，跨过截止日会改变是否满足期限的判断。",
+                  "refutation": "若同一约定允许越期或排除当天，应撤回或修订上界假设。",
+                  "source": "https://www.w3.org/TR/owl-time/"
+                }
+              },
+              "train_pairs_split": 512,
+              "train_errors_removed": 0
+            }
+          ],
+          "validation": [
+            {
+              "new": [
+                "到店日是否不晚于截止日？"
+              ],
+              "correct": 64
+            }
+          ],
+          "accepted": [
+            "到店日是否不晚于截止日？"
+          ]
+        },
+        {
+          "cross_label_pairs": 0,
+          "before": {
+            "total": 64,
+            "correct": 64,
+            "unanimous": 64,
+            "unanimous_correct": 64,
+            "unsupported": 0,
+            "questions": 128,
+            "fields": 192,
+            "accuracy": 1.0
+          },
+          "proposed": [],
+          "validation": [],
+          "accepted": []
+        }
+      ],
+      "test": {
+        "total": 64,
+        "correct": 64,
+        "unanimous": 64,
+        "unanimous_correct": 64,
+        "unsupported": 0,
+        "questions": 128,
+        "fields": 192,
+        "accuracy": 1.0
+      }
+    }
+  },
+  "penguins": {
+    "只按训练频数": {
+      "budget": 3,
+      "max_fields": null,
+      "axes": [],
+      "rules": [],
+      "basis": {},
+      "train": {
+        "total": 109,
+        "correct": 49,
+        "unanimous": 0,
+        "unanimous_correct": 0,
+        "unsupported": 0,
+        "questions": 0,
+        "fields": 0,
+        "accuracy": 0.449541
+      },
+      "validation": {
+        "total": 114,
+        "correct": 50,
+        "unanimous": 0,
+        "unanimous_correct": 0,
+        "unsupported": 0,
+        "questions": 0,
+        "fields": 0,
+        "accuracy": 0.438596
+      },
+      "test": {
+        "total": 119,
+        "correct": 52,
+        "unanimous": 0,
+        "unanimous_correct": 0,
+        "unsupported": 0,
+        "questions": 0,
+        "fields": 0,
+        "accuracy": 0.436975
+      }
+    },
+    "只用单项阈值": {
+      "budget": 3,
+      "max_fields": null,
+      "axes": [
+        "鳍长 ≤ 199.5？",
+        "喙深 ≤ 18.05？",
+        "喙长 ≤ 42.35？"
+      ],
+      "rules": [
+        {
+          "op": "cut",
+          "left": "鳍长",
+          "right": "",
+          "threshold": 199.5
+        },
+        {
+          "op": "cut",
+          "left": "喙深",
+          "right": "",
+          "threshold": 18.05
+        },
+        {
+          "op": "cut",
+          "left": "喙长",
+          "right": "",
+          "threshold": 42.349999999999994
+        }
+      ],
+      "basis": {
+        "鳍长 ≤ 199.5？": {
+          "op": "cut",
+          "left": "鳍长",
+          "right": "",
+          "scope": "鳍",
+          "goal": "区分企鹅种类",
+          "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+          "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+          "principle": {
+            "key": "observed",
+            "discipline": "形态测量",
+            "premise": "材料将鳍的鳍长记作可事先观测的量。可独立检验它的区分能力。",
+            "condition": "仅使用决策前取得的鳍长，测量口径为 mm。",
+            "prediction": "检验只按鳍长划分时能否减少区分企鹅种类的误判。",
+            "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+            "source": "https://doi.org/10.1007/s00427-016-0539-2"
+          }
+        },
+        "喙深 ≤ 18.05？": {
+          "op": "cut",
+          "left": "喙深",
+          "right": "",
+          "scope": "喙",
+          "goal": "区分企鹅种类",
+          "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+          "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+          "principle": {
+            "key": "observed",
+            "discipline": "形态测量",
+            "premise": "材料将喙的喙深记作可事先观测的量。可独立检验它的区分能力。",
+            "condition": "仅使用决策前取得的喙深，测量口径为 mm。",
+            "prediction": "检验只按喙深划分时能否减少区分企鹅种类的误判。",
+            "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+            "source": "https://doi.org/10.1007/s00427-016-0539-2"
+          }
+        },
+        "喙长 ≤ 42.35？": {
+          "op": "cut",
+          "left": "喙长",
+          "right": "",
+          "scope": "喙",
+          "goal": "区分企鹅种类",
+          "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+          "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+          "principle": {
+            "key": "observed",
+            "discipline": "形态测量",
+            "premise": "材料将喙的喙长记作可事先观测的量。可独立检验它的区分能力。",
+            "condition": "仅使用决策前取得的喙长，测量口径为 mm。",
+            "prediction": "检验只按喙长划分时能否减少区分企鹅种类的误判。",
+            "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+            "source": "https://doi.org/10.1007/s00427-016-0539-2"
+          }
+        }
+      },
+      "train": {
+        "total": 109,
+        "correct": 106,
+        "unanimous": 82,
+        "unanimous_correct": 82,
+        "unsupported": 0,
+        "questions": 218,
+        "fields": 218,
+        "accuracy": 0.972477
+      },
+      "validation": {
+        "total": 114,
+        "correct": 105,
+        "unanimous": 101,
+        "unanimous_correct": 96,
+        "unsupported": 0,
+        "questions": 228,
+        "fields": 228,
+        "accuracy": 0.921053
+      },
+      "history": [
+        {
+          "cross_label_pairs": 3824,
+          "before": {
+            "total": 114,
+            "correct": 50,
+            "unanimous": 0,
+            "unanimous_correct": 0,
+            "unsupported": 0,
+            "questions": 0,
+            "fields": 0,
+            "accuracy": 0.438596
+          },
+          "proposed": [
+            {
+              "axis": "鳍长 ≤ 199.5？",
+              "basis": {
+                "op": "cut",
+                "left": "鳍长",
+                "right": "",
+                "scope": "鳍",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+                "principle": {
+                  "key": "observed",
+                  "discipline": "形态测量",
+                  "premise": "材料将鳍的鳍长记作可事先观测的量。可独立检验它的区分能力。",
+                  "condition": "仅使用决策前取得的鳍长，测量口径为 mm。",
+                  "prediction": "检验只按鳍长划分时能否减少区分企鹅种类的误判。",
+                  "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 2580,
+              "train_errors_removed": 34
+            },
+            {
+              "axis": "喙深 ≤ 16.65？",
+              "basis": {
+                "op": "cut",
+                "left": "喙深",
+                "right": "",
+                "scope": "喙",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+                "principle": {
+                  "key": "observed",
+                  "discipline": "形态测量",
+                  "premise": "材料将喙的喙深记作可事先观测的量。可独立检验它的区分能力。",
+                  "condition": "仅使用决策前取得的喙深，测量口径为 mm。",
+                  "prediction": "检验只按喙深划分时能否减少区分企鹅种类的误判。",
+                  "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 2492,
+              "train_errors_removed": 33
+            },
+            {
+              "axis": "喙长 ≤ 42.65？",
+              "basis": {
+                "op": "cut",
+                "left": "喙长",
+                "right": "",
+                "scope": "喙",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+                "principle": {
+                  "key": "observed",
+                  "discipline": "形态测量",
+                  "premise": "材料将喙的喙长记作可事先观测的量。可独立检验它的区分能力。",
+                  "condition": "仅使用决策前取得的喙长，测量口径为 mm。",
+                  "prediction": "检验只按喙长划分时能否减少区分企鹅种类的误判。",
+                  "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 2767,
+              "train_errors_removed": 30
+            },
+            {
+              "axis": "体重 ≤ 4325？",
+              "basis": {
+                "op": "cut",
+                "left": "体重",
+                "right": "",
+                "scope": "个体",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+                "principle": {
+                  "key": "observed",
+                  "discipline": "形态测量",
+                  "premise": "材料将个体的体重记作可事先观测的量。可独立检验它的区分能力。",
+                  "condition": "仅使用决策前取得的体重，测量口径为 g。",
+                  "prediction": "检验只按体重划分时能否减少区分企鹅种类的误判。",
+                  "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 2322,
+              "train_errors_removed": 25
+            }
+          ],
+          "validation": [
+            {
+              "new": [
+                "鳍长 ≤ 199.5？"
+              ],
+              "correct": 92
+            },
+            {
+              "new": [
+                "喙深 ≤ 16.65？"
+              ],
+              "correct": 89
+            },
+            {
+              "new": [
+                "喙长 ≤ 42.65？"
+              ],
+              "correct": 91
+            },
+            {
+              "new": [
+                "体重 ≤ 4325？"
+              ],
+              "correct": 86
+            }
+          ],
+          "accepted": [
+            "鳍长 ≤ 199.5？"
+          ]
+        },
+        {
+          "cross_label_pairs": 1244,
+          "before": {
+            "total": 114,
+            "correct": 92,
+            "unanimous": 0,
+            "unanimous_correct": 0,
+            "unsupported": 0,
+            "questions": 114,
+            "fields": 114,
+            "accuracy": 0.807018
+          },
+          "proposed": [
+            {
+              "axis": "喙长 ≤ 42.35？",
+              "basis": {
+                "op": "cut",
+                "left": "喙长",
+                "right": "",
+                "scope": "喙",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+                "principle": {
+                  "key": "observed",
+                  "discipline": "形态测量",
+                  "premise": "材料将喙的喙长记作可事先观测的量。可独立检验它的区分能力。",
+                  "condition": "仅使用决策前取得的喙长，测量口径为 mm。",
+                  "prediction": "检验只按喙长划分时能否减少区分企鹅种类的误判。",
+                  "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 1108,
+              "train_errors_removed": 21
+            },
+            {
+              "axis": "鳍长 ≤ 196.5？",
+              "basis": {
+                "op": "cut",
+                "left": "鳍长",
+                "right": "",
+                "scope": "鳍",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+                "principle": {
+                  "key": "observed",
+                  "discipline": "形态测量",
+                  "premise": "材料将鳍的鳍长记作可事先观测的量。可独立检验它的区分能力。",
+                  "condition": "仅使用决策前取得的鳍长，测量口径为 mm。",
+                  "prediction": "检验只按鳍长划分时能否减少区分企鹅种类的误判。",
+                  "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 318,
+              "train_errors_removed": 4
+            },
+            {
+              "axis": "喙深 ≤ 18.05？",
+              "basis": {
+                "op": "cut",
+                "left": "喙深",
+                "right": "",
+                "scope": "喙",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+                "principle": {
+                  "key": "observed",
+                  "discipline": "形态测量",
+                  "premise": "材料将喙的喙深记作可事先观测的量。可独立检验它的区分能力。",
+                  "condition": "仅使用决策前取得的喙深，测量口径为 mm。",
+                  "prediction": "检验只按喙深划分时能否减少区分企鹅种类的误判。",
+                  "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 618,
+              "train_errors_removed": 2
+            },
+            {
+              "axis": "体重 ≤ 4075？",
+              "basis": {
+                "op": "cut",
+                "left": "体重",
+                "right": "",
+                "scope": "个体",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+                "principle": {
+                  "key": "observed",
+                  "discipline": "形态测量",
+                  "premise": "材料将个体的体重记作可事先观测的量。可独立检验它的区分能力。",
+                  "condition": "仅使用决策前取得的体重，测量口径为 g。",
+                  "prediction": "检验只按体重划分时能否减少区分企鹅种类的误判。",
+                  "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 395,
+              "train_errors_removed": 2
+            }
+          ],
+          "validation": [
+            {
+              "new": [
+                "喙长 ≤ 42.35？"
+              ],
+              "correct": 97
+            },
+            {
+              "new": [
+                "鳍长 ≤ 196.5？"
+              ],
+              "correct": 91
+            },
+            {
+              "new": [
+                "喙深 ≤ 18.05？"
+              ],
+              "correct": 100
+            },
+            {
+              "new": [
+                "体重 ≤ 4075？"
+              ],
+              "correct": 94
+            }
+          ],
+          "accepted": [
+            "喙深 ≤ 18.05？"
+          ]
+        },
+        {
+          "cross_label_pairs": 626,
+          "before": {
+            "total": 114,
+            "correct": 100,
+            "unanimous": 58,
+            "unanimous_correct": 54,
+            "unsupported": 0,
+            "questions": 172,
+            "fields": 172,
+            "accuracy": 0.877193
+          },
+          "proposed": [
+            {
+              "axis": "喙长 ≤ 42.35？",
+              "basis": {
+                "op": "cut",
+                "left": "喙长",
+                "right": "",
+                "scope": "喙",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+                "principle": {
+                  "key": "observed",
+                  "discipline": "形态测量",
+                  "premise": "材料将喙的喙长记作可事先观测的量。可独立检验它的区分能力。",
+                  "condition": "仅使用决策前取得的喙长，测量口径为 mm。",
+                  "prediction": "检验只按喙长划分时能否减少区分企鹅种类的误判。",
+                  "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 584,
+              "train_errors_removed": 21
+            },
+            {
+              "axis": "鳍长 ≤ 196.5？",
+              "basis": {
+                "op": "cut",
+                "left": "鳍长",
+                "right": "",
+                "scope": "鳍",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+                "principle": {
+                  "key": "observed",
+                  "discipline": "形态测量",
+                  "premise": "材料将鳍的鳍长记作可事先观测的量。可独立检验它的区分能力。",
+                  "condition": "仅使用决策前取得的鳍长，测量口径为 mm。",
+                  "prediction": "检验只按鳍长划分时能否减少区分企鹅种类的误判。",
+                  "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 193,
+              "train_errors_removed": 4
+            },
+            {
+              "axis": "体重 ≤ 3487.5？",
+              "basis": {
+                "op": "cut",
+                "left": "体重",
+                "right": "",
+                "scope": "个体",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+                "principle": {
+                  "key": "observed",
+                  "discipline": "形态测量",
+                  "premise": "材料将个体的体重记作可事先观测的量。可独立检验它的区分能力。",
+                  "condition": "仅使用决策前取得的体重，测量口径为 g。",
+                  "prediction": "检验只按体重划分时能否减少区分企鹅种类的误判。",
+                  "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 267,
+              "train_errors_removed": 2
+            },
+            {
+              "axis": "喙深 ≤ 16.65？",
+              "basis": {
+                "op": "cut",
+                "left": "喙深",
+                "right": "",
+                "scope": "喙",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+                "principle": {
+                  "key": "observed",
+                  "discipline": "形态测量",
+                  "premise": "材料将喙的喙深记作可事先观测的量。可独立检验它的区分能力。",
+                  "condition": "仅使用决策前取得的喙深，测量口径为 mm。",
+                  "prediction": "检验只按喙深划分时能否减少区分企鹅种类的误判。",
+                  "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 15,
+              "train_errors_removed": 1
+            }
+          ],
+          "validation": [
+            {
+              "new": [
+                "喙长 ≤ 42.35？"
+              ],
+              "correct": 105
+            },
+            {
+              "new": [
+                "鳍长 ≤ 196.5？"
+              ],
+              "correct": 99
+            },
+            {
+              "new": [
+                "体重 ≤ 3487.5？"
+              ],
+              "correct": 95
+            },
+            {
+              "new": [
+                "喙深 ≤ 16.65？"
+              ],
+              "correct": 97
+            }
+          ],
+          "accepted": [
+            "喙长 ≤ 42.35？"
+          ]
+        }
+      ],
+      "test": {
+        "total": 119,
+        "correct": 110,
+        "unanimous": 101,
+        "unanimous_correct": 96,
+        "unsupported": 0,
+        "questions": 238,
+        "fields": 238,
+        "accuracy": 0.92437
+      }
+    },
+    "允许组合关系": {
+      "budget": 3,
+      "max_fields": null,
+      "axes": [
+        "喙长 ÷ 喙深 ≤ 2.396538？",
+        "喙深 ≤ 16.45？"
+      ],
+      "rules": [
+        {
+          "op": "ratio",
+          "left": "喙长",
+          "right": "喙深",
+          "threshold": 2.39653847385443
+        },
+        {
+          "op": "cut",
+          "left": "喙深",
+          "right": "",
+          "threshold": 16.450000000000003
+        }
+      ],
+      "basis": {
+        "喙长 ÷ 喙深 ≤ 2.396538？": {
+          "op": "ratio",
+          "left": "喙长",
+          "right": "喙深",
+          "scope": "喙",
+          "goal": "区分企鹅种类",
+          "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+          "rationale": "检验同一鸟喙的相对细长度能否在绝对尺寸重叠时区分物种。",
+          "principle": {
+            "key": "shape",
+            "discipline": "相似几何与形态测量",
+            "premise": "同一结构纵向和横向测量同时放大 k 倍，二者之比不变。",
+            "condition": "同一部位，取向明确，长度单位一致且为正。异速生长时仍可能依赖个体大小。",
+            "prediction": "同时等比放大不改变形状指标。若类别的相对形状不同，比值可能分开原先混淆的样本。",
+            "refutation": "等比缩放改变比值时检查测量。独立样本误判未减少时不支持该任务的增益猜想。",
+            "source": "https://doi.org/10.1007/s00427-016-0539-2"
+          }
+        },
+        "喙深 ≤ 16.45？": {
+          "op": "cut",
+          "left": "喙深",
+          "right": "",
+          "scope": "喙",
+          "goal": "区分企鹅种类",
+          "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+          "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+          "principle": {
+            "key": "observed",
+            "discipline": "形态测量",
+            "premise": "材料将喙的喙深记作可事先观测的量。可独立检验它的区分能力。",
+            "condition": "仅使用决策前取得的喙深，测量口径为 mm。",
+            "prediction": "检验只按喙深划分时能否减少区分企鹅种类的误判。",
+            "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+            "source": "https://doi.org/10.1007/s00427-016-0539-2"
+          }
+        }
+      },
+      "train": {
+        "total": 109,
+        "correct": 108,
+        "unanimous": 82,
+        "unanimous_correct": 82,
+        "unsupported": 0,
+        "questions": 169,
+        "fields": 218,
+        "accuracy": 0.990826
+      },
+      "validation": {
+        "total": 114,
+        "correct": 109,
+        "unanimous": 91,
+        "unanimous_correct": 91,
+        "unsupported": 0,
+        "questions": 181,
+        "fields": 228,
+        "accuracy": 0.95614
+      },
+      "history": [
+        {
+          "cross_label_pairs": 3824,
+          "before": {
+            "total": 114,
+            "correct": 50,
+            "unanimous": 0,
+            "unanimous_correct": 0,
+            "unsupported": 0,
+            "questions": 0,
+            "fields": 0,
+            "accuracy": 0.438596
+          },
+          "proposed": [
+            {
+              "axis": "喙长 ÷ 喙深 ≤ 2.396538？",
+              "basis": {
+                "op": "ratio",
+                "left": "喙长",
+                "right": "喙深",
+                "scope": "喙",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "检验同一鸟喙的相对细长度能否在绝对尺寸重叠时区分物种。",
+                "principle": {
+                  "key": "shape",
+                  "discipline": "相似几何与形态测量",
+                  "premise": "同一结构纵向和横向测量同时放大 k 倍，二者之比不变。",
+                  "condition": "同一部位，取向明确，长度单位一致且为正。异速生长时仍可能依赖个体大小。",
+                  "prediction": "同时等比放大不改变形状指标。若类别的相对形状不同，比值可能分开原先混淆的样本。",
+                  "refutation": "等比缩放改变比值时检查测量。独立样本误判未减少时不支持该任务的增益猜想。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 2940,
+              "train_errors_removed": 34
+            },
+            {
+              "axis": "鳍长 ≤ 199.5？",
+              "basis": {
+                "op": "cut",
+                "left": "鳍长",
+                "right": "",
+                "scope": "鳍",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+                "principle": {
+                  "key": "observed",
+                  "discipline": "形态测量",
+                  "premise": "材料将鳍的鳍长记作可事先观测的量。可独立检验它的区分能力。",
+                  "condition": "仅使用决策前取得的鳍长，测量口径为 mm。",
+                  "prediction": "检验只按鳍长划分时能否减少区分企鹅种类的误判。",
+                  "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 2580,
+              "train_errors_removed": 34
+            },
+            {
+              "axis": "喙深 ≤ 16.65？",
+              "basis": {
+                "op": "cut",
+                "left": "喙深",
+                "right": "",
+                "scope": "喙",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+                "principle": {
+                  "key": "observed",
+                  "discipline": "形态测量",
+                  "premise": "材料将喙的喙深记作可事先观测的量。可独立检验它的区分能力。",
+                  "condition": "仅使用决策前取得的喙深，测量口径为 mm。",
+                  "prediction": "检验只按喙深划分时能否减少区分企鹅种类的误判。",
+                  "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 2492,
+              "train_errors_removed": 33
+            },
+            {
+              "axis": "喙长 ≤ 42.65？",
+              "basis": {
+                "op": "cut",
+                "left": "喙长",
+                "right": "",
+                "scope": "喙",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+                "principle": {
+                  "key": "observed",
+                  "discipline": "形态测量",
+                  "premise": "材料将喙的喙长记作可事先观测的量。可独立检验它的区分能力。",
+                  "condition": "仅使用决策前取得的喙长，测量口径为 mm。",
+                  "prediction": "检验只按喙长划分时能否减少区分企鹅种类的误判。",
+                  "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 2767,
+              "train_errors_removed": 30
+            },
+            {
+              "axis": "体重 ≤ 4325？",
+              "basis": {
+                "op": "cut",
+                "left": "体重",
+                "right": "",
+                "scope": "个体",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+                "principle": {
+                  "key": "observed",
+                  "discipline": "形态测量",
+                  "premise": "材料将个体的体重记作可事先观测的量。可独立检验它的区分能力。",
+                  "condition": "仅使用决策前取得的体重，测量口径为 g。",
+                  "prediction": "检验只按体重划分时能否减少区分企鹅种类的误判。",
+                  "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 2322,
+              "train_errors_removed": 25
+            }
+          ],
+          "validation": [
+            {
+              "new": [
+                "喙长 ÷ 喙深 ≤ 2.396538？"
+              ],
+              "correct": 93
+            },
+            {
+              "new": [
+                "鳍长 ≤ 199.5？"
+              ],
+              "correct": 92
+            },
+            {
+              "new": [
+                "喙深 ≤ 16.65？"
+              ],
+              "correct": 89
+            },
+            {
+              "new": [
+                "喙长 ≤ 42.65？"
+              ],
+              "correct": 91
+            },
+            {
+              "new": [
+                "体重 ≤ 4325？"
+              ],
+              "correct": 86
+            }
+          ],
+          "accepted": [
+            "喙长 ÷ 喙深 ≤ 2.396538？"
+          ]
+        },
+        {
+          "cross_label_pairs": 884,
+          "before": {
+            "total": 114,
+            "correct": 93,
+            "unanimous": 47,
+            "unanimous_correct": 47,
+            "unsupported": 0,
+            "questions": 114,
+            "fields": 228,
+            "accuracy": 0.815789
+          },
+          "proposed": [
+            {
+              "axis": "鳍长 ≤ 204？",
+              "basis": {
+                "op": "cut",
+                "left": "鳍长",
+                "right": "",
+                "scope": "鳍",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+                "principle": {
+                  "key": "observed",
+                  "discipline": "形态测量",
+                  "premise": "材料将鳍的鳍长记作可事先观测的量。可独立检验它的区分能力。",
+                  "condition": "仅使用决策前取得的鳍长，测量口径为 mm。",
+                  "prediction": "检验只按鳍长划分时能否减少区分企鹅种类的误判。",
+                  "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 884,
+              "train_errors_removed": 26
+            },
+            {
+              "axis": "喙深 ≤ 16.45？",
+              "basis": {
+                "op": "cut",
+                "left": "喙深",
+                "right": "",
+                "scope": "喙",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+                "principle": {
+                  "key": "observed",
+                  "discipline": "形态测量",
+                  "premise": "材料将喙的喙深记作可事先观测的量。可独立检验它的区分能力。",
+                  "condition": "仅使用决策前取得的喙深，测量口径为 mm。",
+                  "prediction": "检验只按喙深划分时能否减少区分企鹅种类的误判。",
+                  "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 858,
+              "train_errors_removed": 25
+            },
+            {
+              "axis": "喙长 ÷ 喙深 ≤ 2.901654？",
+              "basis": {
+                "op": "ratio",
+                "left": "喙长",
+                "right": "喙深",
+                "scope": "喙",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "检验同一鸟喙的相对细长度能否在绝对尺寸重叠时区分物种。",
+                "principle": {
+                  "key": "shape",
+                  "discipline": "相似几何与形态测量",
+                  "premise": "同一结构纵向和横向测量同时放大 k 倍，二者之比不变。",
+                  "condition": "同一部位，取向明确，长度单位一致且为正。异速生长时仍可能依赖个体大小。",
+                  "prediction": "同时等比放大不改变形状指标。若类别的相对形状不同，比值可能分开原先混淆的样本。",
+                  "refutation": "等比缩放改变比值时检查测量。独立样本误判未减少时不支持该任务的增益猜想。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 850,
+              "train_errors_removed": 25
+            },
+            {
+              "axis": "体重 ≤ 4175？",
+              "basis": {
+                "op": "cut",
+                "left": "体重",
+                "right": "",
+                "scope": "个体",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+                "principle": {
+                  "key": "observed",
+                  "discipline": "形态测量",
+                  "premise": "材料将个体的体重记作可事先观测的量。可独立检验它的区分能力。",
+                  "condition": "仅使用决策前取得的体重，测量口径为 g。",
+                  "prediction": "检验只按体重划分时能否减少区分企鹅种类的误判。",
+                  "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 802,
+              "train_errors_removed": 23
+            },
+            {
+              "axis": "喙长 ≤ 50.25？",
+              "basis": {
+                "op": "cut",
+                "left": "喙长",
+                "right": "",
+                "scope": "喙",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+                "principle": {
+                  "key": "observed",
+                  "discipline": "形态测量",
+                  "premise": "材料将喙的喙长记作可事先观测的量。可独立检验它的区分能力。",
+                  "condition": "仅使用决策前取得的喙长，测量口径为 mm。",
+                  "prediction": "检验只按喙长划分时能否减少区分企鹅种类的误判。",
+                  "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 378,
+              "train_errors_removed": 10
+            }
+          ],
+          "validation": [
+            {
+              "new": [
+                "鳍长 ≤ 204？"
+              ],
+              "correct": 107
+            },
+            {
+              "new": [
+                "喙深 ≤ 16.45？"
+              ],
+              "correct": 109
+            },
+            {
+              "new": [
+                "喙长 ÷ 喙深 ≤ 2.901654？"
+              ],
+              "correct": 108
+            },
+            {
+              "new": [
+                "体重 ≤ 4175？"
+              ],
+              "correct": 106
+            },
+            {
+              "new": [
+                "喙长 ≤ 50.25？"
+              ],
+              "correct": 94
+            }
+          ],
+          "accepted": [
+            "喙深 ≤ 16.45？"
+          ]
+        },
+        {
+          "cross_label_pairs": 26,
+          "before": {
+            "total": 114,
+            "correct": 109,
+            "unanimous": 91,
+            "unanimous_correct": 91,
+            "unsupported": 0,
+            "questions": 181,
+            "fields": 228,
+            "accuracy": 0.95614
+          },
+          "proposed": [
+            {
+              "axis": "体重 ≤ 4425？",
+              "basis": {
+                "op": "cut",
+                "left": "体重",
+                "right": "",
+                "scope": "个体",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+                "principle": {
+                  "key": "observed",
+                  "discipline": "形态测量",
+                  "premise": "材料将个体的体重记作可事先观测的量。可独立检验它的区分能力。",
+                  "condition": "仅使用决策前取得的体重，测量口径为 g。",
+                  "prediction": "检验只按体重划分时能否减少区分企鹅种类的误判。",
+                  "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 26,
+              "train_errors_removed": 1
+            },
+            {
+              "axis": "喙长 ÷ 喙深 ≤ 3.2632？",
+              "basis": {
+                "op": "ratio",
+                "left": "喙长",
+                "right": "喙深",
+                "scope": "喙",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "检验同一鸟喙的相对细长度能否在绝对尺寸重叠时区分物种。",
+                "principle": {
+                  "key": "shape",
+                  "discipline": "相似几何与形态测量",
+                  "premise": "同一结构纵向和横向测量同时放大 k 倍，二者之比不变。",
+                  "condition": "同一部位，取向明确，长度单位一致且为正。异速生长时仍可能依赖个体大小。",
+                  "prediction": "同时等比放大不改变形状指标。若类别的相对形状不同，比值可能分开原先混淆的样本。",
+                  "refutation": "等比缩放改变比值时检查测量。独立样本误判未减少时不支持该任务的增益猜想。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 26,
+              "train_errors_removed": 1
+            },
+            {
+              "axis": "鳍长 ≤ 204？",
+              "basis": {
+                "op": "cut",
+                "left": "鳍长",
+                "right": "",
+                "scope": "鳍",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+                "principle": {
+                  "key": "observed",
+                  "discipline": "形态测量",
+                  "premise": "材料将鳍的鳍长记作可事先观测的量。可独立检验它的区分能力。",
+                  "condition": "仅使用决策前取得的鳍长，测量口径为 mm。",
+                  "prediction": "检验只按鳍长划分时能否减少区分企鹅种类的误判。",
+                  "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 26,
+              "train_errors_removed": 1
+            },
+            {
+              "axis": "喙深 ≤ 17.05？",
+              "basis": {
+                "op": "cut",
+                "left": "喙深",
+                "right": "",
+                "scope": "喙",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+                "principle": {
+                  "key": "observed",
+                  "discipline": "形态测量",
+                  "premise": "材料将喙的喙深记作可事先观测的量。可独立检验它的区分能力。",
+                  "condition": "仅使用决策前取得的喙深，测量口径为 mm。",
+                  "prediction": "检验只按喙深划分时能否减少区分企鹅种类的误判。",
+                  "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 25,
+              "train_errors_removed": 0
+            },
+            {
+              "axis": "喙长 ≤ 51.85？",
+              "basis": {
+                "op": "cut",
+                "left": "喙长",
+                "right": "",
+                "scope": "喙",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+                "principle": {
+                  "key": "observed",
+                  "discipline": "形态测量",
+                  "premise": "材料将喙的喙长记作可事先观测的量。可独立检验它的区分能力。",
+                  "condition": "仅使用决策前取得的喙长，测量口径为 mm。",
+                  "prediction": "检验只按喙长划分时能否减少区分企鹅种类的误判。",
+                  "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 22,
+              "train_errors_removed": 0
+            }
+          ],
+          "validation": [
+            {
+              "new": [
+                "体重 ≤ 4425？"
+              ],
+              "correct": 108
+            },
+            {
+              "new": [
+                "喙长 ÷ 喙深 ≤ 3.2632？"
+              ],
+              "correct": 109
+            },
+            {
+              "new": [
+                "鳍长 ≤ 204？"
+              ],
+              "correct": 107
+            },
+            {
+              "new": [
+                "喙深 ≤ 17.05？"
+              ],
+              "correct": 109
+            },
+            {
+              "new": [
+                "喙长 ≤ 51.85？"
+              ],
+              "correct": 109
+            }
+          ],
+          "accepted": []
+        }
+      ],
+      "test": {
+        "total": 119,
+        "correct": 111,
+        "unanimous": 91,
+        "unanimous_correct": 89,
+        "unsupported": 0,
+        "questions": 186,
+        "fields": 238,
+        "accuracy": 0.932773
+      }
+    },
+    "限两项测量·单项阈值": {
+      "budget": 3,
+      "max_fields": 2,
+      "axes": [
+        "鳍长 ≤ 199.5？",
+        "喙深 ≤ 18.05？",
+        "喙长 ≤ 42.35？"
+      ],
+      "rules": [
+        {
+          "op": "cut",
+          "left": "鳍长",
+          "right": "",
+          "threshold": 199.5
+        },
+        {
+          "op": "cut",
+          "left": "喙深",
+          "right": "",
+          "threshold": 18.05
+        },
+        {
+          "op": "cut",
+          "left": "喙长",
+          "right": "",
+          "threshold": 42.349999999999994
+        }
+      ],
+      "basis": {
+        "鳍长 ≤ 199.5？": {
+          "op": "cut",
+          "left": "鳍长",
+          "right": "",
+          "scope": "鳍",
+          "goal": "区分企鹅种类",
+          "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+          "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+          "principle": {
+            "key": "observed",
+            "discipline": "形态测量",
+            "premise": "材料将鳍的鳍长记作可事先观测的量。可独立检验它的区分能力。",
+            "condition": "仅使用决策前取得的鳍长，测量口径为 mm。",
+            "prediction": "检验只按鳍长划分时能否减少区分企鹅种类的误判。",
+            "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+            "source": "https://doi.org/10.1007/s00427-016-0539-2"
+          }
+        },
+        "喙深 ≤ 18.05？": {
+          "op": "cut",
+          "left": "喙深",
+          "right": "",
+          "scope": "喙",
+          "goal": "区分企鹅种类",
+          "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+          "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+          "principle": {
+            "key": "observed",
+            "discipline": "形态测量",
+            "premise": "材料将喙的喙深记作可事先观测的量。可独立检验它的区分能力。",
+            "condition": "仅使用决策前取得的喙深，测量口径为 mm。",
+            "prediction": "检验只按喙深划分时能否减少区分企鹅种类的误判。",
+            "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+            "source": "https://doi.org/10.1007/s00427-016-0539-2"
+          }
+        },
+        "喙长 ≤ 42.35？": {
+          "op": "cut",
+          "left": "喙长",
+          "right": "",
+          "scope": "喙",
+          "goal": "区分企鹅种类",
+          "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+          "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+          "principle": {
+            "key": "observed",
+            "discipline": "形态测量",
+            "premise": "材料将喙的喙长记作可事先观测的量。可独立检验它的区分能力。",
+            "condition": "仅使用决策前取得的喙长，测量口径为 mm。",
+            "prediction": "检验只按喙长划分时能否减少区分企鹅种类的误判。",
+            "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+            "source": "https://doi.org/10.1007/s00427-016-0539-2"
+          }
+        }
+      },
+      "train": {
+        "total": 109,
+        "correct": 106,
+        "unanimous": 82,
+        "unanimous_correct": 82,
+        "unsupported": 0,
+        "questions": 218,
+        "fields": 218,
+        "accuracy": 0.972477
+      },
+      "validation": {
+        "total": 114,
+        "correct": 105,
+        "unanimous": 101,
+        "unanimous_correct": 96,
+        "unsupported": 0,
+        "questions": 228,
+        "fields": 228,
+        "accuracy": 0.921053
+      },
+      "history": [
+        {
+          "cross_label_pairs": 3824,
+          "before": {
+            "total": 114,
+            "correct": 50,
+            "unanimous": 0,
+            "unanimous_correct": 0,
+            "unsupported": 0,
+            "questions": 0,
+            "fields": 0,
+            "accuracy": 0.438596
+          },
+          "proposed": [
+            {
+              "axis": "鳍长 ≤ 199.5？",
+              "basis": {
+                "op": "cut",
+                "left": "鳍长",
+                "right": "",
+                "scope": "鳍",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+                "principle": {
+                  "key": "observed",
+                  "discipline": "形态测量",
+                  "premise": "材料将鳍的鳍长记作可事先观测的量。可独立检验它的区分能力。",
+                  "condition": "仅使用决策前取得的鳍长，测量口径为 mm。",
+                  "prediction": "检验只按鳍长划分时能否减少区分企鹅种类的误判。",
+                  "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 2580,
+              "train_errors_removed": 34
+            },
+            {
+              "axis": "喙深 ≤ 16.65？",
+              "basis": {
+                "op": "cut",
+                "left": "喙深",
+                "right": "",
+                "scope": "喙",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+                "principle": {
+                  "key": "observed",
+                  "discipline": "形态测量",
+                  "premise": "材料将喙的喙深记作可事先观测的量。可独立检验它的区分能力。",
+                  "condition": "仅使用决策前取得的喙深，测量口径为 mm。",
+                  "prediction": "检验只按喙深划分时能否减少区分企鹅种类的误判。",
+                  "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 2492,
+              "train_errors_removed": 33
+            },
+            {
+              "axis": "喙长 ≤ 42.65？",
+              "basis": {
+                "op": "cut",
+                "left": "喙长",
+                "right": "",
+                "scope": "喙",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+                "principle": {
+                  "key": "observed",
+                  "discipline": "形态测量",
+                  "premise": "材料将喙的喙长记作可事先观测的量。可独立检验它的区分能力。",
+                  "condition": "仅使用决策前取得的喙长，测量口径为 mm。",
+                  "prediction": "检验只按喙长划分时能否减少区分企鹅种类的误判。",
+                  "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 2767,
+              "train_errors_removed": 30
+            },
+            {
+              "axis": "体重 ≤ 4325？",
+              "basis": {
+                "op": "cut",
+                "left": "体重",
+                "right": "",
+                "scope": "个体",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+                "principle": {
+                  "key": "observed",
+                  "discipline": "形态测量",
+                  "premise": "材料将个体的体重记作可事先观测的量。可独立检验它的区分能力。",
+                  "condition": "仅使用决策前取得的体重，测量口径为 g。",
+                  "prediction": "检验只按体重划分时能否减少区分企鹅种类的误判。",
+                  "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 2322,
+              "train_errors_removed": 25
+            }
+          ],
+          "validation": [
+            {
+              "new": [
+                "鳍长 ≤ 199.5？"
+              ],
+              "correct": 92
+            },
+            {
+              "new": [
+                "喙深 ≤ 16.65？"
+              ],
+              "correct": 89
+            },
+            {
+              "new": [
+                "喙长 ≤ 42.65？"
+              ],
+              "correct": 91
+            },
+            {
+              "new": [
+                "体重 ≤ 4325？"
+              ],
+              "correct": 86
+            }
+          ],
+          "accepted": [
+            "鳍长 ≤ 199.5？"
+          ]
+        },
+        {
+          "cross_label_pairs": 1244,
+          "before": {
+            "total": 114,
+            "correct": 92,
+            "unanimous": 0,
+            "unanimous_correct": 0,
+            "unsupported": 0,
+            "questions": 114,
+            "fields": 114,
+            "accuracy": 0.807018
+          },
+          "proposed": [
+            {
+              "axis": "喙长 ≤ 42.35？",
+              "basis": {
+                "op": "cut",
+                "left": "喙长",
+                "right": "",
+                "scope": "喙",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+                "principle": {
+                  "key": "observed",
+                  "discipline": "形态测量",
+                  "premise": "材料将喙的喙长记作可事先观测的量。可独立检验它的区分能力。",
+                  "condition": "仅使用决策前取得的喙长，测量口径为 mm。",
+                  "prediction": "检验只按喙长划分时能否减少区分企鹅种类的误判。",
+                  "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 1108,
+              "train_errors_removed": 21
+            },
+            {
+              "axis": "鳍长 ≤ 196.5？",
+              "basis": {
+                "op": "cut",
+                "left": "鳍长",
+                "right": "",
+                "scope": "鳍",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+                "principle": {
+                  "key": "observed",
+                  "discipline": "形态测量",
+                  "premise": "材料将鳍的鳍长记作可事先观测的量。可独立检验它的区分能力。",
+                  "condition": "仅使用决策前取得的鳍长，测量口径为 mm。",
+                  "prediction": "检验只按鳍长划分时能否减少区分企鹅种类的误判。",
+                  "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 318,
+              "train_errors_removed": 4
+            },
+            {
+              "axis": "喙深 ≤ 18.05？",
+              "basis": {
+                "op": "cut",
+                "left": "喙深",
+                "right": "",
+                "scope": "喙",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+                "principle": {
+                  "key": "observed",
+                  "discipline": "形态测量",
+                  "premise": "材料将喙的喙深记作可事先观测的量。可独立检验它的区分能力。",
+                  "condition": "仅使用决策前取得的喙深，测量口径为 mm。",
+                  "prediction": "检验只按喙深划分时能否减少区分企鹅种类的误判。",
+                  "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 618,
+              "train_errors_removed": 2
+            },
+            {
+              "axis": "体重 ≤ 4075？",
+              "basis": {
+                "op": "cut",
+                "left": "体重",
+                "right": "",
+                "scope": "个体",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+                "principle": {
+                  "key": "observed",
+                  "discipline": "形态测量",
+                  "premise": "材料将个体的体重记作可事先观测的量。可独立检验它的区分能力。",
+                  "condition": "仅使用决策前取得的体重，测量口径为 g。",
+                  "prediction": "检验只按体重划分时能否减少区分企鹅种类的误判。",
+                  "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 395,
+              "train_errors_removed": 2
+            }
+          ],
+          "validation": [
+            {
+              "new": [
+                "喙长 ≤ 42.35？"
+              ],
+              "correct": 97
+            },
+            {
+              "new": [
+                "鳍长 ≤ 196.5？"
+              ],
+              "correct": 91
+            },
+            {
+              "new": [
+                "喙深 ≤ 18.05？"
+              ],
+              "correct": 100
+            },
+            {
+              "new": [
+                "体重 ≤ 4075？"
+              ],
+              "correct": 94
+            }
+          ],
+          "accepted": [
+            "喙深 ≤ 18.05？"
+          ]
+        },
+        {
+          "cross_label_pairs": 626,
+          "before": {
+            "total": 114,
+            "correct": 100,
+            "unanimous": 58,
+            "unanimous_correct": 54,
+            "unsupported": 0,
+            "questions": 172,
+            "fields": 172,
+            "accuracy": 0.877193
+          },
+          "proposed": [
+            {
+              "axis": "喙长 ≤ 42.35？",
+              "basis": {
+                "op": "cut",
+                "left": "喙长",
+                "right": "",
+                "scope": "喙",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+                "principle": {
+                  "key": "observed",
+                  "discipline": "形态测量",
+                  "premise": "材料将喙的喙长记作可事先观测的量。可独立检验它的区分能力。",
+                  "condition": "仅使用决策前取得的喙长，测量口径为 mm。",
+                  "prediction": "检验只按喙长划分时能否减少区分企鹅种类的误判。",
+                  "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 584,
+              "train_errors_removed": 21
+            },
+            {
+              "axis": "鳍长 ≤ 196.5？",
+              "basis": {
+                "op": "cut",
+                "left": "鳍长",
+                "right": "",
+                "scope": "鳍",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+                "principle": {
+                  "key": "observed",
+                  "discipline": "形态测量",
+                  "premise": "材料将鳍的鳍长记作可事先观测的量。可独立检验它的区分能力。",
+                  "condition": "仅使用决策前取得的鳍长，测量口径为 mm。",
+                  "prediction": "检验只按鳍长划分时能否减少区分企鹅种类的误判。",
+                  "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 193,
+              "train_errors_removed": 4
+            },
+            {
+              "axis": "体重 ≤ 3487.5？",
+              "basis": {
+                "op": "cut",
+                "left": "体重",
+                "right": "",
+                "scope": "个体",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+                "principle": {
+                  "key": "observed",
+                  "discipline": "形态测量",
+                  "premise": "材料将个体的体重记作可事先观测的量。可独立检验它的区分能力。",
+                  "condition": "仅使用决策前取得的体重，测量口径为 g。",
+                  "prediction": "检验只按体重划分时能否减少区分企鹅种类的误判。",
+                  "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 267,
+              "train_errors_removed": 2
+            },
+            {
+              "axis": "喙深 ≤ 16.65？",
+              "basis": {
+                "op": "cut",
+                "left": "喙深",
+                "right": "",
+                "scope": "喙",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+                "principle": {
+                  "key": "observed",
+                  "discipline": "形态测量",
+                  "premise": "材料将喙的喙深记作可事先观测的量。可独立检验它的区分能力。",
+                  "condition": "仅使用决策前取得的喙深，测量口径为 mm。",
+                  "prediction": "检验只按喙深划分时能否减少区分企鹅种类的误判。",
+                  "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 15,
+              "train_errors_removed": 1
+            }
+          ],
+          "validation": [
+            {
+              "new": [
+                "喙长 ≤ 42.35？"
+              ],
+              "correct": 105
+            },
+            {
+              "new": [
+                "鳍长 ≤ 196.5？"
+              ],
+              "correct": 99
+            },
+            {
+              "new": [
+                "体重 ≤ 3487.5？"
+              ],
+              "correct": 100
+            },
+            {
+              "new": [
+                "喙深 ≤ 16.65？"
+              ],
+              "correct": 97
+            }
+          ],
+          "accepted": [
+            "喙长 ≤ 42.35？"
+          ]
+        }
+      ],
+      "test": {
+        "total": 119,
+        "correct": 110,
+        "unanimous": 101,
+        "unanimous_correct": 96,
+        "unsupported": 0,
+        "questions": 238,
+        "fields": 238,
+        "accuracy": 0.92437
+      }
+    },
+    "限两项测量·允许组合": {
+      "budget": 3,
+      "max_fields": 2,
+      "axes": [
+        "喙长 ÷ 喙深 ≤ 2.396538？",
+        "喙深 ≤ 16.45？"
+      ],
+      "rules": [
+        {
+          "op": "ratio",
+          "left": "喙长",
+          "right": "喙深",
+          "threshold": 2.39653847385443
+        },
+        {
+          "op": "cut",
+          "left": "喙深",
+          "right": "",
+          "threshold": 16.450000000000003
+        }
+      ],
+      "basis": {
+        "喙长 ÷ 喙深 ≤ 2.396538？": {
+          "op": "ratio",
+          "left": "喙长",
+          "right": "喙深",
+          "scope": "喙",
+          "goal": "区分企鹅种类",
+          "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+          "rationale": "检验同一鸟喙的相对细长度能否在绝对尺寸重叠时区分物种。",
+          "principle": {
+            "key": "shape",
+            "discipline": "相似几何与形态测量",
+            "premise": "同一结构纵向和横向测量同时放大 k 倍，二者之比不变。",
+            "condition": "同一部位，取向明确，长度单位一致且为正。异速生长时仍可能依赖个体大小。",
+            "prediction": "同时等比放大不改变形状指标。若类别的相对形状不同，比值可能分开原先混淆的样本。",
+            "refutation": "等比缩放改变比值时检查测量。独立样本误判未减少时不支持该任务的增益猜想。",
+            "source": "https://doi.org/10.1007/s00427-016-0539-2"
+          }
+        },
+        "喙深 ≤ 16.45？": {
+          "op": "cut",
+          "left": "喙深",
+          "right": "",
+          "scope": "喙",
+          "goal": "区分企鹅种类",
+          "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+          "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+          "principle": {
+            "key": "observed",
+            "discipline": "形态测量",
+            "premise": "材料将喙的喙深记作可事先观测的量。可独立检验它的区分能力。",
+            "condition": "仅使用决策前取得的喙深，测量口径为 mm。",
+            "prediction": "检验只按喙深划分时能否减少区分企鹅种类的误判。",
+            "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+            "source": "https://doi.org/10.1007/s00427-016-0539-2"
+          }
+        }
+      },
+      "train": {
+        "total": 109,
+        "correct": 108,
+        "unanimous": 82,
+        "unanimous_correct": 82,
+        "unsupported": 0,
+        "questions": 169,
+        "fields": 218,
+        "accuracy": 0.990826
+      },
+      "validation": {
+        "total": 114,
+        "correct": 109,
+        "unanimous": 91,
+        "unanimous_correct": 91,
+        "unsupported": 0,
+        "questions": 181,
+        "fields": 228,
+        "accuracy": 0.95614
+      },
+      "history": [
+        {
+          "cross_label_pairs": 3824,
+          "before": {
+            "total": 114,
+            "correct": 50,
+            "unanimous": 0,
+            "unanimous_correct": 0,
+            "unsupported": 0,
+            "questions": 0,
+            "fields": 0,
+            "accuracy": 0.438596
+          },
+          "proposed": [
+            {
+              "axis": "喙长 ÷ 喙深 ≤ 2.396538？",
+              "basis": {
+                "op": "ratio",
+                "left": "喙长",
+                "right": "喙深",
+                "scope": "喙",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "检验同一鸟喙的相对细长度能否在绝对尺寸重叠时区分物种。",
+                "principle": {
+                  "key": "shape",
+                  "discipline": "相似几何与形态测量",
+                  "premise": "同一结构纵向和横向测量同时放大 k 倍，二者之比不变。",
+                  "condition": "同一部位，取向明确，长度单位一致且为正。异速生长时仍可能依赖个体大小。",
+                  "prediction": "同时等比放大不改变形状指标。若类别的相对形状不同，比值可能分开原先混淆的样本。",
+                  "refutation": "等比缩放改变比值时检查测量。独立样本误判未减少时不支持该任务的增益猜想。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 2940,
+              "train_errors_removed": 34
+            },
+            {
+              "axis": "鳍长 ≤ 199.5？",
+              "basis": {
+                "op": "cut",
+                "left": "鳍长",
+                "right": "",
+                "scope": "鳍",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+                "principle": {
+                  "key": "observed",
+                  "discipline": "形态测量",
+                  "premise": "材料将鳍的鳍长记作可事先观测的量。可独立检验它的区分能力。",
+                  "condition": "仅使用决策前取得的鳍长，测量口径为 mm。",
+                  "prediction": "检验只按鳍长划分时能否减少区分企鹅种类的误判。",
+                  "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 2580,
+              "train_errors_removed": 34
+            },
+            {
+              "axis": "喙深 ≤ 16.65？",
+              "basis": {
+                "op": "cut",
+                "left": "喙深",
+                "right": "",
+                "scope": "喙",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+                "principle": {
+                  "key": "observed",
+                  "discipline": "形态测量",
+                  "premise": "材料将喙的喙深记作可事先观测的量。可独立检验它的区分能力。",
+                  "condition": "仅使用决策前取得的喙深，测量口径为 mm。",
+                  "prediction": "检验只按喙深划分时能否减少区分企鹅种类的误判。",
+                  "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 2492,
+              "train_errors_removed": 33
+            },
+            {
+              "axis": "喙长 ≤ 42.65？",
+              "basis": {
+                "op": "cut",
+                "left": "喙长",
+                "right": "",
+                "scope": "喙",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+                "principle": {
+                  "key": "observed",
+                  "discipline": "形态测量",
+                  "premise": "材料将喙的喙长记作可事先观测的量。可独立检验它的区分能力。",
+                  "condition": "仅使用决策前取得的喙长，测量口径为 mm。",
+                  "prediction": "检验只按喙长划分时能否减少区分企鹅种类的误判。",
+                  "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 2767,
+              "train_errors_removed": 30
+            },
+            {
+              "axis": "体重 ≤ 4325？",
+              "basis": {
+                "op": "cut",
+                "left": "体重",
+                "right": "",
+                "scope": "个体",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+                "principle": {
+                  "key": "observed",
+                  "discipline": "形态测量",
+                  "premise": "材料将个体的体重记作可事先观测的量。可独立检验它的区分能力。",
+                  "condition": "仅使用决策前取得的体重，测量口径为 g。",
+                  "prediction": "检验只按体重划分时能否减少区分企鹅种类的误判。",
+                  "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 2322,
+              "train_errors_removed": 25
+            }
+          ],
+          "validation": [
+            {
+              "new": [
+                "喙长 ÷ 喙深 ≤ 2.396538？"
+              ],
+              "correct": 93
+            },
+            {
+              "new": [
+                "鳍长 ≤ 199.5？"
+              ],
+              "correct": 92
+            },
+            {
+              "new": [
+                "喙深 ≤ 16.65？"
+              ],
+              "correct": 89
+            },
+            {
+              "new": [
+                "喙长 ≤ 42.65？"
+              ],
+              "correct": 91
+            },
+            {
+              "new": [
+                "体重 ≤ 4325？"
+              ],
+              "correct": 86
+            }
+          ],
+          "accepted": [
+            "喙长 ÷ 喙深 ≤ 2.396538？"
+          ]
+        },
+        {
+          "cross_label_pairs": 884,
+          "before": {
+            "total": 114,
+            "correct": 93,
+            "unanimous": 47,
+            "unanimous_correct": 47,
+            "unsupported": 0,
+            "questions": 114,
+            "fields": 228,
+            "accuracy": 0.815789
+          },
+          "proposed": [
+            {
+              "axis": "鳍长 ≤ 204？",
+              "basis": {
+                "op": "cut",
+                "left": "鳍长",
+                "right": "",
+                "scope": "鳍",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+                "principle": {
+                  "key": "observed",
+                  "discipline": "形态测量",
+                  "premise": "材料将鳍的鳍长记作可事先观测的量。可独立检验它的区分能力。",
+                  "condition": "仅使用决策前取得的鳍长，测量口径为 mm。",
+                  "prediction": "检验只按鳍长划分时能否减少区分企鹅种类的误判。",
+                  "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 884,
+              "train_errors_removed": 26
+            },
+            {
+              "axis": "喙深 ≤ 16.45？",
+              "basis": {
+                "op": "cut",
+                "left": "喙深",
+                "right": "",
+                "scope": "喙",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+                "principle": {
+                  "key": "observed",
+                  "discipline": "形态测量",
+                  "premise": "材料将喙的喙深记作可事先观测的量。可独立检验它的区分能力。",
+                  "condition": "仅使用决策前取得的喙深，测量口径为 mm。",
+                  "prediction": "检验只按喙深划分时能否减少区分企鹅种类的误判。",
+                  "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 858,
+              "train_errors_removed": 25
+            },
+            {
+              "axis": "喙长 ÷ 喙深 ≤ 2.901654？",
+              "basis": {
+                "op": "ratio",
+                "left": "喙长",
+                "right": "喙深",
+                "scope": "喙",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "检验同一鸟喙的相对细长度能否在绝对尺寸重叠时区分物种。",
+                "principle": {
+                  "key": "shape",
+                  "discipline": "相似几何与形态测量",
+                  "premise": "同一结构纵向和横向测量同时放大 k 倍，二者之比不变。",
+                  "condition": "同一部位，取向明确，长度单位一致且为正。异速生长时仍可能依赖个体大小。",
+                  "prediction": "同时等比放大不改变形状指标。若类别的相对形状不同，比值可能分开原先混淆的样本。",
+                  "refutation": "等比缩放改变比值时检查测量。独立样本误判未减少时不支持该任务的增益猜想。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 850,
+              "train_errors_removed": 25
+            },
+            {
+              "axis": "体重 ≤ 4175？",
+              "basis": {
+                "op": "cut",
+                "left": "体重",
+                "right": "",
+                "scope": "个体",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+                "principle": {
+                  "key": "observed",
+                  "discipline": "形态测量",
+                  "premise": "材料将个体的体重记作可事先观测的量。可独立检验它的区分能力。",
+                  "condition": "仅使用决策前取得的体重，测量口径为 g。",
+                  "prediction": "检验只按体重划分时能否减少区分企鹅种类的误判。",
+                  "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 802,
+              "train_errors_removed": 23
+            },
+            {
+              "axis": "喙长 ≤ 50.25？",
+              "basis": {
+                "op": "cut",
+                "left": "喙长",
+                "right": "",
+                "scope": "喙",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+                "principle": {
+                  "key": "observed",
+                  "discipline": "形态测量",
+                  "premise": "材料将喙的喙长记作可事先观测的量。可独立检验它的区分能力。",
+                  "condition": "仅使用决策前取得的喙长，测量口径为 mm。",
+                  "prediction": "检验只按喙长划分时能否减少区分企鹅种类的误判。",
+                  "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 378,
+              "train_errors_removed": 10
+            }
+          ],
+          "validation": [
+            {
+              "new": [
+                "鳍长 ≤ 204？"
+              ],
+              "correct": 93
+            },
+            {
+              "new": [
+                "喙深 ≤ 16.45？"
+              ],
+              "correct": 109
+            },
+            {
+              "new": [
+                "喙长 ÷ 喙深 ≤ 2.901654？"
+              ],
+              "correct": 108
+            },
+            {
+              "new": [
+                "体重 ≤ 4175？"
+              ],
+              "correct": 93
+            },
+            {
+              "new": [
+                "喙长 ≤ 50.25？"
+              ],
+              "correct": 94
+            }
+          ],
+          "accepted": [
+            "喙深 ≤ 16.45？"
+          ]
+        },
+        {
+          "cross_label_pairs": 26,
+          "before": {
+            "total": 114,
+            "correct": 109,
+            "unanimous": 91,
+            "unanimous_correct": 91,
+            "unsupported": 0,
+            "questions": 181,
+            "fields": 228,
+            "accuracy": 0.95614
+          },
+          "proposed": [
+            {
+              "axis": "体重 ≤ 4425？",
+              "basis": {
+                "op": "cut",
+                "left": "体重",
+                "right": "",
+                "scope": "个体",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+                "principle": {
+                  "key": "observed",
+                  "discipline": "形态测量",
+                  "premise": "材料将个体的体重记作可事先观测的量。可独立检验它的区分能力。",
+                  "condition": "仅使用决策前取得的体重，测量口径为 g。",
+                  "prediction": "检验只按体重划分时能否减少区分企鹅种类的误判。",
+                  "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 26,
+              "train_errors_removed": 1
+            },
+            {
+              "axis": "喙长 ÷ 喙深 ≤ 3.2632？",
+              "basis": {
+                "op": "ratio",
+                "left": "喙长",
+                "right": "喙深",
+                "scope": "喙",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "检验同一鸟喙的相对细长度能否在绝对尺寸重叠时区分物种。",
+                "principle": {
+                  "key": "shape",
+                  "discipline": "相似几何与形态测量",
+                  "premise": "同一结构纵向和横向测量同时放大 k 倍，二者之比不变。",
+                  "condition": "同一部位，取向明确，长度单位一致且为正。异速生长时仍可能依赖个体大小。",
+                  "prediction": "同时等比放大不改变形状指标。若类别的相对形状不同，比值可能分开原先混淆的样本。",
+                  "refutation": "等比缩放改变比值时检查测量。独立样本误判未减少时不支持该任务的增益猜想。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 26,
+              "train_errors_removed": 1
+            },
+            {
+              "axis": "鳍长 ≤ 204？",
+              "basis": {
+                "op": "cut",
+                "left": "鳍长",
+                "right": "",
+                "scope": "鳍",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+                "principle": {
+                  "key": "observed",
+                  "discipline": "形态测量",
+                  "premise": "材料将鳍的鳍长记作可事先观测的量。可独立检验它的区分能力。",
+                  "condition": "仅使用决策前取得的鳍长，测量口径为 mm。",
+                  "prediction": "检验只按鳍长划分时能否减少区分企鹅种类的误判。",
+                  "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 26,
+              "train_errors_removed": 1
+            },
+            {
+              "axis": "喙深 ≤ 17.05？",
+              "basis": {
+                "op": "cut",
+                "left": "喙深",
+                "right": "",
+                "scope": "喙",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+                "principle": {
+                  "key": "observed",
+                  "discipline": "形态测量",
+                  "premise": "材料将喙的喙深记作可事先观测的量。可独立检验它的区分能力。",
+                  "condition": "仅使用决策前取得的喙深，测量口径为 mm。",
+                  "prediction": "检验只按喙深划分时能否减少区分企鹅种类的误判。",
+                  "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 25,
+              "train_errors_removed": 0
+            },
+            {
+              "axis": "喙长 ≤ 51.85？",
+              "basis": {
+                "op": "cut",
+                "left": "喙长",
+                "right": "",
+                "scope": "喙",
+                "goal": "区分企鹅种类",
+                "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+                "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+                "principle": {
+                  "key": "observed",
+                  "discipline": "形态测量",
+                  "premise": "材料将喙的喙长记作可事先观测的量。可独立检验它的区分能力。",
+                  "condition": "仅使用决策前取得的喙长，测量口径为 mm。",
+                  "prediction": "检验只按喙长划分时能否减少区分企鹅种类的误判。",
+                  "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+                  "source": "https://doi.org/10.1007/s00427-016-0539-2"
+                }
+              },
+              "train_pairs_split": 22,
+              "train_errors_removed": 0
+            }
+          ],
+          "validation": [
+            {
+              "new": [
+                "体重 ≤ 4425？"
+              ],
+              "correct": 109
+            },
+            {
+              "new": [
+                "喙长 ÷ 喙深 ≤ 3.2632？"
+              ],
+              "correct": 109
+            },
+            {
+              "new": [
+                "鳍长 ≤ 204？"
+              ],
+              "correct": 109
+            },
+            {
+              "new": [
+                "喙深 ≤ 17.05？"
+              ],
+              "correct": 109
+            },
+            {
+              "new": [
+                "喙长 ≤ 51.85？"
+              ],
+              "correct": 109
+            }
+          ],
+          "accepted": []
+        }
+      ],
+      "test": {
+        "total": 119,
+        "correct": 111,
+        "unanimous": 91,
+        "unanimous_correct": 89,
+        "unsupported": 0,
+        "questions": 186,
+        "fields": 238,
+        "accuracy": 0.932773
+      }
+    }
+  }
+}

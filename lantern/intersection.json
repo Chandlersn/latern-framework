@@ -1,0 +1,451 @@
+{
+  "design": [
+    {
+      "op": "cut",
+      "left": "恒力分量",
+      "right": "",
+      "scope": "物体甲，同一过程，向右为正的 x 轴",
+      "goal": "这一个恒力是否做正功",
+      "evidence": "lantern/intersection.py · samples，一维理想情形的全因子枚举",
+      "rationale": "以两个原始分量各自的方向为判断基线。",
+      "principle": {
+        "key": "observed",
+        "discipline": "经典力学",
+        "premise": "材料将物体甲，同一过程，向右为正的 x 轴的恒力分量记作可事先观测的量。可独立检验它的区分能力。",
+        "condition": "仅使用决策前取得的恒力分量，测量口径为 N。",
+        "prediction": "检验只按恒力分量划分时能否减少这一个恒力是否做正功的误判。",
+        "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+        "source": "https://openstax.org/books/university-physics-volume-1/pages/7-1-work"
+      }
+    },
+    {
+      "op": "cut",
+      "left": "位移分量",
+      "right": "",
+      "scope": "物体甲，同一过程，向右为正的 x 轴",
+      "goal": "这一个恒力是否做正功",
+      "evidence": "lantern/intersection.py · samples，一维理想情形的全因子枚举",
+      "rationale": "以两个原始分量各自的方向为判断基线。",
+      "principle": {
+        "key": "observed",
+        "discipline": "经典力学",
+        "premise": "材料将物体甲，同一过程，向右为正的 x 轴的位移分量记作可事先观测的量。可独立检验它的区分能力。",
+        "condition": "仅使用决策前取得的位移分量，测量口径为 m。",
+        "prediction": "检验只按位移分量划分时能否减少这一个恒力是否做正功的误判。",
+        "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+        "source": "https://openstax.org/books/university-physics-volume-1/pages/7-1-work"
+      }
+    },
+    {
+      "op": "orientation",
+      "left": "恒力分量",
+      "right": "位移分量",
+      "scope": "物体甲，同一过程，向右为正的 x 轴",
+      "goal": "这一个恒力是否做正功",
+      "evidence": "lantern/intersection.py · samples，一维理想情形的全因子枚举",
+      "rationale": "功是标量。把同一过程改用相反的坐标正向来描述，判定应当相同。",
+      "principle": {
+        "key": "orientation",
+        "discipline": "经典力学与坐标变换",
+        "premise": "反选同一坐标轴的正方向，所有有向分量同时变号。标量的取值应当不变。",
+        "condition": "同一物体、过程与一维坐标轴上的两个非零分量，目标与坐标正向的选取无关。",
+        "prediction": "检验把同时变号的方向组合归为一类后，能否在只有一次提问时减少误判。",
+        "refutation": "若重选正向改变目标，撤回对称性前提。若分类未改善，方向分组对该任务的增益未获支持。",
+        "source": "https://openstax.org/books/university-physics-volume-1/pages/2-4-products-of-vectors"
+      }
+    }
+  ],
+  "formula_reference": [
+    {
+      "op": "work",
+      "left": "恒力分量",
+      "right": "位移分量",
+      "scope": "物体甲，同一过程，向右为正的 x 轴",
+      "goal": "这一个恒力是否做正功",
+      "evidence": "lantern/intersection.py · samples，一维理想情形的全因子枚举",
+      "rationale": "同一过程中的力和位移均带方向。功的符号应能区分同向与反向。",
+      "principle": {
+        "key": "work",
+        "discipline": "经典力学",
+        "premise": "一维恒力做功是有向力分量与作用点有向位移的乘积，单位为焦耳。",
+        "condition": "同一物体、同一过程和坐标轴，恒力以 N 计，位移以 m 计。",
+        "prediction": "只翻转一个非零分量时功变号，同时翻转两者时功不变。",
+        "refutation": "若有向量不共轴或力随程变化，不能使用这个简式。符合前提仍与独立测量冲突时需复核。",
+        "source": "https://openstax.org/books/university-physics-volume-1/pages/7-1-work"
+      }
+    }
+  ],
+  "groups": {
+    "++": [
+      [
+        1,
+        1
+      ],
+      [
+        -1,
+        -1
+      ]
+    ],
+    "+-": [
+      [
+        1,
+        -1
+      ],
+      [
+        -1,
+        1
+      ]
+    ]
+  },
+  "contingency": {
+    "total": 16,
+    "left": {
+      "是": 8,
+      "否": 8
+    },
+    "right": {
+      "是": 8,
+      "否": 8
+    },
+    "cells": [
+      {
+        "left": "否",
+        "right": "否",
+        "labels": {
+          "正功": 4
+        },
+        "n": 4,
+        "factorizes": true
+      },
+      {
+        "left": "否",
+        "right": "是",
+        "labels": {
+          "非正功": 4
+        },
+        "n": 4,
+        "factorizes": true
+      },
+      {
+        "left": "是",
+        "right": "否",
+        "labels": {
+          "非正功": 4
+        },
+        "n": 4,
+        "factorizes": true
+      },
+      {
+        "left": "是",
+        "right": "是",
+        "labels": {
+          "正功": 4
+        },
+        "n": 4,
+        "factorizes": true
+      }
+    ],
+    "best_counts": {
+      "left": 8,
+      "right": 8,
+      "joint": 16
+    },
+    "empirically_independent": true
+  },
+  "dependence": {
+    "pairwise": {
+      "force_displacement": true,
+      "force_relation": true,
+      "displacement_relation": true
+    },
+    "mutual": false,
+    "cells": [
+      {
+        "answers": [
+          "是",
+          "是",
+          "++"
+        ],
+        "observed": 4,
+        "expected_if_independent": 2.0,
+        "factorizes": false
+      },
+      {
+        "answers": [
+          "是",
+          "是",
+          "+-"
+        ],
+        "observed": 0,
+        "expected_if_independent": 2.0,
+        "factorizes": false
+      },
+      {
+        "answers": [
+          "是",
+          "否",
+          "++"
+        ],
+        "observed": 0,
+        "expected_if_independent": 2.0,
+        "factorizes": false
+      },
+      {
+        "answers": [
+          "是",
+          "否",
+          "+-"
+        ],
+        "observed": 4,
+        "expected_if_independent": 2.0,
+        "factorizes": false
+      },
+      {
+        "answers": [
+          "否",
+          "是",
+          "++"
+        ],
+        "observed": 0,
+        "expected_if_independent": 2.0,
+        "factorizes": false
+      },
+      {
+        "answers": [
+          "否",
+          "是",
+          "+-"
+        ],
+        "observed": 4,
+        "expected_if_independent": 2.0,
+        "factorizes": false
+      },
+      {
+        "answers": [
+          "否",
+          "否",
+          "++"
+        ],
+        "observed": 4,
+        "expected_if_independent": 2.0,
+        "factorizes": false
+      },
+      {
+        "answers": [
+          "否",
+          "否",
+          "+-"
+        ],
+        "observed": 0,
+        "expected_if_independent": 2.0,
+        "factorizes": false
+      }
+    ]
+  },
+  "control": {
+    "total": 32,
+    "left": {
+      "是": 16,
+      "否": 16
+    },
+    "right": {
+      "是": 16,
+      "否": 16
+    },
+    "cells": [
+      {
+        "left": "否",
+        "right": "否",
+        "labels": {
+          "甲": 4,
+          "乙": 4
+        },
+        "n": 8,
+        "factorizes": true
+      },
+      {
+        "left": "否",
+        "right": "是",
+        "labels": {
+          "甲": 4,
+          "乙": 4
+        },
+        "n": 8,
+        "factorizes": true
+      },
+      {
+        "left": "是",
+        "right": "否",
+        "labels": {
+          "甲": 4,
+          "乙": 4
+        },
+        "n": 8,
+        "factorizes": true
+      },
+      {
+        "left": "是",
+        "right": "是",
+        "labels": {
+          "甲": 4,
+          "乙": 4
+        },
+        "n": 8,
+        "factorizes": true
+      }
+    ],
+    "best_counts": {
+      "left": 16,
+      "right": 16,
+      "joint": 16
+    },
+    "empirically_independent": true
+  },
+  "experiments": {
+    "单问原始方向": {
+      "budget": 1,
+      "max_fields": 2,
+      "added": [],
+      "validation": {
+        "total": 16,
+        "correct": 8,
+        "unanimous": 0,
+        "unanimous_correct": 0,
+        "unsupported": 0,
+        "questions": 0,
+        "fields": 0
+      },
+      "test": {
+        "total": 16,
+        "correct": 8,
+        "unanimous": 0,
+        "unanimous_correct": 0,
+        "unsupported": 0,
+        "questions": 0,
+        "fields": 0
+      }
+    },
+    "分别问两个方向": {
+      "budget": 2,
+      "max_fields": 2,
+      "added": [],
+      "validation": {
+        "total": 16,
+        "correct": 16,
+        "unanimous": 16,
+        "unanimous_correct": 16,
+        "unsupported": 0,
+        "questions": 32,
+        "fields": 32
+      },
+      "test": {
+        "total": 16,
+        "correct": 16,
+        "unanimous": 16,
+        "unanimous_correct": 16,
+        "unsupported": 0,
+        "questions": 32,
+        "fields": 32
+      }
+    },
+    "单问允许交叉": {
+      "budget": 1,
+      "max_fields": 2,
+      "added": [
+        {
+          "op": "work",
+          "left": "恒力分量",
+          "right": "位移分量",
+          "threshold": 0.0
+        }
+      ],
+      "validation": {
+        "total": 16,
+        "correct": 16,
+        "unanimous": 16,
+        "unanimous_correct": 16,
+        "unsupported": 0,
+        "questions": 16,
+        "fields": 32
+      },
+      "test": {
+        "total": 16,
+        "correct": 16,
+        "unanimous": 16,
+        "unanimous_correct": 16,
+        "unsupported": 0,
+        "questions": 16,
+        "fields": 32
+      }
+    },
+    "单问仅用坐标对称性": {
+      "budget": 1,
+      "max_fields": 2,
+      "added": [
+        {
+          "op": "orientation",
+          "left": "恒力分量",
+          "right": "位移分量",
+          "threshold": null
+        }
+      ],
+      "validation": {
+        "total": 16,
+        "correct": 16,
+        "unanimous": 16,
+        "unanimous_correct": 16,
+        "unsupported": 0,
+        "questions": 16,
+        "fields": 32
+      },
+      "test": {
+        "total": 16,
+        "correct": 16,
+        "unanimous": 16,
+        "unanimous_correct": 16,
+        "unsupported": 0,
+        "questions": 16,
+        "fields": 32
+      }
+    },
+    "单问只读一项": {
+      "budget": 1,
+      "max_fields": 1,
+      "added": [],
+      "validation": {
+        "total": 16,
+        "correct": 8,
+        "unanimous": 0,
+        "unanimous_correct": 0,
+        "unsupported": 0,
+        "questions": 0,
+        "fields": 0
+      },
+      "test": {
+        "total": 16,
+        "correct": 8,
+        "unanimous": 0,
+        "unanimous_correct": 0,
+        "unsupported": 0,
+        "questions": 0,
+        "fields": 0
+      }
+    }
+  },
+  "control_new_axes": 0,
+  "control_trials": 3,
+  "control_candidates": [
+    "orientation",
+    "cut",
+    "cut"
+  ],
+  "control_test": {
+    "total": 32,
+    "correct": 16,
+    "unanimous": 0,
+    "unanimous_correct": 0,
+    "unsupported": 0,
+    "questions": 0,
+    "fields": 0
+  }
+}

@@ -1,0 +1,2089 @@
+{
+  "penguins_followup": {
+    "scores": {
+      "single": {
+        "n": 119,
+        "correct": 110,
+        "fields": 238,
+        "questions": 238,
+        "unsupported": 0
+      },
+      "two": {
+        "n": 119,
+        "correct": 111,
+        "fields": 238,
+        "questions": 186,
+        "unsupported": 0
+      },
+      "reserve": {
+        "n": 119,
+        "correct": 111,
+        "fields": 238,
+        "questions": 186,
+        "unsupported": 0
+      },
+      "three": {
+        "n": 119,
+        "correct": 111,
+        "fields": 238,
+        "questions": 186,
+        "unsupported": 0
+      },
+      "reopen": {
+        "n": 119,
+        "correct": 111,
+        "fields": 238,
+        "questions": 186,
+        "unsupported": 0
+      }
+    },
+    "changes": {
+      "extra": 0,
+      "fixed": 0,
+      "harmed": 0
+    },
+    "reopen_changes": {
+      "extra": 0,
+      "fixed": 0,
+      "harmed": 0
+    },
+    "checks": [],
+    "reviews": [],
+    "axes": {
+      "single": [
+        "鳍长 ≤ 199.5？",
+        "喙深 ≤ 18.05？",
+        "喙长 ≤ 42.35？"
+      ],
+      "two": [
+        "喙长 ÷ 喙深 ≤ 2.396538？",
+        "喙深 ≤ 16.45？"
+      ],
+      "reserve": [
+        "喙长 ÷ 喙深 ≤ 2.396538？",
+        "喙深 ≤ 16.45？"
+      ],
+      "three": [
+        "喙长 ÷ 喙深 ≤ 2.396538？",
+        "喙深 ≤ 16.45？"
+      ]
+    },
+    "design": [
+      {
+        "op": "cut",
+        "left": "喙长",
+        "right": "",
+        "scope": "喙",
+        "goal": "区分企鹅种类",
+        "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+        "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+        "principle": {
+          "key": "observed",
+          "discipline": "形态测量",
+          "premise": "材料将喙的喙长记作可事先观测的量。可独立检验它的区分能力。",
+          "condition": "仅使用决策前取得的喙长，测量口径为 mm。",
+          "prediction": "检验只按喙长划分时能否减少区分企鹅种类的误判。",
+          "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      },
+      {
+        "op": "cut",
+        "left": "喙深",
+        "right": "",
+        "scope": "喙",
+        "goal": "区分企鹅种类",
+        "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+        "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+        "principle": {
+          "key": "observed",
+          "discipline": "形态测量",
+          "premise": "材料将喙的喙深记作可事先观测的量。可独立检验它的区分能力。",
+          "condition": "仅使用决策前取得的喙深，测量口径为 mm。",
+          "prediction": "检验只按喙深划分时能否减少区分企鹅种类的误判。",
+          "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      },
+      {
+        "op": "cut",
+        "left": "鳍长",
+        "right": "",
+        "scope": "鳍",
+        "goal": "区分企鹅种类",
+        "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+        "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+        "principle": {
+          "key": "observed",
+          "discipline": "形态测量",
+          "premise": "材料将鳍的鳍长记作可事先观测的量。可独立检验它的区分能力。",
+          "condition": "仅使用决策前取得的鳍长，测量口径为 mm。",
+          "prediction": "检验只按鳍长划分时能否减少区分企鹅种类的误判。",
+          "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      },
+      {
+        "op": "cut",
+        "left": "体重",
+        "right": "",
+        "scope": "个体",
+        "goal": "区分企鹅种类",
+        "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+        "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+        "principle": {
+          "key": "observed",
+          "discipline": "形态测量",
+          "premise": "材料将个体的体重记作可事先观测的量。可独立检验它的区分能力。",
+          "condition": "仅使用决策前取得的体重，测量口径为 g。",
+          "prediction": "检验只按体重划分时能否减少区分企鹅种类的误判。",
+          "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      },
+      {
+        "op": "ratio",
+        "left": "喙长",
+        "right": "喙深",
+        "scope": "喙",
+        "goal": "区分企鹅种类",
+        "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+        "rationale": "检验同一鸟喙的相对细长度能否在绝对尺寸重叠时区分物种。",
+        "principle": {
+          "key": "shape",
+          "discipline": "相似几何与形态测量",
+          "premise": "同一结构纵向和横向测量同时放大 k 倍，二者之比不变。",
+          "condition": "同一部位，取向明确，长度单位一致且为正。异速生长时仍可能依赖个体大小。",
+          "prediction": "同时等比放大不改变形状指标。若类别的相对形状不同，比值可能分开原先混淆的样本。",
+          "refutation": "等比缩放改变比值时检查测量。独立样本误判未减少时不支持该任务的增益猜想。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      }
+    ]
+  },
+  "iris": {
+    "scores": {
+      "single": {
+        "n": 150,
+        "correct": 142,
+        "fields": 193,
+        "questions": 273,
+        "unsupported": 0
+      },
+      "two": {
+        "n": 150,
+        "correct": 142,
+        "fields": 193,
+        "questions": 273,
+        "unsupported": 0
+      },
+      "reserve": {
+        "n": 150,
+        "correct": 142,
+        "fields": 193,
+        "questions": 273,
+        "unsupported": 0
+      },
+      "three": {
+        "n": 150,
+        "correct": 142,
+        "fields": 193,
+        "questions": 273,
+        "unsupported": 0
+      },
+      "reopen": {
+        "n": 150,
+        "correct": 142,
+        "fields": 193,
+        "questions": 273,
+        "unsupported": 0
+      }
+    },
+    "changes": {
+      "extra": 0,
+      "fixed": 0,
+      "harmed": 0
+    },
+    "reopen_changes": {
+      "extra": 0,
+      "fixed": 0,
+      "harmed": 0
+    },
+    "folds": [
+      {
+        "scores": {
+          "single": {
+            "n": 30,
+            "correct": 28,
+            "fields": 50,
+            "questions": 50,
+            "unsupported": 0
+          },
+          "two": {
+            "n": 30,
+            "correct": 28,
+            "fields": 50,
+            "questions": 50,
+            "unsupported": 0
+          },
+          "reserve": {
+            "n": 30,
+            "correct": 28,
+            "fields": 50,
+            "questions": 50,
+            "unsupported": 0
+          },
+          "three": {
+            "n": 30,
+            "correct": 28,
+            "fields": 50,
+            "questions": 50,
+            "unsupported": 0
+          },
+          "reopen": {
+            "n": 30,
+            "correct": 28,
+            "fields": 50,
+            "questions": 50,
+            "unsupported": 0
+          }
+        },
+        "changes": {
+          "extra": 0,
+          "fixed": 0,
+          "harmed": 0
+        },
+        "reopen_changes": {
+          "extra": 0,
+          "fixed": 0,
+          "harmed": 0
+        },
+        "checks": [],
+        "reviews": [],
+        "axes": {
+          "single": [
+            "花瓣宽 ≤ 0.8？",
+            "花瓣长 ≤ 4.85？"
+          ],
+          "two": [
+            "花瓣宽 ≤ 0.8？",
+            "花瓣长 ≤ 4.85？"
+          ],
+          "reserve": [
+            "花瓣宽 ≤ 0.8？",
+            "花瓣长 ≤ 4.85？"
+          ],
+          "three": [
+            "花瓣宽 ≤ 0.8？",
+            "花瓣长 ≤ 4.85？"
+          ]
+        }
+      },
+      {
+        "scores": {
+          "single": {
+            "n": 30,
+            "correct": 27,
+            "fields": 43,
+            "questions": 63,
+            "unsupported": 0
+          },
+          "two": {
+            "n": 30,
+            "correct": 27,
+            "fields": 43,
+            "questions": 63,
+            "unsupported": 0
+          },
+          "reserve": {
+            "n": 30,
+            "correct": 27,
+            "fields": 43,
+            "questions": 63,
+            "unsupported": 0
+          },
+          "three": {
+            "n": 30,
+            "correct": 27,
+            "fields": 43,
+            "questions": 63,
+            "unsupported": 0
+          },
+          "reopen": {
+            "n": 30,
+            "correct": 27,
+            "fields": 43,
+            "questions": 63,
+            "unsupported": 0
+          }
+        },
+        "changes": {
+          "extra": 0,
+          "fixed": 0,
+          "harmed": 0
+        },
+        "reopen_changes": {
+          "extra": 0,
+          "fixed": 0,
+          "harmed": 0
+        },
+        "checks": [],
+        "reviews": [],
+        "axes": {
+          "single": [
+            "花瓣宽 ≤ 0.7？",
+            "花瓣宽 ≤ 1.7？",
+            "花瓣长 ≤ 5.15？"
+          ],
+          "two": [
+            "花瓣宽 ≤ 0.7？",
+            "花瓣宽 ≤ 1.7？",
+            "花瓣长 ≤ 5.15？"
+          ],
+          "reserve": [
+            "花瓣宽 ≤ 0.7？",
+            "花瓣宽 ≤ 1.7？",
+            "花瓣长 ≤ 5.15？"
+          ],
+          "three": [
+            "花瓣宽 ≤ 0.7？",
+            "花瓣宽 ≤ 1.7？",
+            "花瓣长 ≤ 5.15？"
+          ]
+        }
+      },
+      {
+        "scores": {
+          "single": {
+            "n": 30,
+            "correct": 28,
+            "fields": 30,
+            "questions": 50,
+            "unsupported": 0
+          },
+          "two": {
+            "n": 30,
+            "correct": 28,
+            "fields": 30,
+            "questions": 50,
+            "unsupported": 0
+          },
+          "reserve": {
+            "n": 30,
+            "correct": 28,
+            "fields": 30,
+            "questions": 50,
+            "unsupported": 0
+          },
+          "three": {
+            "n": 30,
+            "correct": 28,
+            "fields": 30,
+            "questions": 50,
+            "unsupported": 0
+          },
+          "reopen": {
+            "n": 30,
+            "correct": 28,
+            "fields": 30,
+            "questions": 50,
+            "unsupported": 0
+          }
+        },
+        "changes": {
+          "extra": 0,
+          "fixed": 0,
+          "harmed": 0
+        },
+        "reopen_changes": {
+          "extra": 0,
+          "fixed": 0,
+          "harmed": 0
+        },
+        "checks": [],
+        "reviews": [],
+        "axes": {
+          "single": [
+            "花瓣宽 ≤ 0.75？",
+            "花瓣宽 ≤ 1.65？"
+          ],
+          "two": [
+            "花瓣宽 ≤ 0.75？",
+            "花瓣宽 ≤ 1.65？"
+          ],
+          "reserve": [
+            "花瓣宽 ≤ 0.75？",
+            "花瓣宽 ≤ 1.65？"
+          ],
+          "three": [
+            "花瓣宽 ≤ 0.75？",
+            "花瓣宽 ≤ 1.65？"
+          ]
+        }
+      },
+      {
+        "scores": {
+          "single": {
+            "n": 30,
+            "correct": 30,
+            "fields": 40,
+            "questions": 60,
+            "unsupported": 0
+          },
+          "two": {
+            "n": 30,
+            "correct": 30,
+            "fields": 40,
+            "questions": 60,
+            "unsupported": 0
+          },
+          "reserve": {
+            "n": 30,
+            "correct": 30,
+            "fields": 40,
+            "questions": 60,
+            "unsupported": 0
+          },
+          "three": {
+            "n": 30,
+            "correct": 30,
+            "fields": 40,
+            "questions": 60,
+            "unsupported": 0
+          },
+          "reopen": {
+            "n": 30,
+            "correct": 30,
+            "fields": 40,
+            "questions": 60,
+            "unsupported": 0
+          }
+        },
+        "changes": {
+          "extra": 0,
+          "fixed": 0,
+          "harmed": 0
+        },
+        "reopen_changes": {
+          "extra": 0,
+          "fixed": 0,
+          "harmed": 0
+        },
+        "checks": [],
+        "reviews": [],
+        "axes": {
+          "single": [
+            "花瓣宽 ≤ 0.8？",
+            "花瓣宽 ≤ 1.65？",
+            "花瓣长 ≤ 4.95？"
+          ],
+          "two": [
+            "花瓣宽 ≤ 0.8？",
+            "花瓣宽 ≤ 1.65？",
+            "花瓣长 ≤ 4.95？"
+          ],
+          "reserve": [
+            "花瓣宽 ≤ 0.8？",
+            "花瓣宽 ≤ 1.65？",
+            "花瓣长 ≤ 4.95？"
+          ],
+          "three": [
+            "花瓣宽 ≤ 0.8？",
+            "花瓣宽 ≤ 1.65？",
+            "花瓣长 ≤ 4.95？"
+          ]
+        }
+      },
+      {
+        "scores": {
+          "single": {
+            "n": 30,
+            "correct": 29,
+            "fields": 30,
+            "questions": 50,
+            "unsupported": 0
+          },
+          "two": {
+            "n": 30,
+            "correct": 29,
+            "fields": 30,
+            "questions": 50,
+            "unsupported": 0
+          },
+          "reserve": {
+            "n": 30,
+            "correct": 29,
+            "fields": 30,
+            "questions": 50,
+            "unsupported": 0
+          },
+          "three": {
+            "n": 30,
+            "correct": 29,
+            "fields": 30,
+            "questions": 50,
+            "unsupported": 0
+          },
+          "reopen": {
+            "n": 30,
+            "correct": 29,
+            "fields": 30,
+            "questions": 50,
+            "unsupported": 0
+          }
+        },
+        "changes": {
+          "extra": 0,
+          "fixed": 0,
+          "harmed": 0
+        },
+        "reopen_changes": {
+          "extra": 0,
+          "fixed": 0,
+          "harmed": 0
+        },
+        "checks": [],
+        "reviews": [],
+        "axes": {
+          "single": [
+            "花瓣宽 ≤ 0.8？",
+            "花瓣宽 ≤ 1.65？"
+          ],
+          "two": [
+            "花瓣宽 ≤ 0.8？",
+            "花瓣宽 ≤ 1.65？"
+          ],
+          "reserve": [
+            "花瓣宽 ≤ 0.8？",
+            "花瓣宽 ≤ 1.65？"
+          ],
+          "three": [
+            "花瓣宽 ≤ 0.8？",
+            "花瓣宽 ≤ 1.65？"
+          ]
+        }
+      }
+    ],
+    "design": [
+      {
+        "op": "cut",
+        "left": "萼片长",
+        "right": "",
+        "scope": "萼片",
+        "goal": "区分鸢尾花种类",
+        "evidence": "https://archive.ics.uci.edu/dataset/53/iris",
+        "rationale": "用花器官的直接尺寸建立分类基线。",
+        "principle": {
+          "key": "observed",
+          "discipline": "形态测量",
+          "premise": "材料将萼片的萼片长记作可事先观测的量。可独立检验它的区分能力。",
+          "condition": "仅使用决策前取得的萼片长，测量口径为 cm。",
+          "prediction": "检验只按萼片长划分时能否减少区分鸢尾花种类的误判。",
+          "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      },
+      {
+        "op": "cut",
+        "left": "萼片宽",
+        "right": "",
+        "scope": "萼片",
+        "goal": "区分鸢尾花种类",
+        "evidence": "https://archive.ics.uci.edu/dataset/53/iris",
+        "rationale": "用花器官的直接尺寸建立分类基线。",
+        "principle": {
+          "key": "observed",
+          "discipline": "形态测量",
+          "premise": "材料将萼片的萼片宽记作可事先观测的量。可独立检验它的区分能力。",
+          "condition": "仅使用决策前取得的萼片宽，测量口径为 cm。",
+          "prediction": "检验只按萼片宽划分时能否减少区分鸢尾花种类的误判。",
+          "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      },
+      {
+        "op": "cut",
+        "left": "花瓣长",
+        "right": "",
+        "scope": "花瓣",
+        "goal": "区分鸢尾花种类",
+        "evidence": "https://archive.ics.uci.edu/dataset/53/iris",
+        "rationale": "用花器官的直接尺寸建立分类基线。",
+        "principle": {
+          "key": "observed",
+          "discipline": "形态测量",
+          "premise": "材料将花瓣的花瓣长记作可事先观测的量。可独立检验它的区分能力。",
+          "condition": "仅使用决策前取得的花瓣长，测量口径为 cm。",
+          "prediction": "检验只按花瓣长划分时能否减少区分鸢尾花种类的误判。",
+          "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      },
+      {
+        "op": "cut",
+        "left": "花瓣宽",
+        "right": "",
+        "scope": "花瓣",
+        "goal": "区分鸢尾花种类",
+        "evidence": "https://archive.ics.uci.edu/dataset/53/iris",
+        "rationale": "用花器官的直接尺寸建立分类基线。",
+        "principle": {
+          "key": "observed",
+          "discipline": "形态测量",
+          "premise": "材料将花瓣的花瓣宽记作可事先观测的量。可独立检验它的区分能力。",
+          "condition": "仅使用决策前取得的花瓣宽，测量口径为 cm。",
+          "prediction": "检验只按花瓣宽划分时能否减少区分鸢尾花种类的误判。",
+          "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      },
+      {
+        "op": "ratio",
+        "left": "萼片长",
+        "right": "萼片宽",
+        "scope": "萼片",
+        "goal": "区分鸢尾花种类",
+        "evidence": "https://archive.ics.uci.edu/dataset/53/iris",
+        "rationale": "检验花瓣或萼片自身的狭长程度能否补充绝对尺寸。",
+        "principle": {
+          "key": "shape",
+          "discipline": "相似几何与形态测量",
+          "premise": "同一结构纵向和横向测量同时放大 k 倍，二者之比不变。",
+          "condition": "同一部位，取向明确，长度单位一致且为正。异速生长时仍可能依赖个体大小。",
+          "prediction": "同时等比放大不改变形状指标。若类别的相对形状不同，比值可能分开原先混淆的样本。",
+          "refutation": "等比缩放改变比值时检查测量。独立样本误判未减少时不支持该任务的增益猜想。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      },
+      {
+        "op": "ratio",
+        "left": "花瓣长",
+        "right": "花瓣宽",
+        "scope": "花瓣",
+        "goal": "区分鸢尾花种类",
+        "evidence": "https://archive.ics.uci.edu/dataset/53/iris",
+        "rationale": "检验花瓣或萼片自身的狭长程度能否补充绝对尺寸。",
+        "principle": {
+          "key": "shape",
+          "discipline": "相似几何与形态测量",
+          "premise": "同一结构纵向和横向测量同时放大 k 倍，二者之比不变。",
+          "condition": "同一部位，取向明确，长度单位一致且为正。异速生长时仍可能依赖个体大小。",
+          "prediction": "同时等比放大不改变形状指标。若类别的相对形状不同，比值可能分开原先混淆的样本。",
+          "refutation": "等比缩放改变比值时检查测量。独立样本误判未减少时不支持该任务的增益猜想。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      }
+    ]
+  },
+  "seeds": {
+    "scores": {
+      "single": {
+        "n": 210,
+        "correct": 188,
+        "fields": 369,
+        "questions": 369,
+        "unsupported": 0
+      },
+      "two": {
+        "n": 210,
+        "correct": 188,
+        "fields": 369,
+        "questions": 369,
+        "unsupported": 0
+      },
+      "reserve": {
+        "n": 210,
+        "correct": 188,
+        "fields": 369,
+        "questions": 369,
+        "unsupported": 0
+      },
+      "three": {
+        "n": 210,
+        "correct": 188,
+        "fields": 369,
+        "questions": 369,
+        "unsupported": 0
+      },
+      "reopen": {
+        "n": 210,
+        "correct": 186,
+        "fields": 399,
+        "questions": 399,
+        "unsupported": 0
+      }
+    },
+    "changes": {
+      "extra": 0,
+      "fixed": 0,
+      "harmed": 0
+    },
+    "reopen_changes": {
+      "extra": 30,
+      "fixed": 2,
+      "harmed": 4
+    },
+    "folds": [
+      {
+        "scores": {
+          "single": {
+            "n": 42,
+            "correct": 40,
+            "fields": 84,
+            "questions": 84,
+            "unsupported": 0
+          },
+          "two": {
+            "n": 42,
+            "correct": 40,
+            "fields": 84,
+            "questions": 84,
+            "unsupported": 0
+          },
+          "reserve": {
+            "n": 42,
+            "correct": 40,
+            "fields": 84,
+            "questions": 84,
+            "unsupported": 0
+          },
+          "three": {
+            "n": 42,
+            "correct": 40,
+            "fields": 84,
+            "questions": 84,
+            "unsupported": 0
+          },
+          "reopen": {
+            "n": 42,
+            "correct": 37,
+            "fields": 98,
+            "questions": 98,
+            "unsupported": 0
+          }
+        },
+        "changes": {
+          "extra": 0,
+          "fixed": 0,
+          "harmed": 0
+        },
+        "reopen_changes": {
+          "extra": 14,
+          "fixed": 0,
+          "harmed": 3
+        },
+        "checks": [
+          {
+            "uid": "seed-180",
+            "label": "3",
+            "original": "3",
+            "reserve": "3",
+            "preview": "1",
+            "observed": {
+              "不对称系数": 1.661,
+              "周长": 13.47,
+              "沟长": 5.178
+            },
+            "queries": [
+              [
+                "周长 ≤ 13.98？",
+                "是"
+              ],
+              [
+                "沟长 ≤ 4.8265？",
+                "否"
+              ],
+              [
+                "不对称系数 ≤ 2.7075？",
+                "是"
+              ]
+            ]
+          },
+          {
+            "uid": "seed-152",
+            "label": "3",
+            "original": "3",
+            "reserve": "3",
+            "preview": "3",
+            "observed": {
+              "不对称系数": 6.992,
+              "周长": 13.52,
+              "沟长": 5.27
+            },
+            "queries": [
+              [
+                "周长 ≤ 13.98？",
+                "是"
+              ],
+              [
+                "沟长 ≤ 4.8265？",
+                "否"
+              ],
+              [
+                "不对称系数 ≤ 2.7075？",
+                "否"
+              ]
+            ]
+          },
+          {
+            "uid": "seed-169",
+            "label": "3",
+            "original": "3",
+            "reserve": "3",
+            "preview": "3",
+            "observed": {
+              "不对称系数": 4.337,
+              "周长": 13.12,
+              "沟长": 5.132
+            },
+            "queries": [
+              [
+                "周长 ≤ 13.98？",
+                "是"
+              ],
+              [
+                "沟长 ≤ 4.8265？",
+                "否"
+              ],
+              [
+                "不对称系数 ≤ 2.7075？",
+                "否"
+              ]
+            ]
+          },
+          {
+            "uid": "seed-147",
+            "label": "3",
+            "original": "3",
+            "reserve": "3",
+            "preview": "1",
+            "observed": {
+              "不对称系数": 2.221,
+              "周长": 13.13,
+              "沟长": 5.132
+            },
+            "queries": [
+              [
+                "周长 ≤ 13.98？",
+                "是"
+              ],
+              [
+                "沟长 ≤ 4.8265？",
+                "否"
+              ],
+              [
+                "不对称系数 ≤ 2.7075？",
+                "是"
+              ]
+            ]
+          },
+          {
+            "uid": "seed-179",
+            "label": "3",
+            "original": "3",
+            "reserve": "3",
+            "preview": "3",
+            "observed": {
+              "不对称系数": 5.876,
+              "周长": 13.05,
+              "沟长": 5.002
+            },
+            "queries": [
+              [
+                "周长 ≤ 13.98？",
+                "是"
+              ],
+              [
+                "沟长 ≤ 4.8265？",
+                "否"
+              ],
+              [
+                "不对称系数 ≤ 2.7075？",
+                "否"
+              ]
+            ]
+          },
+          {
+            "uid": "seed-166",
+            "label": "3",
+            "original": "3",
+            "reserve": "3",
+            "preview": "1",
+            "observed": {
+              "不对称系数": 2.201,
+              "周长": 13.15,
+              "沟长": 5.056
+            },
+            "queries": [
+              [
+                "周长 ≤ 13.98？",
+                "是"
+              ],
+              [
+                "沟长 ≤ 4.8265？",
+                "否"
+              ],
+              [
+                "不对称系数 ≤ 2.7075？",
+                "是"
+              ]
+            ]
+          },
+          {
+            "uid": "seed-207",
+            "label": "3",
+            "original": "3",
+            "reserve": "3",
+            "preview": "3",
+            "observed": {
+              "不对称系数": 4.325,
+              "周长": 12.88,
+              "沟长": 5.003
+            },
+            "queries": [
+              [
+                "周长 ≤ 13.98？",
+                "是"
+              ],
+              [
+                "沟长 ≤ 4.8265？",
+                "否"
+              ],
+              [
+                "不对称系数 ≤ 2.7075？",
+                "否"
+              ]
+            ]
+          },
+          {
+            "uid": "seed-149",
+            "label": "3",
+            "original": "3",
+            "reserve": "3",
+            "preview": "3",
+            "observed": {
+              "不对称系数": 3.26,
+              "周长": 13.71,
+              "沟长": 5.316
+            },
+            "queries": [
+              [
+                "周长 ≤ 13.98？",
+                "是"
+              ],
+              [
+                "沟长 ≤ 4.8265？",
+                "否"
+              ],
+              [
+                "不对称系数 ≤ 2.7075？",
+                "否"
+              ]
+            ]
+          },
+          {
+            "uid": "seed-208",
+            "label": "3",
+            "original": "3",
+            "reserve": "3",
+            "preview": "3",
+            "observed": {
+              "不对称系数": 8.315,
+              "周长": 13.66,
+              "沟长": 5.056
+            },
+            "queries": [
+              [
+                "周长 ≤ 13.98？",
+                "是"
+              ],
+              [
+                "沟长 ≤ 4.8265？",
+                "否"
+              ],
+              [
+                "不对称系数 ≤ 2.7075？",
+                "否"
+              ]
+            ]
+          },
+          {
+            "uid": "seed-185",
+            "label": "3",
+            "original": "3",
+            "reserve": "3",
+            "preview": "3",
+            "observed": {
+              "不对称系数": 6.185,
+              "周长": 13.77,
+              "沟长": 5.316
+            },
+            "queries": [
+              [
+                "周长 ≤ 13.98？",
+                "是"
+              ],
+              [
+                "沟长 ≤ 4.8265？",
+                "否"
+              ],
+              [
+                "不对称系数 ≤ 2.7075？",
+                "否"
+              ]
+            ]
+          },
+          {
+            "uid": "seed-20",
+            "label": "1",
+            "original": "3",
+            "reserve": "3",
+            "preview": "3",
+            "observed": {
+              "不对称系数": 4.102,
+              "周长": 13.57,
+              "沟长": 4.914
+            },
+            "queries": [
+              [
+                "周长 ≤ 13.98？",
+                "是"
+              ],
+              [
+                "沟长 ≤ 4.8265？",
+                "否"
+              ],
+              [
+                "不对称系数 ≤ 2.7075？",
+                "否"
+              ]
+            ]
+          },
+          {
+            "uid": "seed-184",
+            "label": "3",
+            "original": "3",
+            "reserve": "3",
+            "preview": "3",
+            "observed": {
+              "不对称系数": 5.209,
+              "周长": 13.07,
+              "沟长": 5.135
+            },
+            "queries": [
+              [
+                "周长 ≤ 13.98？",
+                "是"
+              ],
+              [
+                "沟长 ≤ 4.8265？",
+                "否"
+              ],
+              [
+                "不对称系数 ≤ 2.7075？",
+                "否"
+              ]
+            ]
+          },
+          {
+            "uid": "seed-156",
+            "label": "3",
+            "original": "3",
+            "reserve": "3",
+            "preview": "3",
+            "observed": {
+              "不对称系数": 5.813,
+              "周长": 13.05,
+              "沟长": 5.219
+            },
+            "queries": [
+              [
+                "周长 ≤ 13.98？",
+                "是"
+              ],
+              [
+                "沟长 ≤ 4.8265？",
+                "否"
+              ],
+              [
+                "不对称系数 ≤ 2.7075？",
+                "否"
+              ]
+            ]
+          },
+          {
+            "uid": "seed-176",
+            "label": "3",
+            "original": "3",
+            "reserve": "3",
+            "preview": "3",
+            "observed": {
+              "不对称系数": 4.773,
+              "周长": 12.57,
+              "沟长": 5.063
+            },
+            "queries": [
+              [
+                "周长 ≤ 13.98？",
+                "是"
+              ],
+              [
+                "沟长 ≤ 4.8265？",
+                "否"
+              ],
+              [
+                "不对称系数 ≤ 2.7075？",
+                "否"
+              ]
+            ]
+          }
+        ],
+        "reviews": [
+          {
+            "path": [
+              [
+                "周长 ≤ 13.98？",
+                "是"
+              ],
+              [
+                "沟长 ≤ 4.8265？",
+                "否"
+              ]
+            ],
+            "new": "不对称系数 ≤ 2.7075？",
+            "train_n": 46,
+            "principle": "observed",
+            "validation_n": 15,
+            "net": 1,
+            "trial_only": true
+          }
+        ],
+        "axes": {
+          "single": [
+            "周长 ≤ 13.98？",
+            "沟长 ≤ 5.5755？",
+            "沟长 ≤ 4.8265？"
+          ],
+          "two": [
+            "周长 ≤ 13.98？",
+            "沟长 ≤ 5.5755？",
+            "沟长 ≤ 4.8265？"
+          ],
+          "reserve": [
+            "周长 ≤ 13.98？",
+            "沟长 ≤ 5.5755？",
+            "沟长 ≤ 4.8265？"
+          ],
+          "three": [
+            "周长 ≤ 13.98？",
+            "沟长 ≤ 5.5755？",
+            "沟长 ≤ 4.8265？"
+          ]
+        }
+      },
+      {
+        "scores": {
+          "single": {
+            "n": 42,
+            "correct": 38,
+            "fields": 73,
+            "questions": 73,
+            "unsupported": 0
+          },
+          "two": {
+            "n": 42,
+            "correct": 38,
+            "fields": 73,
+            "questions": 73,
+            "unsupported": 0
+          },
+          "reserve": {
+            "n": 42,
+            "correct": 38,
+            "fields": 73,
+            "questions": 73,
+            "unsupported": 0
+          },
+          "three": {
+            "n": 42,
+            "correct": 38,
+            "fields": 73,
+            "questions": 73,
+            "unsupported": 0
+          },
+          "reopen": {
+            "n": 42,
+            "correct": 39,
+            "fields": 89,
+            "questions": 89,
+            "unsupported": 0
+          }
+        },
+        "changes": {
+          "extra": 0,
+          "fixed": 0,
+          "harmed": 0
+        },
+        "reopen_changes": {
+          "extra": 16,
+          "fixed": 2,
+          "harmed": 1
+        },
+        "checks": [
+          {
+            "uid": "seed-54",
+            "label": "1",
+            "original": "1",
+            "reserve": "1",
+            "preview": "1",
+            "observed": {
+              "不对称系数": 3.328,
+              "沟长": 5.224,
+              "面积": 14.33
+            },
+            "queries": [
+              [
+                "面积 ≤ 12.71？",
+                "否"
+              ],
+              [
+                "沟长 ≤ 5.5755？",
+                "是"
+              ],
+              [
+                "不对称系数 ≤ 4.792？",
+                "是"
+              ]
+            ]
+          },
+          {
+            "uid": "seed-42",
+            "label": "1",
+            "original": "1",
+            "reserve": "1",
+            "preview": "1",
+            "observed": {
+              "不对称系数": 2.249,
+              "沟长": 5.176,
+              "面积": 13.5
+            },
+            "queries": [
+              [
+                "面积 ≤ 12.71？",
+                "否"
+              ],
+              [
+                "沟长 ≤ 5.5755？",
+                "是"
+              ],
+              [
+                "不对称系数 ≤ 4.792？",
+                "是"
+              ]
+            ]
+          },
+          {
+            "uid": "seed-198",
+            "label": "3",
+            "original": "1",
+            "reserve": "1",
+            "preview": "1",
+            "observed": {
+              "不对称系数": 4.67,
+              "沟长": 5.091,
+              "面积": 13.37
+            },
+            "queries": [
+              [
+                "面积 ≤ 12.71？",
+                "否"
+              ],
+              [
+                "沟长 ≤ 5.5755？",
+                "是"
+              ],
+              [
+                "不对称系数 ≤ 4.792？",
+                "是"
+              ]
+            ]
+          },
+          {
+            "uid": "seed-15",
+            "label": "1",
+            "original": "1",
+            "reserve": "1",
+            "preview": "1",
+            "observed": {
+              "不对称系数": 2.932,
+              "沟长": 4.825,
+              "面积": 13.74
+            },
+            "queries": [
+              [
+                "面积 ≤ 12.71？",
+                "否"
+              ],
+              [
+                "沟长 ≤ 5.5755？",
+                "是"
+              ],
+              [
+                "不对称系数 ≤ 4.792？",
+                "是"
+              ]
+            ]
+          },
+          {
+            "uid": "seed-141",
+            "label": "3",
+            "original": "1",
+            "reserve": "1",
+            "preview": "3",
+            "observed": {
+              "不对称系数": 5.304,
+              "沟长": 5.395,
+              "面积": 13.07
+            },
+            "queries": [
+              [
+                "面积 ≤ 12.71？",
+                "否"
+              ],
+              [
+                "沟长 ≤ 5.5755？",
+                "是"
+              ],
+              [
+                "不对称系数 ≤ 4.792？",
+                "否"
+              ]
+            ]
+          },
+          {
+            "uid": "seed-11",
+            "label": "1",
+            "original": "1",
+            "reserve": "1",
+            "preview": "1",
+            "observed": {
+              "不对称系数": 4.543,
+              "沟长": 5.314,
+              "面积": 15.26
+            },
+            "queries": [
+              [
+                "面积 ≤ 12.71？",
+                "否"
+              ],
+              [
+                "沟长 ≤ 5.5755？",
+                "是"
+              ],
+              [
+                "不对称系数 ≤ 4.792？",
+                "是"
+              ]
+            ]
+          },
+          {
+            "uid": "seed-69",
+            "label": "1",
+            "original": "1",
+            "reserve": "1",
+            "preview": "1",
+            "observed": {
+              "不对称系数": 1.464,
+              "沟长": 5.3,
+              "面积": 14.37
+            },
+            "queries": [
+              [
+                "面积 ≤ 12.71？",
+                "否"
+              ],
+              [
+                "沟长 ≤ 5.5755？",
+                "是"
+              ],
+              [
+                "不对称系数 ≤ 4.792？",
+                "是"
+              ]
+            ]
+          },
+          {
+            "uid": "seed-40",
+            "label": "1",
+            "original": "1",
+            "reserve": "1",
+            "preview": "3",
+            "observed": {
+              "不对称系数": 6.685,
+              "沟长": 5.001,
+              "面积": 14.28
+            },
+            "queries": [
+              [
+                "面积 ≤ 12.71？",
+                "否"
+              ],
+              [
+                "沟长 ≤ 5.5755？",
+                "是"
+              ],
+              [
+                "不对称系数 ≤ 4.792？",
+                "否"
+              ]
+            ]
+          },
+          {
+            "uid": "seed-66",
+            "label": "1",
+            "original": "1",
+            "reserve": "1",
+            "preview": "1",
+            "observed": {
+              "不对称系数": 2.352,
+              "沟长": 4.607,
+              "面积": 12.88
+            },
+            "queries": [
+              [
+                "面积 ≤ 12.71？",
+                "否"
+              ],
+              [
+                "沟长 ≤ 5.5755？",
+                "是"
+              ],
+              [
+                "不对称系数 ≤ 4.792？",
+                "是"
+              ]
+            ]
+          },
+          {
+            "uid": "seed-4",
+            "label": "1",
+            "original": "1",
+            "reserve": "1",
+            "preview": "1",
+            "observed": {
+              "不对称系数": 2.259,
+              "沟长": 4.805,
+              "面积": 13.84
+            },
+            "queries": [
+              [
+                "面积 ≤ 12.71？",
+                "否"
+              ],
+              [
+                "沟长 ≤ 5.5755？",
+                "是"
+              ],
+              [
+                "不对称系数 ≤ 4.792？",
+                "是"
+              ]
+            ]
+          },
+          {
+            "uid": "seed-14",
+            "label": "1",
+            "original": "1",
+            "reserve": "1",
+            "preview": "1",
+            "observed": {
+              "不对称系数": 3.136,
+              "沟长": 4.872,
+              "面积": 13.78
+            },
+            "queries": [
+              [
+                "面积 ≤ 12.71？",
+                "否"
+              ],
+              [
+                "沟长 ≤ 5.5755？",
+                "是"
+              ],
+              [
+                "不对称系数 ≤ 4.792？",
+                "是"
+              ]
+            ]
+          },
+          {
+            "uid": "seed-3",
+            "label": "1",
+            "original": "1",
+            "reserve": "1",
+            "preview": "1",
+            "observed": {
+              "不对称系数": 2.699,
+              "沟长": 4.825,
+              "面积": 14.29
+            },
+            "queries": [
+              [
+                "面积 ≤ 12.71？",
+                "否"
+              ],
+              [
+                "沟长 ≤ 5.5755？",
+                "是"
+              ],
+              [
+                "不对称系数 ≤ 4.792？",
+                "是"
+              ]
+            ]
+          },
+          {
+            "uid": "seed-143",
+            "label": "3",
+            "original": "1",
+            "reserve": "1",
+            "preview": "3",
+            "observed": {
+              "不对称系数": 5.995,
+              "沟长": 5.307,
+              "面积": 13.34
+            },
+            "queries": [
+              [
+                "面积 ≤ 12.71？",
+                "否"
+              ],
+              [
+                "沟长 ≤ 5.5755？",
+                "是"
+              ],
+              [
+                "不对称系数 ≤ 4.792？",
+                "否"
+              ]
+            ]
+          },
+          {
+            "uid": "seed-2",
+            "label": "1",
+            "original": "1",
+            "reserve": "1",
+            "preview": "1",
+            "observed": {
+              "不对称系数": 1.018,
+              "沟长": 4.956,
+              "面积": 14.88
+            },
+            "queries": [
+              [
+                "面积 ≤ 12.71？",
+                "否"
+              ],
+              [
+                "沟长 ≤ 5.5755？",
+                "是"
+              ],
+              [
+                "不对称系数 ≤ 4.792？",
+                "是"
+              ]
+            ]
+          },
+          {
+            "uid": "seed-58",
+            "label": "1",
+            "original": "1",
+            "reserve": "1",
+            "preview": "1",
+            "observed": {
+              "不对称系数": 1.142,
+              "沟长": 5.088,
+              "面积": 14.92
+            },
+            "queries": [
+              [
+                "面积 ≤ 12.71？",
+                "否"
+              ],
+              [
+                "沟长 ≤ 5.5755？",
+                "是"
+              ],
+              [
+                "不对称系数 ≤ 4.792？",
+                "是"
+              ]
+            ]
+          },
+          {
+            "uid": "seed-53",
+            "label": "1",
+            "original": "1",
+            "reserve": "1",
+            "preview": "1",
+            "observed": {
+              "不对称系数": 4.116,
+              "沟长": 5.396,
+              "面积": 14.49
+            },
+            "queries": [
+              [
+                "面积 ≤ 12.71？",
+                "否"
+              ],
+              [
+                "沟长 ≤ 5.5755？",
+                "是"
+              ],
+              [
+                "不对称系数 ≤ 4.792？",
+                "是"
+              ]
+            ]
+          }
+        ],
+        "reviews": [
+          {
+            "path": [
+              [
+                "面积 ≤ 12.71？",
+                "否"
+              ],
+              [
+                "沟长 ≤ 5.5755？",
+                "是"
+              ]
+            ],
+            "new": "不对称系数 ≤ 4.792？",
+            "train_n": 45,
+            "principle": "observed",
+            "validation_n": 14,
+            "net": 1,
+            "trial_only": true
+          }
+        ],
+        "axes": {
+          "single": [
+            "周长 ≤ 13.98？",
+            "沟长 ≤ 5.5755？",
+            "面积 ≤ 12.71？"
+          ],
+          "two": [
+            "周长 ≤ 13.98？",
+            "沟长 ≤ 5.5755？",
+            "面积 ≤ 12.71？"
+          ],
+          "reserve": [
+            "周长 ≤ 13.98？",
+            "沟长 ≤ 5.5755？",
+            "面积 ≤ 12.71？"
+          ],
+          "three": [
+            "周长 ≤ 13.98？",
+            "沟长 ≤ 5.5755？",
+            "面积 ≤ 12.71？"
+          ]
+        }
+      },
+      {
+        "scores": {
+          "single": {
+            "n": 42,
+            "correct": 36,
+            "fields": 64,
+            "questions": 64,
+            "unsupported": 0
+          },
+          "two": {
+            "n": 42,
+            "correct": 36,
+            "fields": 64,
+            "questions": 64,
+            "unsupported": 0
+          },
+          "reserve": {
+            "n": 42,
+            "correct": 36,
+            "fields": 64,
+            "questions": 64,
+            "unsupported": 0
+          },
+          "three": {
+            "n": 42,
+            "correct": 36,
+            "fields": 64,
+            "questions": 64,
+            "unsupported": 0
+          },
+          "reopen": {
+            "n": 42,
+            "correct": 36,
+            "fields": 64,
+            "questions": 64,
+            "unsupported": 0
+          }
+        },
+        "changes": {
+          "extra": 0,
+          "fixed": 0,
+          "harmed": 0
+        },
+        "reopen_changes": {
+          "extra": 0,
+          "fixed": 0,
+          "harmed": 0
+        },
+        "checks": [],
+        "reviews": [],
+        "axes": {
+          "single": [
+            "周长 ≤ 14？",
+            "沟长 ≤ 5.597？"
+          ],
+          "two": [
+            "周长 ≤ 14？",
+            "沟长 ≤ 5.597？"
+          ],
+          "reserve": [
+            "周长 ≤ 14？",
+            "沟长 ≤ 5.597？"
+          ],
+          "three": [
+            "周长 ≤ 14？",
+            "沟长 ≤ 5.597？"
+          ]
+        }
+      },
+      {
+        "scores": {
+          "single": {
+            "n": 42,
+            "correct": 39,
+            "fields": 84,
+            "questions": 84,
+            "unsupported": 0
+          },
+          "two": {
+            "n": 42,
+            "correct": 39,
+            "fields": 84,
+            "questions": 84,
+            "unsupported": 0
+          },
+          "reserve": {
+            "n": 42,
+            "correct": 39,
+            "fields": 84,
+            "questions": 84,
+            "unsupported": 0
+          },
+          "three": {
+            "n": 42,
+            "correct": 39,
+            "fields": 84,
+            "questions": 84,
+            "unsupported": 0
+          },
+          "reopen": {
+            "n": 42,
+            "correct": 39,
+            "fields": 84,
+            "questions": 84,
+            "unsupported": 0
+          }
+        },
+        "changes": {
+          "extra": 0,
+          "fixed": 0,
+          "harmed": 0
+        },
+        "reopen_changes": {
+          "extra": 0,
+          "fixed": 0,
+          "harmed": 0
+        },
+        "checks": [],
+        "reviews": [
+          {
+            "path": [
+              [
+                "周长 ≤ 13.985？",
+                "是"
+              ],
+              [
+                "不对称系数 ≤ 2.4615？",
+                "是"
+              ]
+            ],
+            "new": "4π × 面积 ÷ 周长² ≤ 0.881852？",
+            "train_n": 10,
+            "principle": "outline",
+            "validation_n": 2,
+            "net": -2,
+            "trial_only": false
+          },
+          {
+            "path": [
+              [
+                "周长 ≤ 13.985？",
+                "是"
+              ],
+              [
+                "不对称系数 ≤ 2.4615？",
+                "否"
+              ]
+            ],
+            "new": "沟长 ≤ 4.936？",
+            "train_n": 43,
+            "principle": "observed",
+            "validation_n": 18,
+            "net": -1,
+            "trial_only": false
+          }
+        ],
+        "axes": {
+          "single": [
+            "周长 ≤ 13.985？",
+            "沟长 ≤ 5.574？",
+            "不对称系数 ≤ 2.4615？"
+          ],
+          "two": [
+            "周长 ≤ 13.985？",
+            "沟长 ≤ 5.574？",
+            "不对称系数 ≤ 2.4615？"
+          ],
+          "reserve": [
+            "周长 ≤ 13.985？",
+            "沟长 ≤ 5.574？",
+            "不对称系数 ≤ 2.4615？"
+          ],
+          "three": [
+            "周长 ≤ 13.985？",
+            "沟长 ≤ 5.574？",
+            "不对称系数 ≤ 2.4615？"
+          ]
+        }
+      },
+      {
+        "scores": {
+          "single": {
+            "n": 42,
+            "correct": 35,
+            "fields": 64,
+            "questions": 64,
+            "unsupported": 0
+          },
+          "two": {
+            "n": 42,
+            "correct": 35,
+            "fields": 64,
+            "questions": 64,
+            "unsupported": 0
+          },
+          "reserve": {
+            "n": 42,
+            "correct": 35,
+            "fields": 64,
+            "questions": 64,
+            "unsupported": 0
+          },
+          "three": {
+            "n": 42,
+            "correct": 35,
+            "fields": 64,
+            "questions": 64,
+            "unsupported": 0
+          },
+          "reopen": {
+            "n": 42,
+            "correct": 35,
+            "fields": 64,
+            "questions": 64,
+            "unsupported": 0
+          }
+        },
+        "changes": {
+          "extra": 0,
+          "fixed": 0,
+          "harmed": 0
+        },
+        "reopen_changes": {
+          "extra": 0,
+          "fixed": 0,
+          "harmed": 0
+        },
+        "checks": [],
+        "reviews": [],
+        "axes": {
+          "single": [
+            "周长 ≤ 13.985？",
+            "沟长 ≤ 5.5725？"
+          ],
+          "two": [
+            "周长 ≤ 13.985？",
+            "沟长 ≤ 5.5725？"
+          ],
+          "reserve": [
+            "周长 ≤ 13.985？",
+            "沟长 ≤ 5.5725？"
+          ],
+          "three": [
+            "周长 ≤ 13.985？",
+            "沟长 ≤ 5.5725？"
+          ]
+        }
+      }
+    ],
+    "design": [
+      {
+        "op": "cut",
+        "left": "面积",
+        "right": "",
+        "scope": "籽粒",
+        "goal": "区分小麦品种",
+        "evidence": "https://archive.ics.uci.edu/dataset/236/seeds",
+        "rationale": "以实测籽粒大小和形状特征建立品种分类基线。",
+        "principle": {
+          "key": "observed",
+          "discipline": "形态测量",
+          "premise": "材料将籽粒的面积记作可事先观测的量。可独立检验它的区分能力。",
+          "condition": "仅使用决策前取得的面积，测量口径为 area。",
+          "prediction": "检验只按面积划分时能否减少区分小麦品种的误判。",
+          "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      },
+      {
+        "op": "cut",
+        "left": "周长",
+        "right": "",
+        "scope": "籽粒",
+        "goal": "区分小麦品种",
+        "evidence": "https://archive.ics.uci.edu/dataset/236/seeds",
+        "rationale": "以实测籽粒大小和形状特征建立品种分类基线。",
+        "principle": {
+          "key": "observed",
+          "discipline": "形态测量",
+          "premise": "材料将籽粒的周长记作可事先观测的量。可独立检验它的区分能力。",
+          "condition": "仅使用决策前取得的周长，测量口径为 length。",
+          "prediction": "检验只按周长划分时能否减少区分小麦品种的误判。",
+          "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      },
+      {
+        "op": "cut",
+        "left": "粒长",
+        "right": "",
+        "scope": "籽粒",
+        "goal": "区分小麦品种",
+        "evidence": "https://archive.ics.uci.edu/dataset/236/seeds",
+        "rationale": "以实测籽粒大小和形状特征建立品种分类基线。",
+        "principle": {
+          "key": "observed",
+          "discipline": "形态测量",
+          "premise": "材料将籽粒的粒长记作可事先观测的量。可独立检验它的区分能力。",
+          "condition": "仅使用决策前取得的粒长，测量口径为 length。",
+          "prediction": "检验只按粒长划分时能否减少区分小麦品种的误判。",
+          "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      },
+      {
+        "op": "cut",
+        "left": "粒宽",
+        "right": "",
+        "scope": "籽粒",
+        "goal": "区分小麦品种",
+        "evidence": "https://archive.ics.uci.edu/dataset/236/seeds",
+        "rationale": "以实测籽粒大小和形状特征建立品种分类基线。",
+        "principle": {
+          "key": "observed",
+          "discipline": "形态测量",
+          "premise": "材料将籽粒的粒宽记作可事先观测的量。可独立检验它的区分能力。",
+          "condition": "仅使用决策前取得的粒宽，测量口径为 length。",
+          "prediction": "检验只按粒宽划分时能否减少区分小麦品种的误判。",
+          "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      },
+      {
+        "op": "cut",
+        "left": "不对称系数",
+        "right": "",
+        "scope": "籽粒",
+        "goal": "区分小麦品种",
+        "evidence": "https://archive.ics.uci.edu/dataset/236/seeds",
+        "rationale": "以实测籽粒大小和形状特征建立品种分类基线。",
+        "principle": {
+          "key": "observed",
+          "discipline": "形态测量",
+          "premise": "材料将籽粒的不对称系数记作可事先观测的量。可独立检验它的区分能力。",
+          "condition": "仅使用决策前取得的不对称系数，测量口径为 coefficient。",
+          "prediction": "检验只按不对称系数划分时能否减少区分小麦品种的误判。",
+          "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      },
+      {
+        "op": "cut",
+        "left": "沟长",
+        "right": "",
+        "scope": "腹沟",
+        "goal": "区分小麦品种",
+        "evidence": "https://archive.ics.uci.edu/dataset/236/seeds",
+        "rationale": "以实测籽粒大小和形状特征建立品种分类基线。",
+        "principle": {
+          "key": "observed",
+          "discipline": "形态测量",
+          "premise": "材料将腹沟的沟长记作可事先观测的量。可独立检验它的区分能力。",
+          "condition": "仅使用决策前取得的沟长，测量口径为 length。",
+          "prediction": "检验只按沟长划分时能否减少区分小麦品种的误判。",
+          "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      },
+      {
+        "op": "ratio",
+        "left": "粒长",
+        "right": "粒宽",
+        "scope": "籽粒",
+        "goal": "区分小麦品种",
+        "evidence": "https://archive.ics.uci.edu/dataset/236/seeds",
+        "rationale": "不同品种的籽粒可能有不同的狭长程度。",
+        "principle": {
+          "key": "shape",
+          "discipline": "相似几何与形态测量",
+          "premise": "同一结构纵向和横向测量同时放大 k 倍，二者之比不变。",
+          "condition": "同一部位，取向明确，长度单位一致且为正。异速生长时仍可能依赖个体大小。",
+          "prediction": "同时等比放大不改变形状指标。若类别的相对形状不同，比值可能分开原先混淆的样本。",
+          "refutation": "等比缩放改变比值时检查测量。独立样本误判未减少时不支持该任务的增益猜想。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      },
+      {
+        "op": "circularity",
+        "left": "面积",
+        "right": "周长",
+        "scope": "籽粒",
+        "goal": "区分小麦品种",
+        "evidence": "https://archive.ics.uci.edu/dataset/236/seeds",
+        "rationale": "相同面积的籽粒轮廓可能不同，检验紧实度能否补充大小。",
+        "principle": {
+          "key": "outline",
+          "discipline": "平面几何与图像测量",
+          "premise": "同一平面轮廓放大 k 倍，面积变为 k² 倍，周长变为 k 倍。用圆归一化得到 4πA/P²。",
+          "condition": "同一闭合轮廓，正面积和正周长，面积单位是长度单位的平方。",
+          "prediction": "圆的指标为 1，等比缩放不改变指标。若类别的轮廓紧致程度不同，可能减少误判。",
+          "refutation": "超过几何上界时复查口径。若独立样本误判未减少，不支持其分类增益。",
+          "source": "https://imagej.net/ij/docs/menus/analyze.html"
+        }
+      }
+    ]
+  }
+}

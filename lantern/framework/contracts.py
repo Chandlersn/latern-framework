@@ -1,0 +1,412 @@
+"""Domain-independent contracts. Model output is data, never an executable rule."""
+
+from dataclasses import dataclass, field, fields, is_dataclass
+from math import isfinite
+from types import MappingProxyType
+from typing import Callable, Mapping
+
+from ..core import Axis
+from ..theory import Field, Principle
+
+
+Value = str | int | float | bool
+Values = Mapping[str, Value]
+
+
+def name(key):
+    if not isinstance(key, str) or not key.strip():
+        raise ValueError("名称和说明不能为空")
+    return key
+
+
+def names(keys):
+    if isinstance(keys, str):
+        raise ValueError("请传入名称序列")
+    result = tuple(name(k) for k in keys)
+    if len(set(result)) != len(result):
+        raise ValueError("名称不能重复")
+    return result
+
+
+def scalar(value):
+    if type(value) in (int, bool) or (type(value) is float and isfinite(value)):
+        return value
+    if isinstance(value, str) and value.strip():
+        return value
+    raise ValueError("维度值应为非空文本、布尔值或有限数值")
+
+
+def frozen(mapping):
+    return MappingProxyType(dict(mapping))
+
+
+def same(a, b):
+    return type(a) is type(b) and a == b
+
+
+def _plain(value):
+    if is_dataclass(value):
+        return {f.name: _plain(getattr(value, f.name)) for f in fields(value)}
+    if isinstance(value, Mapping):
+        return {k: _plain(v) for k, v in value.items()}
+    if isinstance(value, tuple):
+        return [_plain(v) for v in value]
+    return value
+
+
+class Exportable:
+    def to_dict(self):
+        """Plain JSON-compatible data. Never serialize executable callbacks."""
+        return _plain(self)
+
+
+@dataclass(frozen=True)
+class Task:
+    subject: str
+    goals: tuple[str, ...]
+    revision: str = "1"
+    weights: Mapping[str, int] = field(default_factory=dict)
+    protected: tuple[str, ...] = ()
+    confirm: tuple[str, ...] = ()
+
+    def __post_init__(self):
+        name(self.subject)
+        name(self.revision)
+        goals = names(self.goals)
+        protected = names(self.protected)
+        confirm = names(self.confirm)
+        if not goals or not (set(protected) | set(self.weights) | set(confirm)).issubset(goals):
+            raise ValueError("权重、必保项和交叉核实项都必须指向已指定的目标")
+        if any(type(v) is not int or v < 1 for v in self.weights.values()):
+            raise ValueError("目标权重应为正整数")
+        object.__setattr__(self, "goals", goals)
+        object.__setattr__(self, "protected", protected)
+        object.__setattr__(self, "confirm", confirm)
+        object.__setattr__(self, "weights", frozen({k: self.weights.get(k, 1) for k in goals}))
+
+
+@dataclass(frozen=True)
+class Limits:
+    rounds: int = 12
+    read_budget: int | None = None
+    checks: int = 256
+    capacity: int | None = None
+    loss: int = 0
+    search_limit: int = 10000
+    route_limit: int = 4096
+    review: str = "all"
+    proposal_policy: str = "propose"
+
+    def __post_init__(self):
+        if self.review not in ("all", "available"):
+            raise ValueError("复核范围应为 all 或 available")
+        if self.proposal_policy not in ("propose", "rank"):
+            raise ValueError("提议策略应为 propose 或 rank")
+        for k in ("rounds", "read_budget", "checks", "capacity", "loss", "search_limit", "route_limit"):
+            v = getattr(self, k)
+            if v is None and k in ("read_budget", "capacity"):
+                continue
+            if type(v) is not int or v < int(k in ("rounds", "search_limit", "route_limit")):
+                raise ValueError(f"无效的运行限制 {k}")
+
+
+@dataclass(frozen=True)
+class Rule:
+    """An approved operation on explicitly bound semantic input slots."""
+    key: str
+    inputs: tuple[str, ...]
+    output: str
+    question: str
+    principle: Principle
+    derive: Callable[[Values], Value | None]
+    verify: Callable[[Values, Value], bool | None]
+    applies: Callable[[Values], bool] = lambda _: True
+    # A compiled expression can occur both as a named goal and as an operand.
+    expression: str | None = None
+    operator: str | None = None
+    field: Field | None = None
+
+    def __post_init__(self):
+        for k in (self.key, self.output, self.question):
+            name(k)
+        if self.expression is not None:
+            name(self.expression)
+        if self.operator is not None:
+            name(self.operator)
+        if self.field is not None and not isinstance(self.field, Field):
+            raise ValueError("输出类型必须说明角色、单位和所属对象")
+        object.__setattr__(self, "inputs", names(self.inputs))
+        if not self.inputs or self.output in self.inputs:
+            raise ValueError("派生维度需要独立的输入")
+        if not isinstance(self.principle, Principle):
+            raise ValueError("每条规则都需要已登记的学科原理")
+        if not all(callable(f) for f in (self.derive, self.verify, self.applies)):
+            raise ValueError("规则必须提供可执行的适用条件、推导与核查方法")
+
+
+@dataclass(frozen=True)
+class Step:
+    rule: str
+    inputs: tuple[str, ...]
+    output: str
+    question: str
+    principle: Principle
+    operator: str | None = None
+    field: Field | None = None
+
+    @classmethod
+    def from_rule(cls, rule):
+        return cls(rule.key, rule.inputs, rule.output, rule.question, rule.principle,
+                   rule.operator, rule.field)
+
+
+@dataclass(frozen=True)
+class Gap:
+    goal: str
+    field: Field
+    reason: str
+
+
+@dataclass(frozen=True)
+class Route:
+    goal: str
+    observations: tuple[str, ...]
+    rules: tuple[str, ...]
+    seeds: tuple[str, ...]
+    cost: int
+
+
+@dataclass(frozen=True)
+class RouteReview:
+    route: Route
+    status: str
+    sources: tuple[str, ...]
+    missing: tuple[str, ...]
+    blocked: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class GoalAudit:
+    goal: str
+    status: str
+    paths: tuple[RouteReview, ...]
+    disjoint: tuple[int, ...] = ()
+
+
+@dataclass(frozen=True)
+class Plan(Exportable):
+    version: str
+    task: Task
+    observations: tuple[Axis, ...]
+    layers: tuple[tuple[Step, ...], ...]
+    routes: tuple[Route, ...] = ()
+    gaps: tuple[Gap, ...] = ()
+    complete: bool = True
+
+
+@dataclass(frozen=True)
+class Observation:
+    status: str
+    value: Value | None = None
+    source: str | None = None
+    quote: str | None = None
+
+    def __post_init__(self):
+        if self.status not in ("known", "unknown", "conflict", "outside"):
+            raise ValueError("未知观测状态")
+        if self.status == "known":
+            scalar(self.value)
+        elif self.value is not None:
+            raise ValueError("不确定的观测不能填入确定值")
+        if self.status != "unknown":
+            name(self.source)
+        if self.quote is not None:
+            name(self.quote)
+
+
+@dataclass(frozen=True)
+class Proposal:
+    rule: str
+    question: str
+    prediction: str
+    refutation: str
+
+    def __post_init__(self):
+        for v in (self.rule, self.question, self.prediction, self.refutation):
+            name(v)
+
+
+@dataclass(frozen=True)
+class Review:
+    proposal: Proposal
+    inputs: tuple[str, ...]
+    output: str
+    principle: Principle
+    status: str
+    candidate: Value | None
+
+
+@dataclass(frozen=True)
+class Memory(Exportable):
+    """The only per-subject state the next run needs. No source or audit log."""
+    version: str
+    subject: str
+    revision: str
+    values: Values
+    recipes: tuple[str, ...]
+
+    def __post_init__(self):
+        for v in (self.version, self.subject, self.revision):
+            name(v)
+        object.__setattr__(self, "values", frozen({name(k): scalar(v) for k, v in self.values.items()}))
+        object.__setattr__(self, "recipes", names(self.recipes))
+
+
+@dataclass(frozen=True)
+class Selection:
+    keys: tuple[str, ...]
+    recipes: tuple[str, ...]
+    missing: tuple[str, ...]
+    score: int
+    evaluated: int
+    optimal: bool
+
+
+@dataclass(frozen=True)
+class Cycle:
+    number: int
+    observed: Mapping[str, Observation]
+    projected: tuple[str, ...]
+    intersections: tuple[str, ...]
+    proposals: tuple[Proposal, ...]
+    reviews: tuple[Review, ...]
+    selection: Selection | None
+    restored: tuple[str, ...]
+    stop: str | None
+    requested: tuple[Route, ...] = ()
+    cross_checks: tuple[str, ...] = ()
+    request_cost: int = 0
+    request_optimal: bool = False
+    reused: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class Result(Exportable):
+    status: str
+    answers: Values
+    missing: tuple[str, ...]
+    needs: tuple[str, ...]
+    memory: Memory | None
+    cycles: tuple[Cycle, ...]
+    spent: int
+    conflict: tuple[str, ...] = ()
+    audit: tuple[GoalAudit, ...] = ()
+    gaps: tuple[Gap, ...] = ()
+    version: str | None = None
+    task: Task | None = None
+
+
+@dataclass(frozen=True)
+class Finding:
+    goal: str
+    reason: str
+    gaps: tuple[Gap, ...] = ()
+    missing: tuple[str, ...] = ()
+    shared: tuple[str, ...] = ()
+    blocked: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class DimensionRequest:
+    """A possible observation, without any assertion that it exists."""
+    key: str
+    field: Field
+    question: str
+    ordinal: int = 1
+
+
+@dataclass(frozen=True)
+class DimensionHypothesis:
+    goal: str
+    requests: tuple[DimensionRequest, ...]
+    activate: tuple[str, ...]
+    routes: tuple[Route, ...]
+    steps: tuple[Step, ...]
+
+
+@dataclass(frozen=True)
+class Reflection(Exportable):
+    version: str
+    task: Task
+    findings: tuple[Finding, ...]
+    hypotheses: tuple[DimensionHypothesis, ...] = ()
+    recommended: tuple[int, ...] = ()
+    complete: bool = True
+    optimal: bool = True
+    route_limit: int = 4096
+
+
+@dataclass(frozen=True)
+class Trial(Exportable):
+    """One baseline or attempted change. Contains no observations or answers."""
+    version: str
+    parent: str | None
+    hypothesis: DimensionHypothesis | None
+    added: tuple[str, ...]
+    status: str
+    decision: str
+    gained: tuple[str, ...]
+    lost: tuple[str, ...]
+    score: int
+    spent: int
+    checks: int
+    reused: tuple[str, ...]
+    conflict: tuple[str, ...]
+    additional: tuple[DimensionHypothesis, ...] = ()
+
+    @property
+    def hypotheses(self):
+        return () if self.hypothesis is None else (self.hypothesis, *self.additional)
+
+
+@dataclass(frozen=True)
+class FrontierPoint:
+    """Cumulative changes from the baseline and the trials needed to reach them."""
+    trial: int
+    answered: tuple[str, ...]
+    protected: int
+    score: int
+    added: tuple[str, ...]
+    cost: int
+    activate: tuple[str, ...]
+    path: tuple[int, ...] = ()
+
+
+@dataclass(frozen=True)
+class Comparison(Exportable):
+    status: str
+    candidates: int
+    attempted: int
+    pruned: int
+    answer_loss: int
+    selected: int | None
+    frontier: tuple[FrontierPoint, ...]
+    optimal: bool
+    observed: tuple[str, ...] = ()
+    strategy: str = "joint"
+    duplicates: int = 0
+
+    @property
+    def selected_path(self):
+        """History indices in adoption order. Empty on rollback or no extension."""
+        return next((p.path for p in self.frontier if p.trial == self.selected), ())
+
+    def point_for(self, answer_loss):
+        """Preview another trade-off using verified scores only, without new calls."""
+        if type(answer_loss) is not int or answer_loss < 0:
+            raise ValueError("允许的答案权重损失必须是非负整数")
+        if not self.frontier:
+            return None
+        peak = self.frontier[-1]
+        return next(p for p in self.frontier if p.protected == peak.protected
+                    and p.score >= peak.score-answer_loss)

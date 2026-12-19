@@ -1,0 +1,39 @@
+{
+  "size": 625,
+  "forced_agreement": [
+    {
+      "max_fields": 0,
+      "possible_agreement": 288,
+      "reads": 0
+    },
+    {
+      "max_fields": 1,
+      "possible_agreement": 397,
+      "reads": 625
+    },
+    {
+      "max_fields": 2,
+      "possible_agreement": 451,
+      "reads": 1125
+    },
+    {
+      "max_fields": 3,
+      "possible_agreement": 506,
+      "reads": 1675
+    },
+    {
+      "max_fields": 4,
+      "possible_agreement": 625,
+      "reads": 2220
+    }
+  ],
+  "full_grid": {
+    "4": 345,
+    "3": 280
+  },
+  "held_out": {
+    "4": 62,
+    "3": 63
+  },
+  "test_reads": 437
+}

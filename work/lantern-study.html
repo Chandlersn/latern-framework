@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>多问一次，值得吗？ · 灯笼实验</title>
+<style>
+*{box-sizing:border-box}
+:root{--paper:#f6f5ef;--ink:#162f2d;--sub:#506461;--line:#d6ddd6;--jade:#0c685f;--light:#e5f1eb;--ochre:#9c4222;--amber:#fff0d9}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 "Microsoft YaHei","PingFang SC",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1016px;margin:auto;padding:32px 32px 54px}
+h1,h2,p{margin:0}h1{font:600 clamp(30px,5vw,48px)/1.4 "Songti SC",SimSun,serif;letter-spacing:.02em}
+h2{font-size:20px}button,select{font:inherit;color:inherit;cursor:pointer;min-height:40px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 15px}
+button:hover{border-color:var(--jade)}button:focus-visible,select:focus-visible{outline:3px solid #bb6427;outline-offset:3px}
+button:disabled{opacity:.45;cursor:default}button[aria-pressed=true]{background:var(--jade);border-color:var(--jade);color:white}
+header{display:flex;gap:24px;align-items:center;margin-bottom:24px}
+header svg{width:92px;flex:none}
+.chapter{letter-spacing:.15em;color:var(--jade);font-weight:600;font-size:13px}
+.sub,.note{color:var(--sub);font-size:14px}
+nav,.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+nav{margin:14px 0}nav span{margin-left:auto}
+article{border:1px solid var(--line);background:white;border-radius:15px;overflow:hidden;margin-top:15px}
+.pad{padding:20px 24px}
+.between{justify-content:space-between}
+.highlight{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;background:#e5f1eb;padding:13px 24px;color:var(--jade)}
+.highlight i{font-style:normal;font-size:22px;font-weight:bold}
+.warn{color:var(--ochre)}
+table{border-collapse:collapse;width:100%;text-align:right;font-size:15px}
+th{font-weight:500;color:var(--sub);font-size:13px}
+th,td{padding:10px 7px;border-bottom:1px solid #e6ebe7}
+th:first-child,td:first-child{text-align:left;padding-left:0}td:last-child,th:last-child{padding-right:0}
+tr:last-child td{border:0}.bar{display:flex;align-items:center;gap:14px;justify-content:flex-end}
+.track{height:8px;background:#ecf1ed;flex:1;min-width:60px;max-width:220px;border-radius:4px;overflow:hidden}
+.track i{display:block;height:100%;background:var(--jade)}.bar span{width:82px}
+.panel{display:grid;grid-template-columns:1.15fr 1fr;gap:24px;align-items:start;margin-top:16px}
+.note{margin-top:10px;font-size:13px}.group{padding-top:20px;border-top:1px solid var(--line);margin-top:16px}
+.samples{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.samples button{font-size:14px;min-height:36px;padding:5px 10px}
+.signals{display:flex;flex-wrap:wrap;gap:5px 16px;color:var(--sub);margin-bottom:8px}
+.ask{padding:10px 4px;display:flex;gap:10px;justify-content:space-between;border-top:1px solid var(--line)}
+.ask b{color:var(--jade);flex:none}
+.ask:last-child{background:var(--amber);margin:0 -8px;border-radius:7px;border:0;padding-inline:12px}
+.strip{padding:14px 18px;background:var(--paper);border-radius:12px}
+.result{display:grid;grid-template-columns:1fr auto;padding:6px 0;gap:12px;align-items:center}
+.result:last-child{padding-top:11px;margin-top:8px;border-top:1px solid var(--line)}
+.good{color:var(--jade)}.outcome{font-weight:bold}
+footer{color:var(--sub);font-size:13px;padding-top:18px}
+a{color:var(--jade);text-underline-offset:3px}
+@media(max-width:690px){
+ main{padding:19px 12px 34px}header{gap:12px}header svg{width:56px}h1{font-size:28px}header .sub{font-size:13px}nav span{width:100%;margin-left:2px}
+ .pad{padding:16px 13px}.panel{grid-template-columns:1fr;gap:14px}.highlight{padding:12px 14px;gap:6px 12px;font-size:13px}.highlight i{font-size:18px}
+ .bar .track{display:none}.bar span{width:auto}th,td{font-size:13px;padding:9px 3px}th{font-size:12px}
+ button,select{padding-inline:10px;min-height:44px}.samples button{min-height:44px}
+}
+</style>
+<main>
+<header>
+ <svg viewBox="0 0 104 125" aria-hidden="true" fill="none" stroke="#176259" stroke-width="1.3">
+ <path d="M52 1V15M37 17H67M37 21H67M37 99H67M37 103H67M52 105V114M47 124L50 115M52 115V124M54 115L57 124"/>
+ <path fill="#eceee1" d="M37 21C-7 27-7 92 37 99H67C111 92 111 27 67 21Z"/>
+ <path d="M40 21C6 27 6 92 40 99M47 21C33 26 33 94 47 99M64 21C98 27 98 92 64 99M57 21C71 26 71 94 57 99M4 58Q52 75 100 58" opacity=".65"/>
+ <path stroke="#b45527" stroke-width="2.6" d="M52 60L80 34M64 21C98 27 98 92 64 99"/>
+ <circle cx="52" cy="60" r="12" fill="#f6c47c" stroke="#b45527"/><circle cx="80" cy="34" r="4" fill="white" stroke="#b45527"/>
+ </svg>
+ <div><div class="chapter">灯笼实验　/　02　·　发现新维度</div>
+ <h1>多问一次，值得吗？</h1>
+ <p class="sub">从同一批材料中选问题，看看增加一个观察角度，能纠正哪些判断，又会引入哪些错误。</p></div>
+</header>
+<nav aria-label="实验数据">
+ <button data-set="penguins_followup" aria-pressed="true">企鹅</button>
+ <button data-set="iris" aria-pressed="false">鸢尾花</button>
+ <button data-set="seeds" aria-pressed="false">小麦籽粒</button>
+ <span class="sub" id="dataset"></span>
+</nav>
+<article>
+ <div class="pad">
+  <h2>五种方式，每条记录最多问三次</h2>
+  <table><thead><tr><th>选问方式</th><th>答对 / 总数</th><th>测量总数</th><th>提问总数</th></tr></thead>
+  <tbody id="scores"></tbody></table>
+  <p class="note">前两行每条最多用两项测量。按需补测可追加一项。新问题试算允许在原有问法用尽时再构造问题。最后一行从一开始就允许用三项。按比例提问会用到两个数，重复使用同一数值只算一次测量。</p>
+ </div>
+ <div class="highlight" id="change"></div>
+</article>
+<article class="pad">
+ <div class="row between"><h2>逐条复查补测记录</h2><span class="outcome" aria-live="polite" id="outcome"></span></div>
+ <p class="note">选择一条样本，比较补测前后的判断与真实类别。浅橙色标出追加的问题。</p>
+ <div class="samples" id="filters"></div>
+ <div class="row between group">
+  <div class="row"><select aria-label="选择补测记录" id="sample"></select><button id="prev" aria-label="上一条记录">←</button><button id="next" aria-label="下一条记录">→</button></div>
+  <span id="count" class="sub"></span>
+ </div>
+ <div class="panel">
+  <div><div class="signals" id="signals"></div><div id="path"></div></div>
+  <div class="strip" id="answers"></div>
+ </div>
+ <p class="note" id="finding"></p>
+</article>
+<footer>
+ <p>所有数字来自本地实验日志。按参考样本多数类别评分，阈值展示时四舍五入。新问题只作对照，未覆盖原判断。企鹅补测和三组新问题试算都属于看过初步结果后的探索。</p>
+ <p>原始数据　<a href="https://allisonhorst.github.io/palmerpenguins/">Palmer Penguins</a>（Horst 等，CC0）　·　<a href="https://archive.ics.uci.edu/dataset/53/iris">UCI Iris</a>（Fisher）　·　<a href="https://archive.ics.uci.edu/dataset/236/seeds">UCI Seeds</a>（Charytanowicz 等）。两组 UCI 数据采用 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>，本页节选并翻译字段名。</p>
+ <p><a href="../lantern/EXPERIMENTS.md">方法与复现说明</a>　·　<a href="../lantern/data/SOURCES.md">数据出处与许可</a></p>
+</footer>
+</main>
+<script type="application/json" id="study">{"penguins_followup": {"scores": {"single": {"n": 119, "correct": 110, "fields": 238, "questions": 238, "unsupported": 0}, "two": {"n": 119, "correct": 103, "fields": 238, "questions": 238, "unsupported": 0}, "reserve": {"n": 119, "correct": 116, "fields": 266, "questions": 266, "unsupported": 0}, "three": {"n": 119, "correct": 116, "fields": 314, "questions": 195, "unsupported": 0}, "reopen": {"n": 119, "correct": 116, "fields": 266, "questions": 266, "unsupported": 0}}, "rows": [{"uid": "csv-103", "label": "Adelie", "original": "Chinstrap", "reserve": "Adelie", "preview": "Adelie", "observed": {"喙深": 20.0, "喙长": 41.0, "鳍长": 203.0}, "queries": [["鳍长 ≤ 196.5？", "否"], ["喙深 ÷ 鳍长 ≤ 0.08085826？", "否"], ["喙长 ÷ 鳍长 ≤ 0.226338？", "是"]]}, {"uid": "csv-108", "label": "Adelie", "original": "Chinstrap", "reserve": "Adelie", "preview": "Adelie", "observed": {"喙深": 17.2, "喙长": 38.6, "鳍长": 199.0}, "queries": [["鳍长 ≤ 196.5？", "否"], ["喙深 ÷ 鳍长 ≤ 0.08085826？", "否"], ["喙长 ÷ 鳍长 ≤ 0.226338？", "是"]]}, {"uid": "csv-111", "label": "Adelie", "original": "Chinstrap", "reserve": "Adelie", "preview": "Adelie", "observed": {"喙深": 19.0, "喙长": 43.2, "鳍长": 197.0}, "queries": [["鳍长 ≤ 196.5？", "否"], ["喙深 ÷ 鳍长 ≤ 0.08085826？", "否"], ["喙长 ÷ 鳍长 ≤ 0.226338？", "是"]]}, {"uid": "csv-112", "label": "Adelie", "original": "Chinstrap", "reserve": "Adelie", "preview": "Adelie", "observed": {"喙深": 16.5, "喙长": 38.1, "鳍长": 198.0}, "queries": [["鳍长 ≤ 196.5？", "否"], ["喙深 ÷ 鳍长 ≤ 0.08085826？", "否"], ["喙长 ÷ 鳍长 ≤ 0.226338？", "是"]]}, {"uid": "csv-115", "label": "Adelie", "original": "Chinstrap", "reserve": "Adelie", "preview": "Adelie", "observed": {"喙深": 19.5, "喙长": 42.2, "鳍长": 197.0}, "queries": [["鳍长 ≤ 196.5？", "否"], ["喙深 ÷ 鳍长 ≤ 0.08085826？", "否"], ["喙长 ÷ 鳍长 ≤ 0.226338？", "是"]]}, {"uid": "csv-119", "label": "Adelie", "original": "Chinstrap", "reserve": "Adelie", "preview": "Adelie", "observed": {"喙深": 20.5, "喙长": 37.3, "鳍长": 199.0}, "queries": [["鳍长 ≤ 196.5？", "否"], ["喙深 ÷ 鳍长 ≤ 0.08085826？", "否"], ["喙长 ÷ 鳍长 ≤ 0.226338？", "是"]]}, {"uid": "csv-123", "label": "Adelie", "original": "Chinstrap", "reserve": "Adelie", "preview": "Adelie", "observed": {"喙深": 19.8, "喙长": 37.7, "鳍长": 198.0}, "queries": [["鳍长 ≤ 196.5？", "否"], ["喙深 ÷ 鳍长 ≤ 0.08085826？", "否"], ["喙长 ÷ 鳍长 ≤ 0.226338？", "是"]]}, {"uid": "csv-125", "label": "Adelie", "original": "Chinstrap", "reserve": "Adelie", "preview": "Adelie", "observed": {"喙深": 18.5, "喙长": 41.4, "鳍长": 202.0}, "queries": [["鳍长 ≤ 196.5？", "否"], ["喙深 ÷ 鳍长 ≤ 0.08085826？", "否"], ["喙长 ÷ 鳍长 ≤ 0.226338？", "是"]]}, {"uid": "csv-127", "label": "Adelie", "original": "Chinstrap", "reserve": "Adelie", "preview": "Adelie", "observed": {"喙深": 19.0, "喙长": 40.6, "鳍长": 199.0}, "queries": [["鳍长 ≤ 196.5？", "否"], ["喙深 ÷ 鳍长 ≤ 0.08085826？", "否"], ["喙长 ÷ 鳍长 ≤ 0.226338？", "是"]]}, {"uid": "csv-131", "label": "Adelie", "original": "Chinstrap", "reserve": "Adelie", "preview": "Adelie", "observed": {"喙深": 18.0, "喙长": 44.1, "鳍长": 210.0}, "queries": [["鳍长 ≤ 196.5？", "否"], ["喙深 ÷ 鳍长 ≤ 0.08085826？", "否"], ["喙长 ÷ 鳍长 ≤ 0.226338？", "是"]]}, {"uid": "csv-133", "label": "Adelie", "original": "Chinstrap", "reserve": "Adelie", "preview": "Adelie", "observed": {"喙深": 19.2, "喙长": 43.1, "鳍长": 197.0}, "queries": [["鳍长 ≤ 196.5？", "否"], ["喙深 ÷ 鳍长 ≤ 0.08085826？", "否"], ["喙长 ÷ 鳍长 ≤ 0.226338？", "是"]]}, {"uid": "csv-135", "label": "Adelie", "original": "Chinstrap", "reserve": "Adelie", "preview": "Adelie", "observed": {"喙深": 18.5, "喙长": 37.5, "鳍长": 199.0}, "queries": [["鳍长 ≤ 196.5？", "否"], ["喙深 ÷ 鳍长 ≤ 0.08085826？", "否"], ["喙长 ÷ 鳍长 ≤ 0.226338？", "是"]]}, {"uid": "csv-139", "label": "Adelie", "original": "Chinstrap", "reserve": "Adelie", "preview": "Adelie", "observed": {"喙深": 20.1, "喙长": 40.2, "鳍长": 200.0}, "queries": [["鳍长 ≤ 196.5？", "否"], ["喙深 ÷ 鳍长 ≤ 0.08085826？", "否"], ["喙长 ÷ 鳍长 ≤ 0.226338？", "是"]]}, {"uid": "csv-153", "label": "Adelie", "original": "Chinstrap", "reserve": "Adelie", "preview": "Adelie", "observed": {"喙深": 18.5, "喙长": 41.5, "鳍长": 201.0}, "queries": [["鳍长 ≤ 196.5？", "否"], ["喙深 ÷ 鳍长 ≤ 0.08085826？", "否"], ["喙长 ÷ 鳍长 ≤ 0.226338？", "是"]]}, {"uid": "csv-323", "label": "Chinstrap", "original": "Chinstrap", "reserve": "Chinstrap", "preview": "Chinstrap", "observed": {"喙深": 18.5, "喙长": 50.8, "鳍长": 201.0}, "queries": [["鳍长 ≤ 196.5？", "否"], ["喙深 ÷ 鳍长 ≤ 0.08085826？", "否"], ["喙长 ÷ 鳍长 ≤ 0.226338？", "否"]]}, {"uid": "csv-325", "label": "Chinstrap", "original": "Chinstrap", "reserve": "Chinstrap", "preview": "Chinstrap", "observed": {"喙深": 19.6, "喙长": 49.0, "鳍长": 212.0}, "queries": [["鳍长 ≤ 196.5？", "否"], ["喙深 ÷ 鳍长 ≤ 0.08085826？", "否"], ["喙长 ÷ 鳍长 ≤ 0.226338？", "否"]]}, {"uid": "csv-327", "label": "Chinstrap", "original": "Chinstrap", "reserve": "Chinstrap", "preview": "Chinstrap", "observed": {"喙深": 17.3, "喙长": 49.8, "鳍长": 198.0}, "queries": [["鳍长 ≤ 196.5？", "否"], ["喙深 ÷ 鳍长 ≤ 0.08085826？", "否"], ["喙长 ÷ 鳍长 ≤ 0.226338？", "否"]]}, {"uid": "csv-328", "label": "Chinstrap", "original": "Chinstrap", "reserve": "Chinstrap", "preview": "Chinstrap", "observed": {"喙深": 16.4, "喙长": 48.1, "鳍长": 199.0}, "queries": [["鳍长 ≤ 196.5？", "否"], ["喙深 ÷ 鳍长 ≤ 0.08085826？", "否"], ["喙长 ÷ 鳍长 ≤ 0.226338？", "否"]]}, {"uid": "csv-329", "label": "Chinstrap", "original": "Chinstrap", "reserve": "Chinstrap", "preview": "Chinstrap", "observed": {"喙深": 19.0, "喙长": 51.4, "鳍长": 201.0}, "queries": [["鳍长 ≤ 196.5？", "否"], ["喙深 ÷ 鳍长 ≤ 0.08085826？", "否"], ["喙长 ÷ 鳍长 ≤ 0.226338？", "否"]]}, {"uid": "csv-331", "label": "Chinstrap", "original": "Chinstrap", "reserve": "Chinstrap", "preview": "Chinstrap", "observed": {"喙深": 19.7, "喙长": 50.7, "鳍长": 203.0}, "queries": [["鳍长 ≤ 196.5？", "否"], ["喙深 ÷ 鳍长 ≤ 0.08085826？", "否"], ["喙长 ÷ 鳍长 ≤ 0.226338？", "否"]]}, {"uid": "csv-333", "label": "Chinstrap", "original": "Chinstrap", "reserve": "Chinstrap", "preview": "Chinstrap", "observed": {"喙深": 18.8, "喙长": 52.2, "鳍长": 197.0}, "queries": [["鳍长 ≤ 196.5？", "否"], ["喙深 ÷ 鳍长 ≤ 0.08085826？", "否"], ["喙长 ÷ 鳍长 ≤ 0.226338？", "否"]]}, {"uid": "csv-335", "label": "Chinstrap", "original": "Chinstrap", "reserve": "Chinstrap", "preview": "Chinstrap", "observed": {"喙深": 19.9, "喙长": 49.3, "鳍长": 203.0}, "queries": [["鳍长 ≤ 196.5？", "否"], ["喙深 ÷ 鳍长 ≤ 0.08085826？", "否"], ["喙长 ÷ 鳍长 ≤ 0.226338？", "否"]]}, {"uid": "csv-336", "label": "Chinstrap", "original": "Chinstrap", "reserve": "Chinstrap", "preview": "Chinstrap", "observed": {"喙深": 18.8, "喙长": 50.2, "鳍长": 202.0}, "queries": [["鳍长 ≤ 196.5？", "否"], ["喙深 ÷ 鳍长 ≤ 0.08085826？", "否"], ["喙长 ÷ 鳍长 ≤ 0.226338？", "否"]]}, {"uid": "csv-338", "label": "Chinstrap", "original": "Chinstrap", "reserve": "Chinstrap", "preview": "Chinstrap", "observed": {"喙深": 19.5, "喙长": 51.9, "鳍长": 206.0}, "queries": [["鳍长 ≤ 196.5？", "否"], ["喙深 ÷ 鳍长 ≤ 0.08085826？", "否"], ["喙长 ÷ 鳍长 ≤ 0.226338？", "否"]]}, {"uid": "csv-341", "label": "Chinstrap", "original": "Chinstrap", "reserve": "Chinstrap", "preview": "Chinstrap", "observed": {"喙深": 19.8, "喙长": 55.8, "鳍长": 207.0}, "queries": [["鳍长 ≤ 196.5？", "否"], ["喙深 ÷ 鳍长 ≤ 0.08085826？", "否"], ["喙长 ÷ 鳍长 ≤ 0.226338？", "否"]]}, {"uid": "csv-342", "label": "Chinstrap", "original": "Chinstrap", "reserve": "Adelie", "preview": "Adelie", "observed": {"喙深": 18.1, "喙长": 43.5, "鳍长": 202.0}, "queries": [["鳍长 ≤ 196.5？", "否"], ["喙深 ÷ 鳍长 ≤ 0.08085826？", "否"], ["喙长 ÷ 鳍长 ≤ 0.226338？", "是"]]}, {"uid": "csv-344", "label": "Chinstrap", "original": "Chinstrap", "reserve": "Chinstrap", "preview": "Chinstrap", "observed": {"喙深": 19.0, "喙长": 50.8, "鳍长": 210.0}, "queries": [["鳍长 ≤ 196.5？", "否"], ["喙深 ÷ 鳍长 ≤ 0.08085826？", "否"], ["喙长 ÷ 鳍长 ≤ 0.226338？", "否"]]}, {"uid": "csv-345", "label": "Chinstrap", "original": "Chinstrap", "reserve": "Chinstrap", "preview": "Chinstrap", "observed": {"喙深": 18.7, "喙长": 50.2, "鳍长": 198.0}, "queries": [["鳍长 ≤ 196.5？", "否"], ["喙深 ÷ 鳍长 ≤ 0.08085826？", "否"], ["喙长 ÷ 鳍长 ≤ 0.226338？", "否"]]}]}, "iris": {"scores": {"single": {"n": 150, "correct": 142, "fields": 193, "questions": 273, "unsupported": 0}, "two": {"n": 150, "correct": 142, "fields": 193, "questions": 273, "unsupported": 0}, "reserve": {"n": 150, "correct": 142, "fields": 193, "questions": 273, "unsupported": 0}, "three": {"n": 150, "correct": 140, "fields": 238, "questions": 268, "unsupported": 0}, "reopen": {"n": 150, "correct": 142, "fields": 202, "questions": 282, "unsupported": 0}}, "rows": [{"uid": "iris-91", "label": "Iris-versicolor", "original": "Iris-versicolor", "reserve": "Iris-versicolor", "preview": "Iris-versicolor", "observed": {"花瓣宽": 1.2, "花瓣长": 4.4, "萼片宽": 2.6}, "queries": [["花瓣宽 ≤ 0.8？", "否"], ["萼片宽 − 花瓣宽 ≤ 1.2？", "否"], ["花瓣长 − 花瓣宽 ≤ 3.55？", "是"]]}, {"uid": "iris-74", "label": "Iris-versicolor", "original": "Iris-versicolor", "reserve": "Iris-versicolor", "preview": "Iris-versicolor", "observed": {"花瓣宽": 1.2, "花瓣长": 4.7, "萼片宽": 2.8}, "queries": [["花瓣宽 ≤ 0.8？", "否"], ["萼片宽 − 花瓣宽 ≤ 1.2？", "否"], ["花瓣长 − 花瓣宽 ≤ 3.55？", "是"]]}, {"uid": "iris-85", "label": "Iris-versicolor", "original": "Iris-versicolor", "reserve": "Iris-versicolor", "preview": "Iris-versicolor", "observed": {"花瓣宽": 1.5, "花瓣长": 4.5, "萼片宽": 3.0}, "queries": [["花瓣宽 ≤ 0.8？", "否"], ["萼片宽 − 花瓣宽 ≤ 1.2？", "否"], ["花瓣长 − 花瓣宽 ≤ 3.55？", "是"]]}, {"uid": "iris-83", "label": "Iris-versicolor", "original": "Iris-versicolor", "reserve": "Iris-versicolor", "preview": "Iris-versicolor", "observed": {"花瓣宽": 1.2, "花瓣长": 3.9, "萼片宽": 2.7}, "queries": [["花瓣宽 ≤ 0.8？", "否"], ["萼片宽 − 花瓣宽 ≤ 1.2？", "否"], ["花瓣长 − 花瓣宽 ≤ 3.55？", "是"]]}, {"uid": "iris-111", "label": "Iris-virginica", "original": "Iris-versicolor", "reserve": "Iris-versicolor", "preview": "Iris-versicolor", "observed": {"花瓣宽": 2.0, "花瓣长": 5.1, "萼片宽": 3.2}, "queries": [["花瓣宽 ≤ 0.8？", "否"], ["萼片宽 − 花瓣宽 ≤ 1.2？", "否"], ["花瓣长 − 花瓣宽 ≤ 3.55？", "是"]]}, {"uid": "iris-86", "label": "Iris-versicolor", "original": "Iris-versicolor", "reserve": "Iris-versicolor", "preview": "Iris-versicolor", "observed": {"花瓣宽": 1.6, "花瓣长": 4.5, "萼片宽": 3.4}, "queries": [["花瓣宽 ≤ 0.8？", "否"], ["萼片宽 − 花瓣宽 ≤ 1.2？", "否"], ["花瓣长 − 花瓣宽 ≤ 3.55？", "是"]]}, {"uid": "iris-87", "label": "Iris-versicolor", "original": "Iris-versicolor", "reserve": "Iris-versicolor", "preview": "Iris-versicolor", "observed": {"花瓣宽": 1.5, "花瓣长": 4.7, "萼片宽": 3.1}, "queries": [["花瓣宽 ≤ 0.8？", "否"], ["萼片宽 − 花瓣宽 ≤ 1.2？", "否"], ["花瓣长 − 花瓣宽 ≤ 3.55？", "是"]]}, {"uid": "iris-72", "label": "Iris-versicolor", "original": "Iris-versicolor", "reserve": "Iris-versicolor", "preview": "Iris-versicolor", "observed": {"花瓣宽": 1.3, "花瓣长": 4.0, "萼片宽": 2.8}, "queries": [["花瓣宽 ≤ 0.8？", "否"], ["萼片宽 − 花瓣宽 ≤ 1.2？", "否"], ["花瓣长 − 花瓣宽 ≤ 3.55？", "是"]]}, {"uid": "iris-60", "label": "Iris-versicolor", "original": "Iris-versicolor", "reserve": "Iris-versicolor", "preview": "Iris-versicolor", "observed": {"花瓣宽": 1.4, "花瓣长": 3.9, "萼片宽": 2.7}, "queries": [["花瓣宽 ≤ 0.8？", "否"], ["萼片宽 − 花瓣宽 ≤ 1.2？", "否"], ["花瓣长 − 花瓣宽 ≤ 3.55？", "是"]]}]}, "seeds": {"scores": {"single": {"n": 210, "correct": 188, "fields": 369, "questions": 369, "unsupported": 0}, "two": {"n": 210, "correct": 198, "fields": 420, "questions": 376, "unsupported": 0}, "reserve": {"n": 210, "correct": 198, "fields": 420, "questions": 376, "unsupported": 0}, "three": {"n": 210, "correct": 200, "fields": 514, "questions": 411, "unsupported": 0}, "reopen": {"n": 210, "correct": 195, "fields": 447, "questions": 403, "unsupported": 0}}, "rows": [{"uid": "seed-180", "label": "3", "original": "3", "reserve": "3", "preview": "1", "observed": {"不对称系数": 1.661, "周长": 13.47, "沟长": 5.178}, "queries": [["周长 ≤ 13.98？", "是"], ["沟长 ≤ 4.8265？", "否"], ["不对称系数 ≤ 2.7075？", "是"]]}, {"uid": "seed-152", "label": "3", "original": "3", "reserve": "3", "preview": "3", "observed": {"不对称系数": 6.992, "周长": 13.52, "沟长": 5.27}, "queries": [["周长 ≤ 13.98？", "是"], ["沟长 ≤ 4.8265？", "否"], ["不对称系数 ≤ 2.7075？", "否"]]}, {"uid": "seed-169", "label": "3", "original": "3", "reserve": "3", "preview": "3", "observed": {"不对称系数": 4.337, "周长": 13.12, "沟长": 5.132}, "queries": [["周长 ≤ 13.98？", "是"], ["沟长 ≤ 4.8265？", "否"], ["不对称系数 ≤ 2.7075？", "否"]]}, {"uid": "seed-147", "label": "3", "original": "3", "reserve": "3", "preview": "1", "observed": {"不对称系数": 2.221, "周长": 13.13, "沟长": 5.132}, "queries": [["周长 ≤ 13.98？", "是"], ["沟长 ≤ 4.8265？", "否"], ["不对称系数 ≤ 2.7075？", "是"]]}, {"uid": "seed-179", "label": "3", "original": "3", "reserve": "3", "preview": "3", "observed": {"不对称系数": 5.876, "周长": 13.05, "沟长": 5.002}, "queries": [["周长 ≤ 13.98？", "是"], ["沟长 ≤ 4.8265？", "否"], ["不对称系数 ≤ 2.7075？", "否"]]}, {"uid": "seed-166", "label": "3", "original": "3", "reserve": "3", "preview": "1", "observed": {"不对称系数": 2.201, "周长": 13.15, "沟长": 5.056}, "queries": [["周长 ≤ 13.98？", "是"], ["沟长 ≤ 4.8265？", "否"], ["不对称系数 ≤ 2.7075？", "是"]]}, {"uid": "seed-207", "label": "3", "original": "3", "reserve": "3", "preview": "3", "observed": {"不对称系数": 4.325, "周长": 12.88, "沟长": 5.003}, "queries": [["周长 ≤ 13.98？", "是"], ["沟长 ≤ 4.8265？", "否"], ["不对称系数 ≤ 2.7075？", "否"]]}, {"uid": "seed-149", "label": "3", "original": "3", "reserve": "3", "preview": "3", "observed": {"不对称系数": 3.26, "周长": 13.71, "沟长": 5.316}, "queries": [["周长 ≤ 13.98？", "是"], ["沟长 ≤ 4.8265？", "否"], ["不对称系数 ≤ 2.7075？", "否"]]}, {"uid": "seed-208", "label": "3", "original": "3", "reserve": "3", "preview": "3", "observed": {"不对称系数": 8.315, "周长": 13.66, "沟长": 5.056}, "queries": [["周长 ≤ 13.98？", "是"], ["沟长 ≤ 4.8265？", "否"], ["不对称系数 ≤ 2.7075？", "否"]]}, {"uid": "seed-185", "label": "3", "original": "3", "reserve": "3", "preview": "3", "observed": {"不对称系数": 6.185, "周长": 13.77, "沟长": 5.316}, "queries": [["周长 ≤ 13.98？", "是"], ["沟长 ≤ 4.8265？", "否"], ["不对称系数 ≤ 2.7075？", "否"]]}, {"uid": "seed-20", "label": "1", "original": "3", "reserve": "3", "preview": "3", "observed": {"不对称系数": 4.102, "周长": 13.57, "沟长": 4.914}, "queries": [["周长 ≤ 13.98？", "是"], ["沟长 ≤ 4.8265？", "否"], ["不对称系数 ≤ 2.7075？", "否"]]}, {"uid": "seed-184", "label": "3", "original": "3", "reserve": "3", "preview": "3", "observed": {"不对称系数": 5.209, "周长": 13.07, "沟长": 5.135}, "queries": [["周长 ≤ 13.98？", "是"], ["沟长 ≤ 4.8265？", "否"], ["不对称系数 ≤ 2.7075？", "否"]]}, {"uid": "seed-156", "label": "3", "original": "3", "reserve": "3", "preview": "3", "observed": {"不对称系数": 5.813, "周长": 13.05, "沟长": 5.219}, "queries": [["周长 ≤ 13.98？", "是"], ["沟长 ≤ 4.8265？", "否"], ["不对称系数 ≤ 2.7075？", "否"]]}, {"uid": "seed-176", "label": "3", "original": "3", "reserve": "3", "preview": "3", "observed": {"不对称系数": 4.773, "周长": 12.57, "沟长": 5.063}, "queries": [["周长 ≤ 13.98？", "是"], ["沟长 ≤ 4.8265？", "否"], ["不对称系数 ≤ 2.7075？", "否"]]}, {"uid": "seed-148", "label": "3", "original": "3", "reserve": "3", "preview": "3", "observed": {"不对称系数": 4.421, "周长": 13.46, "沟长": 5.002}, "queries": [["周长 ≤ 13.985？", "是"], ["周长 ÷ 沟长 ≤ 2.754851？", "是"], ["不对称系数 ≤ 2.7645？", "否"]]}, {"uid": "seed-171", "label": "3", "original": "3", "reserve": "3", "preview": "3", "observed": {"不对称系数": 6.735, "周长": 13.0, "沟长": 5.163}, "queries": [["周长 ≤ 13.985？", "是"], ["周长 ÷ 沟长 ≤ 2.754851？", "是"], ["不对称系数 ≤ 2.7645？", "否"]]}, {"uid": "seed-172", "label": "3", "original": "3", "reserve": "3", "preview": "3", "observed": {"不对称系数": 6.715, "周长": 13.1, "沟长": 4.956}, "queries": [["周长 ≤ 13.985？", "是"], ["周长 ÷ 沟长 ≤ 2.754851？", "是"], ["不对称系数 ≤ 2.7645？", "否"]]}, {"uid": "seed-178", "label": "3", "original": "3", "reserve": "3", "preview": "3", "observed": {"不对称系数": 4.702, "周长": 12.73, "沟长": 4.963}, "queries": [["周长 ≤ 13.985？", "是"], ["周长 ÷ 沟长 ≤ 2.754851？", "是"], ["不对称系数 ≤ 2.7645？", "否"]]}, {"uid": "seed-194", "label": "3", "original": "3", "reserve": "3", "preview": "3", "observed": {"不对称系数": 4.853, "周长": 12.83, "沟长": 5.089}, "queries": [["周长 ≤ 13.985？", "是"], ["周长 ÷ 沟长 ≤ 2.754851？", "是"], ["不对称系数 ≤ 2.7645？", "否"]]}, {"uid": "seed-201", "label": "3", "original": "3", "reserve": "3", "preview": "3", "observed": {"不对称系数": 5.472, "周长": 13.44, "沟长": 5.045}, "queries": [["周长 ≤ 13.985？", "是"], ["周长 ÷ 沟长 ≤ 2.754851？", "是"], ["不对称系数 ≤ 2.7645？", "否"]]}, {"uid": "seed-206", "label": "3", "original": "3", "reserve": "3", "preview": "3", "observed": {"不对称系数": 3.631, "周长": 13.2, "沟长": 4.87}, "queries": [["周长 ≤ 13.985？", "是"], ["周长 ÷ 沟长 ≤ 2.754851？", "是"], ["不对称系数 ≤ 2.7645？", "否"]]}, {"uid": "seed-189", "label": "3", "original": "3", "reserve": "3", "preview": "3", "observed": {"不对称系数": 7.524, "周长": 12.82, "沟长": 4.957}, "queries": [["周长 ≤ 13.985？", "是"], ["周长 ÷ 沟长 ≤ 2.754851？", "是"], ["不对称系数 ≤ 2.7645？", "否"]]}, {"uid": "seed-177", "label": "3", "original": "3", "reserve": "3", "preview": "3", "observed": {"不对称系数": 5.335, "周长": 13.01, "沟长": 5.092}, "queries": [["周长 ≤ 13.985？", "是"], ["周长 ÷ 沟长 ≤ 2.754851？", "是"], ["不对称系数 ≤ 2.7645？", "否"]]}, {"uid": "seed-183", "label": "3", "original": "3", "reserve": "3", "preview": "3", "observed": {"不对称系数": 4.857, "周长": 13.36, "沟长": 5.158}, "queries": [["周长 ≤ 13.985？", "是"], ["周长 ÷ 沟长 ≤ 2.754851？", "是"], ["不对称系数 ≤ 2.7645？", "否"]]}, {"uid": "seed-165", "label": "3", "original": "3", "reserve": "3", "preview": "3", "observed": {"不对称系数": 6.388, "周长": 12.79, "沟长": 5.049}, "queries": [["周长 ≤ 13.985？", "是"], ["周长 ÷ 沟长 ≤ 2.754851？", "是"], ["不对称系数 ≤ 2.7645？", "否"]]}, {"uid": "seed-204", "label": "3", "original": "3", "reserve": "3", "preview": "3", "observed": {"不对称系数": 8.456, "周长": 13.41, "沟长": 5.0}, "queries": [["周长 ≤ 13.985？", "是"], ["周长 ÷ 沟长 ≤ 2.754851？", "是"], ["不对称系数 ≤ 2.7645？", "否"]]}, {"uid": "seed-151", "label": "3", "original": "3", "reserve": "3", "preview": "3", "observed": {"不对称系数": 5.195, "周长": 13.23, "沟长": 5.307}, "queries": [["周长 ≤ 13.985？", "是"], ["周长 ÷ 沟长 ≤ 2.754851？", "是"], ["不对称系数 ≤ 2.7645？", "否"]]}]}}</script>
+<script>
+const el=id=>document.getElementById(id), study=JSON.parse(el('study').textContent);
+const titles={penguins_followup:'2009 年留出测试 · 长度单位为毫米',iris:'分组五折检验 · 长度单位为厘米',seeds:'分组五折检验 · 类别沿用原始编号'};
+const insight={
+ penguins_followup:'对照 csv-103 和 csv-342。三问的答案相同，实际种类不同。这两条记录能帮助检查模型遗漏了哪些差异。',
+ iris:'9 条记录尝试了新问题。补测后的预测都没有改变，读取次数却增加了。',
+ seeds:'查看 seed-180。新问题在验证时带来收益，在这批样本中却把三次正确判断改错。'
+};
+const names={single:'单项阈值',two:'组合维度',reserve:'按需补测',reopen:'新问题试算',three:'直接放宽'};
+let current,items;
+function tag(r){
+ if(r.original===r.label && r.preview!==r.label)return '改错';
+ if(r.original!==r.label && r.preview===r.label)return '改对';
+ return r.original===r.preview?'未变':'仍错';
+}
+function elem(name,text,cls){
+ const n=document.createElement(name); n.textContent=text; if(cls)n.className=cls; return n;
+}
+function show(){
+ const i=el('sample').selectedIndex,r=items[i];
+ el('prev').disabled=i===0; el('next').disabled=i===items.length-1;
+ el('count').textContent=(i+1)+' / '+items.length;
+ el('outcome').textContent=r.uid+' · '+tag(r);
+ el('outcome').className='outcome '+(tag(r)==='改错'?'warn':'good');
+ el('signals').replaceChildren(...Object.entries(r.observed).map(([k,v])=>elem('span',k+' '+v)));
+ el('path').replaceChildren(...r.queries.map(([q,v])=>{
+   const n=elem('div','','ask');n.append(elem('span',q),elem('b',v));return n;
+ }));
+ const output=[['补测前',r.original],['按需补测',r.reserve],['新问题试算',r.preview],['真实类别',r.label]];
+ el('answers').replaceChildren(...output.map(([title,v],j)=>{
+   const n=elem('div','','result');
+   n.append(elem('span',title),elem('b',v+(j===3?'':v===r.label?' ✓':' ×'),j===3?'':v===r.label?'good':'warn'));return n;
+ }));
+}
+function filter(kind){
+ items=study[current].rows.filter(r=>kind==='全部'||tag(r)===kind);
+ for(const btn of el('filters').children)btn.setAttribute('aria-pressed',btn.dataset.kind===kind);
+ el('sample').replaceChildren(...items.map(r=>new Option(r.uid+' · '+tag(r),r.uid)));
+ el('sample').selectedIndex=0;show();
+}
+function select(name){
+ current=name;const {rows,scores}=study[name];
+ document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.set===name));
+ el('dataset').textContent=titles[name];el('finding').textContent=insight[name];
+ el('scores').replaceChildren(...Object.entries(names).map(([k,label])=>{
+  const v=scores[k], row=elem('tr',''),cell=elem('td',''),bar=elem('div','','bar'),track=elem('div','','track'),fill=elem('i','');
+  fill.style.width=(v.correct/v.n*100)+'%';track.append(fill);
+  bar.append(track,elem('span',v.correct+' / '+v.n));cell.append(bar);
+  row.append(elem('td',label),cell,elem('td',v.fields),elem('td',v.questions));return row;
+ }));
+ el('filters').replaceChildren();el('change').replaceChildren();
+ for(const kind of ['全部','改对','改错','未变','仍错']){
+   const count=kind==='全部'?rows.length:rows.filter(r=>tag(r)===kind).length;
+   if(count){const b=elem('button',kind+' '+count);b.dataset.kind=kind;b.onclick=()=>filter(kind);el('filters').append(b)}
+   if(kind!=='未变' && kind!=='仍错'){
+    const n=elem('span',kind==='全部'?'额外测量 ':kind+' ',kind==='改错'?'warn':'');
+    n.append(elem('i',count));el('change').append(n);
+   }
+ }
+ el('change').append(elem('span','与限两项的组合维度相比'));
+ filter('全部');
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>select(b.dataset.set));
+el('sample').onchange=show;
+el('prev').onclick=()=>{el('sample').selectedIndex--;show()};
+el('next').onclick=()=>{el('sample').selectedIndex++;show()};
+select('penguins_followup');
+</script>
+</html>

@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>灯笼实验 05 · 最后一项读数能省吗？</title>
+<style>
+:root{--bg:#f8f6ee;--ink:#193c38;--dark:#0c5149;--soft:#506a64;--muted:#cad7ce;--rust:#963f22}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--bg);font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1010px;margin:auto;padding:27px 24px}
+header,nav,.line,.inputs,.metric{display:flex;align-items:center;gap:9px}
+header,.line,.inputs,.metric{justify-content:space-between}
+header{border-bottom:1px solid var(--muted);padding-bottom:15px;font-size:14px;letter-spacing:.06em}
+a{color:var(--dark);text-underline-offset:4px}
+h1,h2{font-family:Georgia,"Songti SC",SimSun,serif;line-height:1.3}
+h1{font-size:clamp(27px,4.3vw,43px);margin:25px 0 6px}
+h2{font-size:22px;margin:21px 0 7px}
+p{margin:5px 0 16px}
+nav,.line{flex-wrap:wrap}
+button,select{color:var(--ink);font:inherit;background:#fffefa;cursor:pointer;border:1px solid var(--muted);border-radius:8px;padding:7px 12px;font-size:15px}
+button:hover,select:hover{border-color:var(--dark)}
+:focus-visible{outline:3px solid #2879c7;outline-offset:3px}
+small,footer{font-size:14px;color:var(--soft)}
+article{margin:13px 0 10px;border:1px solid var(--muted);border-radius:17px;overflow:hidden;display:grid;grid-template-columns:1.45fr 1fr;background:#fffefa}
+section,aside{padding:23px;min-width:0}
+section{display:flex;flex-direction:column;justify-content:center}
+.inputs{gap:6px;align-items:flex-end}
+label{display:flex;flex-direction:column;gap:4px;flex:1;font-size:14px}
+label:nth-child(2){margin-right:20px}
+label span{font-size:12px;color:var(--rust)}
+select{width:100%;font-size:17px;padding:4px 9px}
+.skipped select{border:1px dashed var(--rust);color:var(--rust);background:#fff3e8}
+svg{width:100%;display:block;margin:8px 0}
+aside{background:var(--dark);color:white}
+aside small{color:#d5eae1}
+#result{display:block;font-size:31px;letter-spacing:.025em;margin:2px 0 9px}
+#reads{color:#ffddac;font-size:15px}
+#reason{font-size:15px;line-height:1.75;margin:10px 0 15px}
+#truth{display:block;border-top:1px solid #639088;padding-top:12px}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:15px}
+th,td{padding:10px 7px;border-bottom:1px solid var(--muted)}
+th{font-weight:500;color:var(--soft);font-size:14px}
+td:last-child,th:last-child{text-align:right}
+tr:last-child td{font-weight:650}
+.wrong{color:var(--rust)}
+.metric{border-top:1px solid var(--muted);padding:13px 0;gap:18px}
+.metric div{flex:1}
+.metric strong{display:block;font-size:23px}
+details{margin-top:16px;border-bottom:1px solid var(--muted);padding-bottom:12px}
+summary{cursor:pointer;font-weight:600}
+details p{font-size:15px;margin-top:9px}
+footer{padding-top:14px}
+@media(max-width:780px){article{grid-template-columns:1fr}section,aside{padding:18px}}
+@media(max-width:520px){main{padding:18px 13px}th,td{padding:7px 3px;font-size:13px}section,aside{padding:14px}button{font-size:14px;padding:6px 8px}nav{gap:6px}label:nth-child(2){margin-right:5px}label span{display:block;font-size:11px}label,header{font-size:13px}.metric{gap:8px}.metric strong{font-size:19px}.metric small{font-size:12px}select{padding:4px}}
+</style>
+<main>
+<header><strong>灯笼实验　/　05</strong><a href="../lantern/CYCLES.md">方法与对照结果</a></header>
+<h1>最后一项读数能省吗？</h1>
+<p>比较天平两侧的力矩，通常需要知道两份重量和两段距离。四个量都只取 1 到 5 时，有时读到第三项就能确定答案。</p>
+<div class="line">
+<nav aria-label="切换情形">
+<button id="skip">能省一项</button><button id="all">四项都要</button><button id="fix">看改对的例子</button>
+</nav>
+<button id="mirror">左右互换 ⇄</button>
+</div>
+<article>
+<section>
+<div class="inputs" id="controls"></div>
+<svg viewBox="0 0 510 162" role="img" aria-label="天平水平起始位置示意图">
+<path d="M255 109L235 148H275Z" fill="#56766e"/><path d="M219 149H291" stroke="#193c38" stroke-width="4" stroke-linecap="round"/>
+<rect x="15" y="98" width="480" height="11" rx="4" fill="#193c38"/>
+<g id="ticks"></g><g id="weights"></g>
+</svg>
+<small>图中显示完整的初始摆放。橙色虚线标出模型未读取的量，改变它可以检验结论。</small>
+</section>
+<aside aria-live="polite">
+<small id="order"></small>
+<strong id="result"></strong>
+<div id="reads"></div>
+<p id="reason"></p>
+<small id="truth"></small>
+</aside>
+</article>
+<div class="metric">
+<div><small>测试中省去一项</small><strong id="saved"></strong></div>
+<div><small>总读数变化</small><strong id="cost"></strong></div>
+<div><small>测试答对数</small><strong id="score"></strong></div>
+</div>
+<h2>同一个问题，三种问法</h2>
+<table>
+<thead><tr><th>可用关系</th><th>保留维度</th><th>本例预测</th><th>测试答对</th></tr></thead>
+<tbody id="comparison"></tbody>
+</table>
+<details><summary>查看本例中每一步问了什么</summary><div id="paths"></div></details>
+<details><summary>满分来自哪一步？</summary>
+<p id="control"></p>
+<p>按需读取另外解决了一个问题。程序把训练好的模型应用到 625 种可能的输入，比较先读不同字段时还有哪些答案可能成立。所有剩余情形都指向同一个答案就停止。它使用声明的刻度范围和模型输出，规划时没有查阅真实标签。</p>
+<p>UCI 的天平材料按已知力矩规则生成。这项实验能检验程序能否组合并执行该规则，实际测量有噪声时需要重新验证。</p>
+</details>
+<footer>数据取自 R. Siegler 的 <a href="https://doi.org/10.24432/C5488X">UCI Balance Scale</a>（CC BY 4.0）。页面重命名字段并回放模型预测。　<a href="../lantern/field_costs.json">读取记录</a></footer>
+</main>
+<script type="application/json" id="data"><!--REPLAY--></script>
+<script>
+"use strict";
+const el=id=>document.getElementById(id);
+const {rows,stages,costs,controls}=JSON.parse(el("data").textContent);
+const names=["左重","左距","右重","右距"],titles=["原始阈值","同类量比较与单侧力矩","两侧力矩比较"];
+const meanings={L:"左倾",R:"右倾",B:"平衡"};
+const selectors=names.map((name,i)=>{
+ const label=document.createElement("label"),select=document.createElement("select"),hint=document.createElement("span");
+ select.id="v"+i;select.setAttribute("aria-label",name);
+ for(let j=1;j<=5;j++)select.add(new Option(j,j));
+ select.onchange=update;
+ const line=document.createElement("div");line.append(name,hint);label.append(line,select);
+ el("controls").append(label);return select;
+});
+function draw(id,kind,attrs,text){
+ const node=document.createElementNS("http://www.w3.org/2000/svg",kind);
+ for(const [k,v] of Object.entries(attrs))node.setAttribute(k,v);
+ if(text!==undefined)node.textContent=text;
+ el(id).append(node);
+}
+for(let i=-5;i<=5;i++){
+ const x=255+44*i;
+ draw("ticks","path",{d:"M"+x+" 99v6",stroke:"white","stroke-width":2});
+ if(i)draw("ticks","text",{x,y:132,"text-anchor":"middle","font-size":17,fill:"#506a64"},Math.abs(i));
+}
+function update(){
+ const values=selectors.map(s=>Number(s.value));
+ const [kind,truth,raw,first,final,path]=rows[values.join("")];
+ const results=[raw,first,final],skip=names.findIndex(n=>!path.includes(n));
+ selectors.forEach((s,i)=>{
+    s.closest("label").classList.toggle("skipped",i===skip);
+    s.closest("label").querySelector("span").textContent=i===skip?" 未读":"";
+ });
+ el("weights").replaceChildren();
+ for(let i of [0,2]){
+   const x=255+(i===0?-44:44)*values[i+1],height=12*values[i];
+   for(let j=0;j<values[i];j++)draw("weights","rect",{x:x-17,y:86-12*j,width:34,height:11,rx:2,fill:i===0?"#136a5c":"#945534"});
+   draw("weights","text",{x,y:90-height,"text-anchor":"middle",fill:"#193c38","font-size":17},values[i]+" 格");
+ }
+ el("order").textContent="按需读取　"+path.length+" / 4 项";
+ el("result").textContent=meanings[final[0]];
+ el("reads").textContent=path.map(n=>n+" "+values[names.indexOf(n)]).join(" → ");
+ const last=names.indexOf(path[3])>=0?names.indexOf(path[3]):skip;
+ const known=last<2?values[2]*values[3]:values[0]*values[1];
+ const other=values[last%2===0?last+1:last-1];
+ const start=(last<2?"右":"左")+"侧力矩为 "+known+"。只看前三项，另一侧力矩在 "+other+" 到 "+other*5+" 之间。";
+ el("reason").textContent=start+(skip>=0?"因此无须读取"+names[skip]+"。":"第 4 项会影响结论，需要读取"+names[last]+"。");
+ el("truth").textContent=kind+"记录　·　原标签为"+meanings[truth]+"。两侧实际力矩为 "+values[0]*values[1]+" 和 "+values[2]*values[3]+"。";
+ el("comparison").replaceChildren();el("paths").replaceChildren();
+ results.forEach(([answer,history],i)=>{
+   const stage=stages[i],row=el("comparison").insertRow();
+   const items=[titles[i],stage.questions.length+" 维",meanings[answer]||"未知",stage.test.correct+" / "+stage.test.total];
+   items.forEach((v,j)=>{const c=row.insertCell();c.textContent=v;if(j===2&&answer!==truth)c.className="wrong"});
+   const p=document.createElement("p"),b=document.createElement("strong");b.textContent=titles[i];
+   p.append(b);history.forEach(([index,v])=>{p.append(document.createElement("br"),stage.questions[index]+"　"+v)});
+   el("paths").append(p);
+ });
+}
+function setRow(code){selectors.forEach((s,i)=>s.value=code[i]);update()}
+el("skip").onclick=()=>setRow("5424");
+el("all").onclick=()=>setRow("4444");
+el("fix").onclick=()=>setRow("4125");
+el("mirror").onclick=()=>setRow([2,3,0,1].map(i=>selectors[i].value));
+el("saved").textContent=costs.held_out[3]+" / "+controls.final.total;
+el("cost").textContent=controls.final.fields+" → "+costs.test_reads;
+el("score").textContent=controls.final.correct+" / "+controls.final.total;
+el("control").textContent="只允许第一层关系并反复细分，测试答对 "+controls.first_level_only.correct+" 条。直接提供全部关系和逐层组合都答对 "+
+ controls.all_at_once.correct+" 条。关键在于允许比较双方力矩。每条最多读取三项的模型答对 "+controls.three_inputs.correct+" 条。";
+setRow("5424");
+</script>
+</html>

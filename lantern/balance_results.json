@@ -1,0 +1,3407 @@
+[
+  {
+    "name": "面票",
+    "goal": "判断模拟集市是否收票",
+    "evidence": "lantern/study.py · tickets，截止日当天有效",
+    "design": [
+      {
+        "op": "before",
+        "left": "到店日",
+        "right": "截止日",
+        "scope": "面票",
+        "goal": "判断模拟集市是否收票",
+        "evidence": "lantern/study.py · tickets，截止日当天有效",
+        "rationale": "面票约定了最后兑付日。检验抵达时是否已越过这一上界。",
+        "principle": {
+          "key": "deadline",
+          "discipline": "时间顺序与约定的闭区间",
+          "premise": "对照同一事件的发生日与含当天的上界。含当天来自情境约定。",
+          "condition": "同一事项、同一日历，明示截止日当天有效。这里只检验上界。",
+          "prediction": "在其他条件相同时，跨过截止日会改变是否满足期限的判断。",
+          "refutation": "若同一约定允许越期或排除当天，应撤回或修订上界假设。",
+          "source": "https://www.w3.org/TR/owl-time/"
+        }
+      }
+    ],
+    "splits": [
+      {
+        "limits": {
+          "axes": 5,
+          "questions": 3,
+          "fields": 4
+        },
+        "train_n": 64,
+        "pool": [
+          {
+            "question": "票面约定由谁单独负责结算？",
+            "op": "value",
+            "left": "指定方",
+            "right": "",
+            "threshold": null
+          },
+          {
+            "question": "面馆今天能正常结算吗？",
+            "op": "value",
+            "left": "面馆",
+            "right": "",
+            "threshold": null
+          },
+          {
+            "question": "商户联盟今天能正常结算吗？",
+            "op": "value",
+            "left": "联盟",
+            "right": "",
+            "threshold": null
+          },
+          {
+            "question": "票据的载体是什么？",
+            "op": "value",
+            "left": "载体",
+            "right": "",
+            "threshold": null
+          },
+          {
+            "question": "到店日是否不晚于截止日？",
+            "op": "before",
+            "left": "到店日",
+            "right": "截止日",
+            "threshold": null
+          }
+        ],
+        "levels": [
+          {
+            "dimensions": 0,
+            "frontier": true,
+            "evaluated": 1,
+            "rules": [],
+            "validation": {
+              "total": 64,
+              "correct": 48,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 0,
+              "fields": 0
+            }
+          },
+          {
+            "dimensions": 1,
+            "frontier": false,
+            "evaluated": 5,
+            "rules": [
+              0
+            ],
+            "validation": {
+              "total": 64,
+              "correct": 48,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 0,
+              "fields": 0
+            }
+          },
+          {
+            "dimensions": 2,
+            "frontier": true,
+            "evaluated": 10,
+            "rules": [
+              1,
+              4
+            ],
+            "validation": {
+              "total": 64,
+              "correct": 56,
+              "unanimous": 16,
+              "unanimous_correct": 16,
+              "unsupported": 0,
+              "questions": 96,
+              "fields": 128
+            }
+          },
+          {
+            "dimensions": 3,
+            "frontier": false,
+            "evaluated": 10,
+            "rules": [
+              0,
+              1,
+              4
+            ],
+            "validation": {
+              "total": 64,
+              "correct": 56,
+              "unanimous": 16,
+              "unanimous_correct": 16,
+              "unsupported": 0,
+              "questions": 96,
+              "fields": 128
+            }
+          },
+          {
+            "dimensions": 4,
+            "frontier": true,
+            "evaluated": 5,
+            "rules": [
+              0,
+              1,
+              2,
+              4
+            ],
+            "validation": {
+              "total": 64,
+              "correct": 64,
+              "unanimous": 64,
+              "unanimous_correct": 64,
+              "unsupported": 0,
+              "questions": 128,
+              "fields": 192
+            }
+          },
+          {
+            "dimensions": 5,
+            "frontier": false,
+            "evaluated": 1,
+            "rules": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ],
+            "validation": {
+              "total": 64,
+              "correct": 64,
+              "unanimous": 64,
+              "unanimous_correct": 64,
+              "unsupported": 0,
+              "questions": 128,
+              "fields": 192
+            }
+          }
+        ],
+        "tests": [
+          {
+            "loss_pp": 0,
+            "dimensions": 4,
+            "score": {
+              "total": 64,
+              "correct": 64,
+              "unanimous": 64,
+              "unanimous_correct": 64,
+              "unsupported": 0,
+              "questions": 128,
+              "fields": 192
+            }
+          },
+          {
+            "loss_pp": 5,
+            "dimensions": 4,
+            "score": {
+              "total": 64,
+              "correct": 64,
+              "unanimous": 64,
+              "unanimous_correct": 64,
+              "unsupported": 0,
+              "questions": 128,
+              "fields": 192
+            }
+          }
+        ]
+      }
+    ],
+    "totals": [
+      {
+        "loss_pp": 0,
+        "dimensions": [
+          4
+        ],
+        "score": {
+          "total": 64,
+          "correct": 64,
+          "unanimous": 64,
+          "unanimous_correct": 64,
+          "unsupported": 0,
+          "questions": 128,
+          "fields": 192
+        }
+      },
+      {
+        "loss_pp": 5,
+        "dimensions": [
+          4
+        ],
+        "score": {
+          "total": 64,
+          "correct": 64,
+          "unanimous": 64,
+          "unanimous_correct": 64,
+          "unsupported": 0,
+          "questions": 128,
+          "fields": 192
+        }
+      }
+    ]
+  },
+  {
+    "name": "力与位移",
+    "goal": "这一个恒力是否做正功",
+    "evidence": "lantern/intersection.py · samples，一维理想情形的全因子枚举",
+    "design": [
+      {
+        "op": "cut",
+        "left": "恒力分量",
+        "right": "",
+        "scope": "物体甲，同一过程，向右为正的 x 轴",
+        "goal": "这一个恒力是否做正功",
+        "evidence": "lantern/intersection.py · samples，一维理想情形的全因子枚举",
+        "rationale": "以两个原始分量各自的方向为判断基线。",
+        "principle": {
+          "key": "observed",
+          "discipline": "经典力学",
+          "premise": "材料将物体甲，同一过程，向右为正的 x 轴的恒力分量记作可事先观测的量。可独立检验它的区分能力。",
+          "condition": "仅使用决策前取得的恒力分量，测量口径为 N。",
+          "prediction": "检验只按恒力分量划分时能否减少这一个恒力是否做正功的误判。",
+          "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+          "source": "https://openstax.org/books/university-physics-volume-1/pages/7-1-work"
+        }
+      },
+      {
+        "op": "cut",
+        "left": "位移分量",
+        "right": "",
+        "scope": "物体甲，同一过程，向右为正的 x 轴",
+        "goal": "这一个恒力是否做正功",
+        "evidence": "lantern/intersection.py · samples，一维理想情形的全因子枚举",
+        "rationale": "以两个原始分量各自的方向为判断基线。",
+        "principle": {
+          "key": "observed",
+          "discipline": "经典力学",
+          "premise": "材料将物体甲，同一过程，向右为正的 x 轴的位移分量记作可事先观测的量。可独立检验它的区分能力。",
+          "condition": "仅使用决策前取得的位移分量，测量口径为 m。",
+          "prediction": "检验只按位移分量划分时能否减少这一个恒力是否做正功的误判。",
+          "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+          "source": "https://openstax.org/books/university-physics-volume-1/pages/7-1-work"
+        }
+      },
+      {
+        "op": "orientation",
+        "left": "恒力分量",
+        "right": "位移分量",
+        "scope": "物体甲，同一过程，向右为正的 x 轴",
+        "goal": "这一个恒力是否做正功",
+        "evidence": "lantern/intersection.py · samples，一维理想情形的全因子枚举",
+        "rationale": "功是标量。把同一过程改用相反的坐标正向来描述，判定应当相同。",
+        "principle": {
+          "key": "orientation",
+          "discipline": "经典力学与坐标变换",
+          "premise": "反选同一坐标轴的正方向，所有有向分量同时变号。标量的取值应当不变。",
+          "condition": "同一物体、过程与一维坐标轴上的两个非零分量，目标与坐标正向的选取无关。",
+          "prediction": "检验把同时变号的方向组合归为一类后，能否在只有一次提问时减少误判。",
+          "refutation": "若重选正向改变目标，撤回对称性前提。若分类未改善，方向分组对该任务的增益未获支持。",
+          "source": "https://openstax.org/books/university-physics-volume-1/pages/2-4-products-of-vectors"
+        }
+      }
+    ],
+    "splits": [
+      {
+        "limits": {
+          "axes": 3,
+          "questions": 2,
+          "fields": 2
+        },
+        "train_n": 16,
+        "pool": [
+          {
+            "question": "恒力分量 ≤ 0？",
+            "op": "cut",
+            "left": "恒力分量",
+            "right": "",
+            "threshold": 0
+          },
+          {
+            "question": "位移分量 ≤ 0？",
+            "op": "cut",
+            "left": "位移分量",
+            "right": "",
+            "threshold": 0
+          },
+          {
+            "question": "恒力分量和位移分量的方向组合在坐标轴反转下属于哪一组？",
+            "op": "orientation",
+            "left": "恒力分量",
+            "right": "位移分量",
+            "threshold": null
+          }
+        ],
+        "levels": [
+          {
+            "dimensions": 0,
+            "frontier": true,
+            "evaluated": 1,
+            "rules": [],
+            "validation": {
+              "total": 16,
+              "correct": 8,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 0,
+              "fields": 0
+            }
+          },
+          {
+            "dimensions": 1,
+            "frontier": true,
+            "evaluated": 3,
+            "rules": [
+              2
+            ],
+            "validation": {
+              "total": 16,
+              "correct": 16,
+              "unanimous": 16,
+              "unanimous_correct": 16,
+              "unsupported": 0,
+              "questions": 16,
+              "fields": 32
+            }
+          },
+          {
+            "dimensions": 2,
+            "frontier": false,
+            "evaluated": 3,
+            "rules": [
+              0,
+              2
+            ],
+            "validation": {
+              "total": 16,
+              "correct": 16,
+              "unanimous": 16,
+              "unanimous_correct": 16,
+              "unsupported": 0,
+              "questions": 16,
+              "fields": 32
+            }
+          },
+          {
+            "dimensions": 3,
+            "frontier": false,
+            "evaluated": 1,
+            "rules": [
+              0,
+              1,
+              2
+            ],
+            "validation": {
+              "total": 16,
+              "correct": 16,
+              "unanimous": 16,
+              "unanimous_correct": 16,
+              "unsupported": 0,
+              "questions": 16,
+              "fields": 32
+            }
+          }
+        ],
+        "tests": [
+          {
+            "loss_pp": 0,
+            "dimensions": 1,
+            "score": {
+              "total": 16,
+              "correct": 16,
+              "unanimous": 16,
+              "unanimous_correct": 16,
+              "unsupported": 0,
+              "questions": 16,
+              "fields": 32
+            }
+          },
+          {
+            "loss_pp": 5,
+            "dimensions": 1,
+            "score": {
+              "total": 16,
+              "correct": 16,
+              "unanimous": 16,
+              "unanimous_correct": 16,
+              "unsupported": 0,
+              "questions": 16,
+              "fields": 32
+            }
+          }
+        ]
+      }
+    ],
+    "totals": [
+      {
+        "loss_pp": 0,
+        "dimensions": [
+          1
+        ],
+        "score": {
+          "total": 16,
+          "correct": 16,
+          "unanimous": 16,
+          "unanimous_correct": 16,
+          "unsupported": 0,
+          "questions": 16,
+          "fields": 32
+        }
+      },
+      {
+        "loss_pp": 5,
+        "dimensions": [
+          1
+        ],
+        "score": {
+          "total": 16,
+          "correct": 16,
+          "unanimous": 16,
+          "unanimous_correct": 16,
+          "unsupported": 0,
+          "questions": 16,
+          "fields": 32
+        }
+      }
+    ]
+  },
+  {
+    "name": "企鹅",
+    "goal": "区分企鹅种类",
+    "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+    "design": [
+      {
+        "op": "cut",
+        "left": "喙长",
+        "right": "",
+        "scope": "喙",
+        "goal": "区分企鹅种类",
+        "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+        "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+        "principle": {
+          "key": "observed",
+          "discipline": "形态测量",
+          "premise": "材料将喙的喙长记作可事先观测的量。可独立检验它的区分能力。",
+          "condition": "仅使用决策前取得的喙长，测量口径为 mm。",
+          "prediction": "检验只按喙长划分时能否减少区分企鹅种类的误判。",
+          "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      },
+      {
+        "op": "cut",
+        "left": "喙深",
+        "right": "",
+        "scope": "喙",
+        "goal": "区分企鹅种类",
+        "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+        "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+        "principle": {
+          "key": "observed",
+          "discipline": "形态测量",
+          "premise": "材料将喙的喙深记作可事先观测的量。可独立检验它的区分能力。",
+          "condition": "仅使用决策前取得的喙深，测量口径为 mm。",
+          "prediction": "检验只按喙深划分时能否减少区分企鹅种类的误判。",
+          "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      },
+      {
+        "op": "cut",
+        "left": "鳍长",
+        "right": "",
+        "scope": "鳍",
+        "goal": "区分企鹅种类",
+        "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+        "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+        "principle": {
+          "key": "observed",
+          "discipline": "形态测量",
+          "premise": "材料将鳍的鳍长记作可事先观测的量。可独立检验它的区分能力。",
+          "condition": "仅使用决策前取得的鳍长，测量口径为 mm。",
+          "prediction": "检验只按鳍长划分时能否减少区分企鹅种类的误判。",
+          "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      },
+      {
+        "op": "cut",
+        "left": "体重",
+        "right": "",
+        "scope": "个体",
+        "goal": "区分企鹅种类",
+        "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+        "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+        "principle": {
+          "key": "observed",
+          "discipline": "形态测量",
+          "premise": "材料将个体的体重记作可事先观测的量。可独立检验它的区分能力。",
+          "condition": "仅使用决策前取得的体重，测量口径为 g。",
+          "prediction": "检验只按体重划分时能否减少区分企鹅种类的误判。",
+          "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      },
+      {
+        "op": "ratio",
+        "left": "喙长",
+        "right": "喙深",
+        "scope": "喙",
+        "goal": "区分企鹅种类",
+        "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+        "rationale": "检验同一鸟喙的相对细长度能否在绝对尺寸重叠时区分物种。",
+        "principle": {
+          "key": "shape",
+          "discipline": "相似几何与形态测量",
+          "premise": "同一结构纵向和横向测量同时放大 k 倍，二者之比不变。",
+          "condition": "同一部位，取向明确，长度单位一致且为正。异速生长时仍可能依赖个体大小。",
+          "prediction": "同时等比放大不改变形状指标。若类别的相对形状不同，比值可能分开原先混淆的样本。",
+          "refutation": "等比缩放改变比值时检查测量。独立样本误判未减少时不支持该任务的增益猜想。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      }
+    ],
+    "splits": [
+      {
+        "limits": {
+          "axes": 4,
+          "questions": 3,
+          "fields": 2
+        },
+        "train_n": 109,
+        "pool": [
+          {
+            "question": "喙长 ÷ 喙深 ≤ 2.396538？",
+            "op": "ratio",
+            "left": "喙长",
+            "right": "喙深",
+            "threshold": 2.39653847385443
+          },
+          {
+            "question": "鳍长 ≤ 199.5？",
+            "op": "cut",
+            "left": "鳍长",
+            "right": "",
+            "threshold": 199.5
+          },
+          {
+            "question": "喙深 ≤ 16.65？",
+            "op": "cut",
+            "left": "喙深",
+            "right": "",
+            "threshold": 16.65
+          },
+          {
+            "question": "喙长 ≤ 42.65？",
+            "op": "cut",
+            "left": "喙长",
+            "right": "",
+            "threshold": 42.65
+          },
+          {
+            "question": "体重 ≤ 4325？",
+            "op": "cut",
+            "left": "体重",
+            "right": "",
+            "threshold": 4325.0
+          },
+          {
+            "question": "鳍长 ≤ 204？",
+            "op": "cut",
+            "left": "鳍长",
+            "right": "",
+            "threshold": 204.0
+          },
+          {
+            "question": "喙深 ≤ 16.45？",
+            "op": "cut",
+            "left": "喙深",
+            "right": "",
+            "threshold": 16.450000000000003
+          },
+          {
+            "question": "喙长 ÷ 喙深 ≤ 2.901654？",
+            "op": "ratio",
+            "left": "喙长",
+            "right": "喙深",
+            "threshold": 2.9016539618155113
+          },
+          {
+            "question": "体重 ≤ 4175？",
+            "op": "cut",
+            "left": "体重",
+            "right": "",
+            "threshold": 4175.0
+          },
+          {
+            "question": "喙长 ≤ 50.25？",
+            "op": "cut",
+            "left": "喙长",
+            "right": "",
+            "threshold": 50.25
+          }
+        ],
+        "levels": [
+          {
+            "dimensions": 0,
+            "frontier": true,
+            "evaluated": 1,
+            "rules": [],
+            "validation": {
+              "total": 114,
+              "correct": 50,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 0,
+              "fields": 0
+            }
+          },
+          {
+            "dimensions": 1,
+            "frontier": true,
+            "evaluated": 10,
+            "rules": [
+              5
+            ],
+            "validation": {
+              "total": 114,
+              "correct": 94,
+              "unanimous": 52,
+              "unanimous_correct": 46,
+              "unsupported": 0,
+              "questions": 114,
+              "fields": 114
+            }
+          },
+          {
+            "dimensions": 2,
+            "frontier": true,
+            "evaluated": 45,
+            "rules": [
+              0,
+              6
+            ],
+            "validation": {
+              "total": 114,
+              "correct": 109,
+              "unanimous": 91,
+              "unanimous_correct": 91,
+              "unsupported": 0,
+              "questions": 181,
+              "fields": 228
+            }
+          },
+          {
+            "dimensions": 3,
+            "frontier": false,
+            "evaluated": 120,
+            "rules": [
+              0,
+              1,
+              6
+            ],
+            "validation": {
+              "total": 114,
+              "correct": 109,
+              "unanimous": 91,
+              "unanimous_correct": 91,
+              "unsupported": 0,
+              "questions": 181,
+              "fields": 228
+            }
+          },
+          {
+            "dimensions": 4,
+            "frontier": false,
+            "evaluated": 210,
+            "rules": [
+              0,
+              1,
+              2,
+              6
+            ],
+            "validation": {
+              "total": 114,
+              "correct": 109,
+              "unanimous": 91,
+              "unanimous_correct": 91,
+              "unsupported": 0,
+              "questions": 181,
+              "fields": 228
+            }
+          }
+        ],
+        "tests": [
+          {
+            "loss_pp": 0,
+            "dimensions": 2,
+            "score": {
+              "total": 119,
+              "correct": 111,
+              "unanimous": 91,
+              "unanimous_correct": 89,
+              "unsupported": 0,
+              "questions": 186,
+              "fields": 238
+            }
+          },
+          {
+            "loss_pp": 5,
+            "dimensions": 2,
+            "score": {
+              "total": 119,
+              "correct": 111,
+              "unanimous": 91,
+              "unanimous_correct": 89,
+              "unsupported": 0,
+              "questions": 186,
+              "fields": 238
+            }
+          }
+        ]
+      }
+    ],
+    "totals": [
+      {
+        "loss_pp": 0,
+        "dimensions": [
+          2
+        ],
+        "score": {
+          "total": 119,
+          "correct": 111,
+          "unanimous": 91,
+          "unanimous_correct": 89,
+          "unsupported": 0,
+          "questions": 186,
+          "fields": 238
+        }
+      },
+      {
+        "loss_pp": 5,
+        "dimensions": [
+          2
+        ],
+        "score": {
+          "total": 119,
+          "correct": 111,
+          "unanimous": 91,
+          "unanimous_correct": 89,
+          "unsupported": 0,
+          "questions": 186,
+          "fields": 238
+        }
+      }
+    ]
+  },
+  {
+    "name": "鸢尾花",
+    "goal": "区分鸢尾花种类",
+    "evidence": "https://archive.ics.uci.edu/dataset/53/iris",
+    "design": [
+      {
+        "op": "cut",
+        "left": "萼片长",
+        "right": "",
+        "scope": "萼片",
+        "goal": "区分鸢尾花种类",
+        "evidence": "https://archive.ics.uci.edu/dataset/53/iris",
+        "rationale": "用花器官的直接尺寸建立分类基线。",
+        "principle": {
+          "key": "observed",
+          "discipline": "形态测量",
+          "premise": "材料将萼片的萼片长记作可事先观测的量。可独立检验它的区分能力。",
+          "condition": "仅使用决策前取得的萼片长，测量口径为 cm。",
+          "prediction": "检验只按萼片长划分时能否减少区分鸢尾花种类的误判。",
+          "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      },
+      {
+        "op": "cut",
+        "left": "萼片宽",
+        "right": "",
+        "scope": "萼片",
+        "goal": "区分鸢尾花种类",
+        "evidence": "https://archive.ics.uci.edu/dataset/53/iris",
+        "rationale": "用花器官的直接尺寸建立分类基线。",
+        "principle": {
+          "key": "observed",
+          "discipline": "形态测量",
+          "premise": "材料将萼片的萼片宽记作可事先观测的量。可独立检验它的区分能力。",
+          "condition": "仅使用决策前取得的萼片宽，测量口径为 cm。",
+          "prediction": "检验只按萼片宽划分时能否减少区分鸢尾花种类的误判。",
+          "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      },
+      {
+        "op": "cut",
+        "left": "花瓣长",
+        "right": "",
+        "scope": "花瓣",
+        "goal": "区分鸢尾花种类",
+        "evidence": "https://archive.ics.uci.edu/dataset/53/iris",
+        "rationale": "用花器官的直接尺寸建立分类基线。",
+        "principle": {
+          "key": "observed",
+          "discipline": "形态测量",
+          "premise": "材料将花瓣的花瓣长记作可事先观测的量。可独立检验它的区分能力。",
+          "condition": "仅使用决策前取得的花瓣长，测量口径为 cm。",
+          "prediction": "检验只按花瓣长划分时能否减少区分鸢尾花种类的误判。",
+          "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      },
+      {
+        "op": "cut",
+        "left": "花瓣宽",
+        "right": "",
+        "scope": "花瓣",
+        "goal": "区分鸢尾花种类",
+        "evidence": "https://archive.ics.uci.edu/dataset/53/iris",
+        "rationale": "用花器官的直接尺寸建立分类基线。",
+        "principle": {
+          "key": "observed",
+          "discipline": "形态测量",
+          "premise": "材料将花瓣的花瓣宽记作可事先观测的量。可独立检验它的区分能力。",
+          "condition": "仅使用决策前取得的花瓣宽，测量口径为 cm。",
+          "prediction": "检验只按花瓣宽划分时能否减少区分鸢尾花种类的误判。",
+          "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      },
+      {
+        "op": "ratio",
+        "left": "萼片长",
+        "right": "萼片宽",
+        "scope": "萼片",
+        "goal": "区分鸢尾花种类",
+        "evidence": "https://archive.ics.uci.edu/dataset/53/iris",
+        "rationale": "检验花瓣或萼片自身的狭长程度能否补充绝对尺寸。",
+        "principle": {
+          "key": "shape",
+          "discipline": "相似几何与形态测量",
+          "premise": "同一结构纵向和横向测量同时放大 k 倍，二者之比不变。",
+          "condition": "同一部位，取向明确，长度单位一致且为正。异速生长时仍可能依赖个体大小。",
+          "prediction": "同时等比放大不改变形状指标。若类别的相对形状不同，比值可能分开原先混淆的样本。",
+          "refutation": "等比缩放改变比值时检查测量。独立样本误判未减少时不支持该任务的增益猜想。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      },
+      {
+        "op": "ratio",
+        "left": "花瓣长",
+        "right": "花瓣宽",
+        "scope": "花瓣",
+        "goal": "区分鸢尾花种类",
+        "evidence": "https://archive.ics.uci.edu/dataset/53/iris",
+        "rationale": "检验花瓣或萼片自身的狭长程度能否补充绝对尺寸。",
+        "principle": {
+          "key": "shape",
+          "discipline": "相似几何与形态测量",
+          "premise": "同一结构纵向和横向测量同时放大 k 倍，二者之比不变。",
+          "condition": "同一部位，取向明确，长度单位一致且为正。异速生长时仍可能依赖个体大小。",
+          "prediction": "同时等比放大不改变形状指标。若类别的相对形状不同，比值可能分开原先混淆的样本。",
+          "refutation": "等比缩放改变比值时检查测量。独立样本误判未减少时不支持该任务的增益猜想。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      }
+    ],
+    "splits": [
+      {
+        "limits": {
+          "axes": 4,
+          "questions": 3,
+          "fields": 2
+        },
+        "train_n": 90,
+        "pool": [
+          {
+            "question": "花瓣宽 ≤ 0.8？",
+            "op": "cut",
+            "left": "花瓣宽",
+            "right": "",
+            "threshold": 0.8
+          },
+          {
+            "question": "花瓣长 ≤ 2.45？",
+            "op": "cut",
+            "left": "花瓣长",
+            "right": "",
+            "threshold": 2.45
+          },
+          {
+            "question": "萼片长 ≤ 5.75？",
+            "op": "cut",
+            "left": "萼片长",
+            "right": "",
+            "threshold": 5.75
+          },
+          {
+            "question": "萼片长 ÷ 萼片宽 ≤ 1.83364？",
+            "op": "ratio",
+            "left": "萼片长",
+            "right": "萼片宽",
+            "threshold": 1.833639705882353
+          },
+          {
+            "question": "花瓣长 ÷ 花瓣宽 ≤ 3.6625？",
+            "op": "ratio",
+            "left": "花瓣长",
+            "right": "花瓣宽",
+            "threshold": 3.6624999999999996
+          },
+          {
+            "question": "萼片宽 ≤ 3.05？",
+            "op": "cut",
+            "left": "萼片宽",
+            "right": "",
+            "threshold": 3.05
+          },
+          {
+            "question": "花瓣宽 ≤ 1.55？",
+            "op": "cut",
+            "left": "花瓣宽",
+            "right": "",
+            "threshold": 1.55
+          },
+          {
+            "question": "花瓣长 ≤ 4.85？",
+            "op": "cut",
+            "left": "花瓣长",
+            "right": "",
+            "threshold": 4.85
+          },
+          {
+            "question": "花瓣长 ÷ 花瓣宽 ≤ 2.885417？",
+            "op": "ratio",
+            "left": "花瓣长",
+            "right": "花瓣宽",
+            "threshold": 2.8854166666666665
+          },
+          {
+            "question": "萼片长 ≤ 6.25？",
+            "op": "cut",
+            "left": "萼片长",
+            "right": "",
+            "threshold": 6.25
+          },
+          {
+            "question": "萼片宽 ≤ 2.95？",
+            "op": "cut",
+            "left": "萼片宽",
+            "right": "",
+            "threshold": 2.95
+          },
+          {
+            "question": "萼片长 ÷ 萼片宽 ≤ 2.152199？",
+            "op": "ratio",
+            "left": "萼片长",
+            "right": "萼片宽",
+            "threshold": 2.152199074074074
+          }
+        ],
+        "levels": [
+          {
+            "dimensions": 0,
+            "frontier": true,
+            "evaluated": 1,
+            "rules": [],
+            "validation": {
+              "total": 30,
+              "correct": 10,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 0,
+              "fields": 0
+            }
+          },
+          {
+            "dimensions": 1,
+            "frontier": true,
+            "evaluated": 12,
+            "rules": [
+              0
+            ],
+            "validation": {
+              "total": 30,
+              "correct": 20,
+              "unanimous": 10,
+              "unanimous_correct": 10,
+              "unsupported": 0,
+              "questions": 30,
+              "fields": 30
+            }
+          },
+          {
+            "dimensions": 2,
+            "frontier": true,
+            "evaluated": 66,
+            "rules": [
+              1,
+              7
+            ],
+            "validation": {
+              "total": 30,
+              "correct": 28,
+              "unanimous": 10,
+              "unanimous_correct": 10,
+              "unsupported": 0,
+              "questions": 50,
+              "fields": 30
+            }
+          },
+          {
+            "dimensions": 3,
+            "frontier": false,
+            "evaluated": 220,
+            "rules": [
+              1,
+              2,
+              7
+            ],
+            "validation": {
+              "total": 30,
+              "correct": 28,
+              "unanimous": 10,
+              "unanimous_correct": 10,
+              "unsupported": 0,
+              "questions": 50,
+              "fields": 30
+            }
+          },
+          {
+            "dimensions": 4,
+            "frontier": false,
+            "evaluated": 495,
+            "rules": [
+              1,
+              2,
+              3,
+              7
+            ],
+            "validation": {
+              "total": 30,
+              "correct": 28,
+              "unanimous": 10,
+              "unanimous_correct": 10,
+              "unsupported": 0,
+              "questions": 50,
+              "fields": 30
+            }
+          }
+        ],
+        "tests": [
+          {
+            "loss_pp": 0,
+            "dimensions": 2,
+            "score": {
+              "total": 30,
+              "correct": 28,
+              "unanimous": 10,
+              "unanimous_correct": 10,
+              "unsupported": 0,
+              "questions": 50,
+              "fields": 30
+            }
+          },
+          {
+            "loss_pp": 5,
+            "dimensions": 2,
+            "score": {
+              "total": 30,
+              "correct": 28,
+              "unanimous": 10,
+              "unanimous_correct": 10,
+              "unsupported": 0,
+              "questions": 50,
+              "fields": 30
+            }
+          }
+        ]
+      },
+      {
+        "limits": {
+          "axes": 4,
+          "questions": 3,
+          "fields": 2
+        },
+        "train_n": 90,
+        "pool": [
+          {
+            "question": "花瓣宽 ≤ 0.7？",
+            "op": "cut",
+            "left": "花瓣宽",
+            "right": "",
+            "threshold": 0.7
+          },
+          {
+            "question": "花瓣长 ≤ 2.45？",
+            "op": "cut",
+            "left": "花瓣长",
+            "right": "",
+            "threshold": 2.45
+          },
+          {
+            "question": "花瓣长 ÷ 花瓣宽 ≤ 3.645833？",
+            "op": "ratio",
+            "left": "花瓣长",
+            "right": "花瓣宽",
+            "threshold": 3.645833333333333
+          },
+          {
+            "question": "萼片长 ÷ 萼片宽 ≤ 1.826471？",
+            "op": "ratio",
+            "left": "萼片长",
+            "right": "萼片宽",
+            "threshold": 1.8264705882352943
+          },
+          {
+            "question": "萼片长 ≤ 5.75？",
+            "op": "cut",
+            "left": "萼片长",
+            "right": "",
+            "threshold": 5.75
+          },
+          {
+            "question": "萼片宽 ≤ 2.95？",
+            "op": "cut",
+            "left": "萼片宽",
+            "right": "",
+            "threshold": 2.95
+          },
+          {
+            "question": "花瓣宽 ≤ 1.7？",
+            "op": "cut",
+            "left": "花瓣宽",
+            "right": "",
+            "threshold": 1.7000000000000002
+          },
+          {
+            "question": "花瓣长 ≤ 4.75？",
+            "op": "cut",
+            "left": "花瓣长",
+            "right": "",
+            "threshold": 4.75
+          },
+          {
+            "question": "花瓣长 ÷ 花瓣宽 ≤ 2.724747？",
+            "op": "ratio",
+            "left": "花瓣长",
+            "right": "花瓣宽",
+            "threshold": 2.724747474747475
+          },
+          {
+            "question": "萼片长 ≤ 6.25？",
+            "op": "cut",
+            "left": "萼片长",
+            "right": "",
+            "threshold": 6.25
+          },
+          {
+            "question": "萼片长 ÷ 萼片宽 ≤ 2.245？",
+            "op": "ratio",
+            "left": "萼片长",
+            "right": "萼片宽",
+            "threshold": 2.245
+          }
+        ],
+        "levels": [
+          {
+            "dimensions": 0,
+            "frontier": true,
+            "evaluated": 1,
+            "rules": [],
+            "validation": {
+              "total": 30,
+              "correct": 10,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 0,
+              "fields": 0
+            }
+          },
+          {
+            "dimensions": 1,
+            "frontier": true,
+            "evaluated": 11,
+            "rules": [
+              0
+            ],
+            "validation": {
+              "total": 30,
+              "correct": 20,
+              "unanimous": 10,
+              "unanimous_correct": 10,
+              "unsupported": 0,
+              "questions": 30,
+              "fields": 30
+            }
+          },
+          {
+            "dimensions": 2,
+            "frontier": true,
+            "evaluated": 55,
+            "rules": [
+              0,
+              6
+            ],
+            "validation": {
+              "total": 30,
+              "correct": 28,
+              "unanimous": 20,
+              "unanimous_correct": 19,
+              "unsupported": 0,
+              "questions": 50,
+              "fields": 30
+            }
+          },
+          {
+            "dimensions": 3,
+            "frontier": false,
+            "evaluated": 165,
+            "rules": [
+              0,
+              1,
+              6
+            ],
+            "validation": {
+              "total": 30,
+              "correct": 28,
+              "unanimous": 20,
+              "unanimous_correct": 19,
+              "unsupported": 0,
+              "questions": 50,
+              "fields": 30
+            }
+          },
+          {
+            "dimensions": 4,
+            "frontier": false,
+            "evaluated": 330,
+            "rules": [
+              0,
+              1,
+              2,
+              6
+            ],
+            "validation": {
+              "total": 30,
+              "correct": 28,
+              "unanimous": 20,
+              "unanimous_correct": 19,
+              "unsupported": 0,
+              "questions": 50,
+              "fields": 30
+            }
+          }
+        ],
+        "tests": [
+          {
+            "loss_pp": 0,
+            "dimensions": 2,
+            "score": {
+              "total": 30,
+              "correct": 27,
+              "unanimous": 17,
+              "unanimous_correct": 17,
+              "unsupported": 0,
+              "questions": 50,
+              "fields": 30
+            }
+          },
+          {
+            "loss_pp": 5,
+            "dimensions": 2,
+            "score": {
+              "total": 30,
+              "correct": 27,
+              "unanimous": 17,
+              "unanimous_correct": 17,
+              "unsupported": 0,
+              "questions": 50,
+              "fields": 30
+            }
+          }
+        ]
+      },
+      {
+        "limits": {
+          "axes": 4,
+          "questions": 3,
+          "fields": 2
+        },
+        "train_n": 90,
+        "pool": [
+          {
+            "question": "花瓣宽 ≤ 0.75？",
+            "op": "cut",
+            "left": "花瓣宽",
+            "right": "",
+            "threshold": 0.75
+          },
+          {
+            "question": "花瓣长 ≤ 2.5？",
+            "op": "cut",
+            "left": "花瓣长",
+            "right": "",
+            "threshold": 2.5
+          },
+          {
+            "question": "萼片长 ÷ 萼片宽 ≤ 1.958261？",
+            "op": "ratio",
+            "left": "萼片长",
+            "right": "萼片宽",
+            "threshold": 1.9582608695652177
+          },
+          {
+            "question": "花瓣长 ÷ 花瓣宽 ≤ 3.645833？",
+            "op": "ratio",
+            "left": "花瓣长",
+            "right": "花瓣宽",
+            "threshold": 3.645833333333333
+          },
+          {
+            "question": "萼片长 ≤ 5.55？",
+            "op": "cut",
+            "left": "萼片长",
+            "right": "",
+            "threshold": 5.55
+          },
+          {
+            "question": "萼片宽 ≤ 3.05？",
+            "op": "cut",
+            "left": "萼片宽",
+            "right": "",
+            "threshold": 3.05
+          },
+          {
+            "question": "花瓣长 ≤ 4.85？",
+            "op": "cut",
+            "left": "花瓣长",
+            "right": "",
+            "threshold": 4.85
+          },
+          {
+            "question": "花瓣宽 ≤ 1.65？",
+            "op": "cut",
+            "left": "花瓣宽",
+            "right": "",
+            "threshold": 1.65
+          },
+          {
+            "question": "花瓣长 ÷ 花瓣宽 ≤ 2.745726？",
+            "op": "ratio",
+            "left": "花瓣长",
+            "right": "花瓣宽",
+            "threshold": 2.7457264957264957
+          },
+          {
+            "question": "萼片长 ≤ 6.25？",
+            "op": "cut",
+            "left": "萼片长",
+            "right": "",
+            "threshold": 6.25
+          },
+          {
+            "question": "萼片长 ÷ 萼片宽 ≤ 2.224014？",
+            "op": "ratio",
+            "left": "萼片长",
+            "right": "萼片宽",
+            "threshold": 2.2240143369175627
+          },
+          {
+            "question": "萼片宽 ≤ 2.95？",
+            "op": "cut",
+            "left": "萼片宽",
+            "right": "",
+            "threshold": 2.95
+          }
+        ],
+        "levels": [
+          {
+            "dimensions": 0,
+            "frontier": true,
+            "evaluated": 1,
+            "rules": [],
+            "validation": {
+              "total": 30,
+              "correct": 10,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 0,
+              "fields": 0
+            }
+          },
+          {
+            "dimensions": 1,
+            "frontier": true,
+            "evaluated": 12,
+            "rules": [
+              0
+            ],
+            "validation": {
+              "total": 30,
+              "correct": 20,
+              "unanimous": 10,
+              "unanimous_correct": 10,
+              "unsupported": 0,
+              "questions": 30,
+              "fields": 30
+            }
+          },
+          {
+            "dimensions": 2,
+            "frontier": true,
+            "evaluated": 66,
+            "rules": [
+              0,
+              7
+            ],
+            "validation": {
+              "total": 30,
+              "correct": 30,
+              "unanimous": 10,
+              "unanimous_correct": 10,
+              "unsupported": 0,
+              "questions": 50,
+              "fields": 30
+            }
+          },
+          {
+            "dimensions": 3,
+            "frontier": false,
+            "evaluated": 220,
+            "rules": [
+              0,
+              1,
+              7
+            ],
+            "validation": {
+              "total": 30,
+              "correct": 30,
+              "unanimous": 10,
+              "unanimous_correct": 10,
+              "unsupported": 0,
+              "questions": 50,
+              "fields": 30
+            }
+          },
+          {
+            "dimensions": 4,
+            "frontier": false,
+            "evaluated": 495,
+            "rules": [
+              0,
+              1,
+              2,
+              7
+            ],
+            "validation": {
+              "total": 30,
+              "correct": 30,
+              "unanimous": 10,
+              "unanimous_correct": 10,
+              "unsupported": 0,
+              "questions": 50,
+              "fields": 30
+            }
+          }
+        ],
+        "tests": [
+          {
+            "loss_pp": 0,
+            "dimensions": 2,
+            "score": {
+              "total": 30,
+              "correct": 28,
+              "unanimous": 10,
+              "unanimous_correct": 10,
+              "unsupported": 0,
+              "questions": 50,
+              "fields": 30
+            }
+          },
+          {
+            "loss_pp": 5,
+            "dimensions": 2,
+            "score": {
+              "total": 30,
+              "correct": 28,
+              "unanimous": 10,
+              "unanimous_correct": 10,
+              "unsupported": 0,
+              "questions": 50,
+              "fields": 30
+            }
+          }
+        ]
+      },
+      {
+        "limits": {
+          "axes": 4,
+          "questions": 3,
+          "fields": 2
+        },
+        "train_n": 90,
+        "pool": [
+          {
+            "question": "花瓣宽 ≤ 0.8？",
+            "op": "cut",
+            "left": "花瓣宽",
+            "right": "",
+            "threshold": 0.8
+          },
+          {
+            "question": "花瓣长 ≤ 2.5？",
+            "op": "cut",
+            "left": "花瓣长",
+            "right": "",
+            "threshold": 2.5
+          },
+          {
+            "question": "萼片长 ÷ 萼片宽 ≤ 1.715686？",
+            "op": "ratio",
+            "left": "萼片长",
+            "right": "萼片宽",
+            "threshold": 1.715686274509804
+          },
+          {
+            "question": "萼片长 ≤ 5.55？",
+            "op": "cut",
+            "left": "萼片长",
+            "right": "",
+            "threshold": 5.55
+          },
+          {
+            "question": "花瓣长 ÷ 花瓣宽 ≤ 3.5？",
+            "op": "ratio",
+            "left": "花瓣长",
+            "right": "花瓣宽",
+            "threshold": 3.5
+          },
+          {
+            "question": "萼片宽 ≤ 3.05？",
+            "op": "cut",
+            "left": "萼片宽",
+            "right": "",
+            "threshold": 3.05
+          },
+          {
+            "question": "花瓣宽 ≤ 1.65？",
+            "op": "cut",
+            "left": "花瓣宽",
+            "right": "",
+            "threshold": 1.65
+          },
+          {
+            "question": "花瓣长 ≤ 4.95？",
+            "op": "cut",
+            "left": "花瓣长",
+            "right": "",
+            "threshold": 4.95
+          },
+          {
+            "question": "花瓣长 ÷ 花瓣宽 ≤ 2.745726？",
+            "op": "ratio",
+            "left": "花瓣长",
+            "right": "花瓣宽",
+            "threshold": 2.7457264957264957
+          },
+          {
+            "question": "萼片长 ≤ 6.15？",
+            "op": "cut",
+            "left": "萼片长",
+            "right": "",
+            "threshold": 6.15
+          },
+          {
+            "question": "萼片长 ÷ 萼片宽 ≤ 2.224014？",
+            "op": "ratio",
+            "left": "萼片长",
+            "right": "萼片宽",
+            "threshold": 2.2240143369175627
+          },
+          {
+            "question": "萼片宽 ≤ 2.95？",
+            "op": "cut",
+            "left": "萼片宽",
+            "right": "",
+            "threshold": 2.95
+          }
+        ],
+        "levels": [
+          {
+            "dimensions": 0,
+            "frontier": true,
+            "evaluated": 1,
+            "rules": [],
+            "validation": {
+              "total": 30,
+              "correct": 10,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 0,
+              "fields": 0
+            }
+          },
+          {
+            "dimensions": 1,
+            "frontier": true,
+            "evaluated": 12,
+            "rules": [
+              0
+            ],
+            "validation": {
+              "total": 30,
+              "correct": 20,
+              "unanimous": 10,
+              "unanimous_correct": 10,
+              "unsupported": 0,
+              "questions": 30,
+              "fields": 30
+            }
+          },
+          {
+            "dimensions": 2,
+            "frontier": true,
+            "evaluated": 66,
+            "rules": [
+              0,
+              6
+            ],
+            "validation": {
+              "total": 30,
+              "correct": 29,
+              "unanimous": 10,
+              "unanimous_correct": 10,
+              "unsupported": 0,
+              "questions": 50,
+              "fields": 30
+            }
+          },
+          {
+            "dimensions": 3,
+            "frontier": true,
+            "evaluated": 220,
+            "rules": [
+              0,
+              6,
+              7
+            ],
+            "validation": {
+              "total": 30,
+              "correct": 30,
+              "unanimous": 20,
+              "unanimous_correct": 20,
+              "unsupported": 0,
+              "questions": 61,
+              "fields": 41
+            }
+          },
+          {
+            "dimensions": 4,
+            "frontier": false,
+            "evaluated": 495,
+            "rules": [
+              0,
+              1,
+              6,
+              7
+            ],
+            "validation": {
+              "total": 30,
+              "correct": 30,
+              "unanimous": 20,
+              "unanimous_correct": 20,
+              "unsupported": 0,
+              "questions": 61,
+              "fields": 41
+            }
+          }
+        ],
+        "tests": [
+          {
+            "loss_pp": 0,
+            "dimensions": 3,
+            "score": {
+              "total": 30,
+              "correct": 30,
+              "unanimous": 20,
+              "unanimous_correct": 20,
+              "unsupported": 0,
+              "questions": 60,
+              "fields": 40
+            }
+          },
+          {
+            "loss_pp": 5,
+            "dimensions": 2,
+            "score": {
+              "total": 30,
+              "correct": 30,
+              "unanimous": 10,
+              "unanimous_correct": 10,
+              "unsupported": 0,
+              "questions": 50,
+              "fields": 30
+            }
+          }
+        ]
+      },
+      {
+        "limits": {
+          "axes": 4,
+          "questions": 3,
+          "fields": 2
+        },
+        "train_n": 90,
+        "pool": [
+          {
+            "question": "花瓣宽 ≤ 0.8？",
+            "op": "cut",
+            "left": "花瓣宽",
+            "right": "",
+            "threshold": 0.8
+          },
+          {
+            "question": "花瓣长 ≤ 2.45？",
+            "op": "cut",
+            "left": "花瓣长",
+            "right": "",
+            "threshold": 2.45
+          },
+          {
+            "question": "萼片长 ÷ 萼片宽 ≤ 1.745098？",
+            "op": "ratio",
+            "left": "萼片长",
+            "right": "萼片宽",
+            "threshold": 1.7450980392156863
+          },
+          {
+            "question": "萼片长 ≤ 5.85？",
+            "op": "cut",
+            "left": "萼片长",
+            "right": "",
+            "threshold": 5.85
+          },
+          {
+            "question": "花瓣长 ÷ 花瓣宽 ≤ 3.378571？",
+            "op": "ratio",
+            "left": "花瓣长",
+            "right": "花瓣宽",
+            "threshold": 3.378571428571429
+          },
+          {
+            "question": "萼片宽 ≤ 3.15？",
+            "op": "cut",
+            "left": "萼片宽",
+            "right": "",
+            "threshold": 3.1500000000000004
+          },
+          {
+            "question": "花瓣宽 ≤ 1.65？",
+            "op": "cut",
+            "left": "花瓣宽",
+            "right": "",
+            "threshold": 1.65
+          },
+          {
+            "question": "花瓣长 ≤ 4.85？",
+            "op": "cut",
+            "left": "花瓣长",
+            "right": "",
+            "threshold": 4.85
+          },
+          {
+            "question": "花瓣长 ÷ 花瓣宽 ≤ 2.885417？",
+            "op": "ratio",
+            "left": "花瓣长",
+            "right": "花瓣宽",
+            "threshold": 2.8854166666666665
+          },
+          {
+            "question": "萼片长 ≤ 6.15？",
+            "op": "cut",
+            "left": "萼片长",
+            "right": "",
+            "threshold": 6.15
+          },
+          {
+            "question": "萼片宽 ≤ 2.95？",
+            "op": "cut",
+            "left": "萼片宽",
+            "right": "",
+            "threshold": 2.95
+          },
+          {
+            "question": "萼片长 ÷ 萼片宽 ≤ 2.327381？",
+            "op": "ratio",
+            "left": "萼片长",
+            "right": "萼片宽",
+            "threshold": 2.3273809523809526
+          }
+        ],
+        "levels": [
+          {
+            "dimensions": 0,
+            "frontier": true,
+            "evaluated": 1,
+            "rules": [],
+            "validation": {
+              "total": 30,
+              "correct": 10,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 0,
+              "fields": 0
+            }
+          },
+          {
+            "dimensions": 1,
+            "frontier": true,
+            "evaluated": 12,
+            "rules": [
+              0
+            ],
+            "validation": {
+              "total": 30,
+              "correct": 20,
+              "unanimous": 10,
+              "unanimous_correct": 10,
+              "unsupported": 0,
+              "questions": 30,
+              "fields": 30
+            }
+          },
+          {
+            "dimensions": 2,
+            "frontier": true,
+            "evaluated": 66,
+            "rules": [
+              0,
+              6
+            ],
+            "validation": {
+              "total": 30,
+              "correct": 30,
+              "unanimous": 10,
+              "unanimous_correct": 10,
+              "unsupported": 0,
+              "questions": 50,
+              "fields": 30
+            }
+          },
+          {
+            "dimensions": 3,
+            "frontier": false,
+            "evaluated": 220,
+            "rules": [
+              0,
+              1,
+              6
+            ],
+            "validation": {
+              "total": 30,
+              "correct": 30,
+              "unanimous": 10,
+              "unanimous_correct": 10,
+              "unsupported": 0,
+              "questions": 50,
+              "fields": 30
+            }
+          },
+          {
+            "dimensions": 4,
+            "frontier": false,
+            "evaluated": 495,
+            "rules": [
+              0,
+              1,
+              2,
+              6
+            ],
+            "validation": {
+              "total": 30,
+              "correct": 30,
+              "unanimous": 10,
+              "unanimous_correct": 10,
+              "unsupported": 0,
+              "questions": 50,
+              "fields": 30
+            }
+          }
+        ],
+        "tests": [
+          {
+            "loss_pp": 0,
+            "dimensions": 2,
+            "score": {
+              "total": 30,
+              "correct": 29,
+              "unanimous": 10,
+              "unanimous_correct": 10,
+              "unsupported": 0,
+              "questions": 50,
+              "fields": 30
+            }
+          },
+          {
+            "loss_pp": 5,
+            "dimensions": 2,
+            "score": {
+              "total": 30,
+              "correct": 29,
+              "unanimous": 10,
+              "unanimous_correct": 10,
+              "unsupported": 0,
+              "questions": 50,
+              "fields": 30
+            }
+          }
+        ]
+      }
+    ],
+    "totals": [
+      {
+        "loss_pp": 0,
+        "dimensions": [
+          2,
+          2,
+          2,
+          3,
+          2
+        ],
+        "score": {
+          "total": 150,
+          "correct": 142,
+          "unanimous": 67,
+          "unanimous_correct": 67,
+          "unsupported": 0,
+          "questions": 260,
+          "fields": 160
+        }
+      },
+      {
+        "loss_pp": 5,
+        "dimensions": [
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "score": {
+          "total": 150,
+          "correct": 142,
+          "unanimous": 57,
+          "unanimous_correct": 57,
+          "unsupported": 0,
+          "questions": 250,
+          "fields": 150
+        }
+      }
+    ]
+  },
+  {
+    "name": "小麦",
+    "goal": "区分小麦品种",
+    "evidence": "https://archive.ics.uci.edu/dataset/236/seeds",
+    "design": [
+      {
+        "op": "cut",
+        "left": "面积",
+        "right": "",
+        "scope": "籽粒",
+        "goal": "区分小麦品种",
+        "evidence": "https://archive.ics.uci.edu/dataset/236/seeds",
+        "rationale": "以实测籽粒大小和形状特征建立品种分类基线。",
+        "principle": {
+          "key": "observed",
+          "discipline": "形态测量",
+          "premise": "材料将籽粒的面积记作可事先观测的量。可独立检验它的区分能力。",
+          "condition": "仅使用决策前取得的面积，测量口径为 area。",
+          "prediction": "检验只按面积划分时能否减少区分小麦品种的误判。",
+          "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      },
+      {
+        "op": "cut",
+        "left": "周长",
+        "right": "",
+        "scope": "籽粒",
+        "goal": "区分小麦品种",
+        "evidence": "https://archive.ics.uci.edu/dataset/236/seeds",
+        "rationale": "以实测籽粒大小和形状特征建立品种分类基线。",
+        "principle": {
+          "key": "observed",
+          "discipline": "形态测量",
+          "premise": "材料将籽粒的周长记作可事先观测的量。可独立检验它的区分能力。",
+          "condition": "仅使用决策前取得的周长，测量口径为 length。",
+          "prediction": "检验只按周长划分时能否减少区分小麦品种的误判。",
+          "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      },
+      {
+        "op": "cut",
+        "left": "粒长",
+        "right": "",
+        "scope": "籽粒",
+        "goal": "区分小麦品种",
+        "evidence": "https://archive.ics.uci.edu/dataset/236/seeds",
+        "rationale": "以实测籽粒大小和形状特征建立品种分类基线。",
+        "principle": {
+          "key": "observed",
+          "discipline": "形态测量",
+          "premise": "材料将籽粒的粒长记作可事先观测的量。可独立检验它的区分能力。",
+          "condition": "仅使用决策前取得的粒长，测量口径为 length。",
+          "prediction": "检验只按粒长划分时能否减少区分小麦品种的误判。",
+          "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      },
+      {
+        "op": "cut",
+        "left": "粒宽",
+        "right": "",
+        "scope": "籽粒",
+        "goal": "区分小麦品种",
+        "evidence": "https://archive.ics.uci.edu/dataset/236/seeds",
+        "rationale": "以实测籽粒大小和形状特征建立品种分类基线。",
+        "principle": {
+          "key": "observed",
+          "discipline": "形态测量",
+          "premise": "材料将籽粒的粒宽记作可事先观测的量。可独立检验它的区分能力。",
+          "condition": "仅使用决策前取得的粒宽，测量口径为 length。",
+          "prediction": "检验只按粒宽划分时能否减少区分小麦品种的误判。",
+          "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      },
+      {
+        "op": "cut",
+        "left": "不对称系数",
+        "right": "",
+        "scope": "籽粒",
+        "goal": "区分小麦品种",
+        "evidence": "https://archive.ics.uci.edu/dataset/236/seeds",
+        "rationale": "以实测籽粒大小和形状特征建立品种分类基线。",
+        "principle": {
+          "key": "observed",
+          "discipline": "形态测量",
+          "premise": "材料将籽粒的不对称系数记作可事先观测的量。可独立检验它的区分能力。",
+          "condition": "仅使用决策前取得的不对称系数，测量口径为 coefficient。",
+          "prediction": "检验只按不对称系数划分时能否减少区分小麦品种的误判。",
+          "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      },
+      {
+        "op": "cut",
+        "left": "沟长",
+        "right": "",
+        "scope": "腹沟",
+        "goal": "区分小麦品种",
+        "evidence": "https://archive.ics.uci.edu/dataset/236/seeds",
+        "rationale": "以实测籽粒大小和形状特征建立品种分类基线。",
+        "principle": {
+          "key": "observed",
+          "discipline": "形态测量",
+          "premise": "材料将腹沟的沟长记作可事先观测的量。可独立检验它的区分能力。",
+          "condition": "仅使用决策前取得的沟长，测量口径为 length。",
+          "prediction": "检验只按沟长划分时能否减少区分小麦品种的误判。",
+          "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      },
+      {
+        "op": "ratio",
+        "left": "粒长",
+        "right": "粒宽",
+        "scope": "籽粒",
+        "goal": "区分小麦品种",
+        "evidence": "https://archive.ics.uci.edu/dataset/236/seeds",
+        "rationale": "不同品种的籽粒可能有不同的狭长程度。",
+        "principle": {
+          "key": "shape",
+          "discipline": "相似几何与形态测量",
+          "premise": "同一结构纵向和横向测量同时放大 k 倍，二者之比不变。",
+          "condition": "同一部位，取向明确，长度单位一致且为正。异速生长时仍可能依赖个体大小。",
+          "prediction": "同时等比放大不改变形状指标。若类别的相对形状不同，比值可能分开原先混淆的样本。",
+          "refutation": "等比缩放改变比值时检查测量。独立样本误判未减少时不支持该任务的增益猜想。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      },
+      {
+        "op": "circularity",
+        "left": "面积",
+        "right": "周长",
+        "scope": "籽粒",
+        "goal": "区分小麦品种",
+        "evidence": "https://archive.ics.uci.edu/dataset/236/seeds",
+        "rationale": "相同面积的籽粒轮廓可能不同，检验紧实度能否补充大小。",
+        "principle": {
+          "key": "outline",
+          "discipline": "平面几何与图像测量",
+          "premise": "同一平面轮廓放大 k 倍，面积变为 k² 倍，周长变为 k 倍。用圆归一化得到 4πA/P²。",
+          "condition": "同一闭合轮廓，正面积和正周长，面积单位是长度单位的平方。",
+          "prediction": "圆的指标为 1，等比缩放不改变指标。若类别的轮廓紧致程度不同，可能减少误判。",
+          "refutation": "超过几何上界时复查口径。若独立样本误判未减少，不支持其分类增益。",
+          "source": "https://imagej.net/ij/docs/menus/analyze.html"
+        }
+      }
+    ],
+    "splits": [
+      {
+        "limits": {
+          "axes": 4,
+          "questions": 3,
+          "fields": 2
+        },
+        "train_n": 126,
+        "pool": [
+          {
+            "question": "周长 ≤ 13.98？",
+            "op": "cut",
+            "left": "周长",
+            "right": "",
+            "threshold": 13.98
+          },
+          {
+            "question": "粒宽 ≤ 3.1555？",
+            "op": "cut",
+            "left": "粒宽",
+            "right": "",
+            "threshold": 3.1555
+          },
+          {
+            "question": "面积 ≤ 13.385？",
+            "op": "cut",
+            "left": "面积",
+            "right": "",
+            "threshold": 13.385
+          },
+          {
+            "question": "粒长 ≤ 5.4525？",
+            "op": "cut",
+            "left": "粒长",
+            "right": "",
+            "threshold": 5.4525
+          },
+          {
+            "question": "沟长 ≤ 5.509？",
+            "op": "cut",
+            "left": "沟长",
+            "right": "",
+            "threshold": 5.509
+          },
+          {
+            "question": "不对称系数 ≤ 3.592？",
+            "op": "cut",
+            "left": "不对称系数",
+            "right": "",
+            "threshold": 3.5919999999999996
+          },
+          {
+            "question": "粒长 ÷ 粒宽 ≤ 1.738817？",
+            "op": "ratio",
+            "left": "粒长",
+            "right": "粒宽",
+            "threshold": 1.7388173478466238
+          },
+          {
+            "question": "4π × 面积 ÷ 周长² ≤ 0.8686247？",
+            "op": "circularity",
+            "left": "面积",
+            "right": "周长",
+            "threshold": 0.8686247241077972
+          },
+          {
+            "question": "沟长 ≤ 5.5755？",
+            "op": "cut",
+            "left": "沟长",
+            "right": "",
+            "threshold": 5.5755
+          },
+          {
+            "question": "周长 ≤ 15.3？",
+            "op": "cut",
+            "left": "周长",
+            "right": "",
+            "threshold": 15.3
+          },
+          {
+            "question": "粒长 ≤ 5.887？",
+            "op": "cut",
+            "left": "粒长",
+            "right": "",
+            "threshold": 5.8870000000000005
+          },
+          {
+            "question": "面积 ≤ 16.15？",
+            "op": "cut",
+            "left": "面积",
+            "right": "",
+            "threshold": 16.15
+          },
+          {
+            "question": "粒宽 ≤ 3.5195？",
+            "op": "cut",
+            "left": "粒宽",
+            "right": "",
+            "threshold": 3.5195
+          },
+          {
+            "question": "不对称系数 ≤ 2.8255？",
+            "op": "cut",
+            "left": "不对称系数",
+            "right": "",
+            "threshold": 2.8255
+          },
+          {
+            "question": "粒长 ÷ 粒宽 ≤ 1.757567？",
+            "op": "ratio",
+            "left": "粒长",
+            "right": "粒宽",
+            "threshold": 1.7575665403239096
+          },
+          {
+            "question": "4π × 面积 ÷ 周长² ≤ 0.8974288？",
+            "op": "circularity",
+            "left": "面积",
+            "right": "周长",
+            "threshold": 0.8974288371389035
+          }
+        ],
+        "levels": [
+          {
+            "dimensions": 0,
+            "frontier": true,
+            "evaluated": 1,
+            "rules": [],
+            "validation": {
+              "total": 42,
+              "correct": 14,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 0,
+              "fields": 0
+            }
+          },
+          {
+            "dimensions": 1,
+            "frontier": true,
+            "evaluated": 16,
+            "rules": [
+              0
+            ],
+            "validation": {
+              "total": 42,
+              "correct": 28,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 42,
+              "fields": 42
+            }
+          },
+          {
+            "dimensions": 2,
+            "frontier": true,
+            "evaluated": 120,
+            "rules": [
+              2,
+              4
+            ],
+            "validation": {
+              "total": 42,
+              "correct": 40,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 69,
+              "fields": 69
+            }
+          },
+          {
+            "dimensions": 3,
+            "frontier": true,
+            "evaluated": 560,
+            "rules": [
+              0,
+              4,
+              13
+            ],
+            "validation": {
+              "total": 42,
+              "correct": 41,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 84,
+              "fields": 84
+            }
+          },
+          {
+            "dimensions": 4,
+            "frontier": false,
+            "evaluated": 1820,
+            "rules": [
+              0,
+              1,
+              4,
+              13
+            ],
+            "validation": {
+              "total": 42,
+              "correct": 41,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 84,
+              "fields": 84
+            }
+          }
+        ],
+        "tests": [
+          {
+            "loss_pp": 0,
+            "dimensions": 3,
+            "score": {
+              "total": 42,
+              "correct": 37,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 84,
+              "fields": 84
+            }
+          },
+          {
+            "loss_pp": 5,
+            "dimensions": 2,
+            "score": {
+              "total": 42,
+              "correct": 41,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 69,
+              "fields": 69
+            }
+          }
+        ]
+      },
+      {
+        "limits": {
+          "axes": 4,
+          "questions": 3,
+          "fields": 2
+        },
+        "train_n": 126,
+        "pool": [
+          {
+            "question": "周长 ≤ 13.98？",
+            "op": "cut",
+            "left": "周长",
+            "right": "",
+            "threshold": 13.98
+          },
+          {
+            "question": "面积 ≤ 13.385？",
+            "op": "cut",
+            "left": "面积",
+            "right": "",
+            "threshold": 13.385
+          },
+          {
+            "question": "粒宽 ≤ 3.2385？",
+            "op": "cut",
+            "left": "粒宽",
+            "right": "",
+            "threshold": 3.2385
+          },
+          {
+            "question": "粒长 ≤ 5.543？",
+            "op": "cut",
+            "left": "粒长",
+            "right": "",
+            "threshold": 5.543
+          },
+          {
+            "question": "沟长 ≤ 5.509？",
+            "op": "cut",
+            "left": "沟长",
+            "right": "",
+            "threshold": 5.509
+          },
+          {
+            "question": "粒长 ÷ 粒宽 ≤ 1.738817？",
+            "op": "ratio",
+            "left": "粒长",
+            "right": "粒宽",
+            "threshold": 1.7388173478466238
+          },
+          {
+            "question": "4π × 面积 ÷ 周长² ≤ 0.8695584？",
+            "op": "circularity",
+            "left": "面积",
+            "right": "周长",
+            "threshold": 0.8695584340583953
+          },
+          {
+            "question": "不对称系数 ≤ 4.013？",
+            "op": "cut",
+            "left": "不对称系数",
+            "right": "",
+            "threshold": 4.013
+          },
+          {
+            "question": "沟长 ≤ 5.5755？",
+            "op": "cut",
+            "left": "沟长",
+            "right": "",
+            "threshold": 5.5755
+          },
+          {
+            "question": "面积 ≤ 16.215？",
+            "op": "cut",
+            "left": "面积",
+            "right": "",
+            "threshold": 16.215
+          },
+          {
+            "question": "粒长 ≤ 5.8415？",
+            "op": "cut",
+            "left": "粒长",
+            "right": "",
+            "threshold": 5.8415
+          },
+          {
+            "question": "粒宽 ≤ 3.5095？",
+            "op": "cut",
+            "left": "粒宽",
+            "right": "",
+            "threshold": 3.5095
+          },
+          {
+            "question": "周长 ≤ 15.17？",
+            "op": "cut",
+            "left": "周长",
+            "right": "",
+            "threshold": 15.17
+          },
+          {
+            "question": "不对称系数 ≤ 2.83？",
+            "op": "cut",
+            "left": "不对称系数",
+            "right": "",
+            "threshold": 2.83
+          },
+          {
+            "question": "粒长 ÷ 粒宽 ≤ 1.703287？",
+            "op": "ratio",
+            "left": "粒长",
+            "right": "粒宽",
+            "threshold": 1.7032870756363576
+          },
+          {
+            "question": "4π × 面积 ÷ 周长² ≤ 0.8747525？",
+            "op": "circularity",
+            "left": "面积",
+            "right": "周长",
+            "threshold": 0.8747525314837203
+          }
+        ],
+        "levels": [
+          {
+            "dimensions": 0,
+            "frontier": true,
+            "evaluated": 1,
+            "rules": [],
+            "validation": {
+              "total": 42,
+              "correct": 14,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 0,
+              "fields": 0
+            }
+          },
+          {
+            "dimensions": 1,
+            "frontier": true,
+            "evaluated": 16,
+            "rules": [
+              0
+            ],
+            "validation": {
+              "total": 42,
+              "correct": 28,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 42,
+              "fields": 42
+            }
+          },
+          {
+            "dimensions": 2,
+            "frontier": true,
+            "evaluated": 120,
+            "rules": [
+              12,
+              13
+            ],
+            "validation": {
+              "total": 42,
+              "correct": 37,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 69,
+              "fields": 69
+            }
+          },
+          {
+            "dimensions": 3,
+            "frontier": true,
+            "evaluated": 560,
+            "rules": [
+              0,
+              4,
+              13
+            ],
+            "validation": {
+              "total": 42,
+              "correct": 39,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 84,
+              "fields": 84
+            }
+          },
+          {
+            "dimensions": 4,
+            "frontier": false,
+            "evaluated": 1820,
+            "rules": [
+              0,
+              3,
+              4,
+              13
+            ],
+            "validation": {
+              "total": 42,
+              "correct": 39,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 84,
+              "fields": 84
+            }
+          }
+        ],
+        "tests": [
+          {
+            "loss_pp": 0,
+            "dimensions": 3,
+            "score": {
+              "total": 42,
+              "correct": 41,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 84,
+              "fields": 84
+            }
+          },
+          {
+            "loss_pp": 5,
+            "dimensions": 2,
+            "score": {
+              "total": 42,
+              "correct": 34,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 70,
+              "fields": 70
+            }
+          }
+        ]
+      },
+      {
+        "limits": {
+          "axes": 4,
+          "questions": 3,
+          "fields": 2
+        },
+        "train_n": 126,
+        "pool": [
+          {
+            "question": "周长 ≤ 14？",
+            "op": "cut",
+            "left": "周长",
+            "right": "",
+            "threshold": 14.0
+          },
+          {
+            "question": "粒宽 ≤ 3.237？",
+            "op": "cut",
+            "left": "粒宽",
+            "right": "",
+            "threshold": 3.237
+          },
+          {
+            "question": "面积 ≤ 13.435？",
+            "op": "cut",
+            "left": "面积",
+            "right": "",
+            "threshold": 13.434999999999999
+          },
+          {
+            "question": "粒长 ≤ 5.5475？",
+            "op": "cut",
+            "left": "粒长",
+            "right": "",
+            "threshold": 5.5475
+          },
+          {
+            "question": "沟长 ≤ 5.5095？",
+            "op": "cut",
+            "left": "沟长",
+            "right": "",
+            "threshold": 5.509499999999999
+          },
+          {
+            "question": "粒长 ÷ 粒宽 ≤ 1.733032？",
+            "op": "ratio",
+            "left": "粒长",
+            "right": "粒宽",
+            "threshold": 1.7330321054659636
+          },
+          {
+            "question": "4π × 面积 ÷ 周长² ≤ 0.8711084？",
+            "op": "circularity",
+            "left": "面积",
+            "right": "周长",
+            "threshold": 0.8711084096401657
+          },
+          {
+            "question": "不对称系数 ≤ 3.2485？",
+            "op": "cut",
+            "left": "不对称系数",
+            "right": "",
+            "threshold": 3.2485
+          },
+          {
+            "question": "沟长 ≤ 5.597？",
+            "op": "cut",
+            "left": "沟长",
+            "right": "",
+            "threshold": 5.5969999999999995
+          },
+          {
+            "question": "粒长 ≤ 5.7585？",
+            "op": "cut",
+            "left": "粒长",
+            "right": "",
+            "threshold": 5.7585
+          },
+          {
+            "question": "周长 ≤ 15.485？",
+            "op": "cut",
+            "left": "周长",
+            "right": "",
+            "threshold": 15.485
+          },
+          {
+            "question": "面积 ≤ 16.7？",
+            "op": "cut",
+            "left": "面积",
+            "right": "",
+            "threshold": 16.7
+          },
+          {
+            "question": "粒宽 ≤ 3.4295？",
+            "op": "cut",
+            "left": "粒宽",
+            "right": "",
+            "threshold": 3.4295
+          },
+          {
+            "question": "粒长 ÷ 粒宽 ≤ 1.730401？",
+            "op": "ratio",
+            "left": "粒长",
+            "right": "粒宽",
+            "threshold": 1.7304008599214953
+          },
+          {
+            "question": "不对称系数 ≤ 2.7125？",
+            "op": "cut",
+            "left": "不对称系数",
+            "right": "",
+            "threshold": 2.7125000000000004
+          },
+          {
+            "question": "4π × 面积 ÷ 周长² ≤ 0.8831535？",
+            "op": "circularity",
+            "left": "面积",
+            "right": "周长",
+            "threshold": 0.8831535269929833
+          }
+        ],
+        "levels": [
+          {
+            "dimensions": 0,
+            "frontier": true,
+            "evaluated": 1,
+            "rules": [],
+            "validation": {
+              "total": 42,
+              "correct": 14,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 0,
+              "fields": 0
+            }
+          },
+          {
+            "dimensions": 1,
+            "frontier": true,
+            "evaluated": 16,
+            "rules": [
+              0
+            ],
+            "validation": {
+              "total": 42,
+              "correct": 28,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 42,
+              "fields": 42
+            }
+          },
+          {
+            "dimensions": 2,
+            "frontier": true,
+            "evaluated": 120,
+            "rules": [
+              0,
+              8
+            ],
+            "validation": {
+              "total": 42,
+              "correct": 40,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 69,
+              "fields": 69
+            }
+          },
+          {
+            "dimensions": 3,
+            "frontier": false,
+            "evaluated": 560,
+            "rules": [
+              0,
+              2,
+              8
+            ],
+            "validation": {
+              "total": 42,
+              "correct": 40,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 69,
+              "fields": 69
+            }
+          },
+          {
+            "dimensions": 4,
+            "frontier": false,
+            "evaluated": 1820,
+            "rules": [
+              0,
+              1,
+              2,
+              8
+            ],
+            "validation": {
+              "total": 42,
+              "correct": 40,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 69,
+              "fields": 69
+            }
+          }
+        ],
+        "tests": [
+          {
+            "loss_pp": 0,
+            "dimensions": 2,
+            "score": {
+              "total": 42,
+              "correct": 36,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 64,
+              "fields": 64
+            }
+          },
+          {
+            "loss_pp": 5,
+            "dimensions": 2,
+            "score": {
+              "total": 42,
+              "correct": 36,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 64,
+              "fields": 64
+            }
+          }
+        ]
+      },
+      {
+        "limits": {
+          "axes": 4,
+          "questions": 3,
+          "fields": 2
+        },
+        "train_n": 126,
+        "pool": [
+          {
+            "question": "周长 ≤ 13.985？",
+            "op": "cut",
+            "left": "周长",
+            "right": "",
+            "threshold": 13.985
+          },
+          {
+            "question": "沟长 ≤ 5.3955？",
+            "op": "cut",
+            "left": "沟长",
+            "right": "",
+            "threshold": 5.3955
+          },
+          {
+            "question": "粒宽 ≤ 3.237？",
+            "op": "cut",
+            "left": "粒宽",
+            "right": "",
+            "threshold": 3.237
+          },
+          {
+            "question": "粒长 ≤ 5.4995？",
+            "op": "cut",
+            "left": "粒长",
+            "right": "",
+            "threshold": 5.499499999999999
+          },
+          {
+            "question": "面积 ≤ 13.435？",
+            "op": "cut",
+            "left": "面积",
+            "right": "",
+            "threshold": 13.434999999999999
+          },
+          {
+            "question": "4π × 面积 ÷ 周长² ≤ 0.8616197？",
+            "op": "circularity",
+            "left": "面积",
+            "right": "周长",
+            "threshold": 0.8616197185976754
+          },
+          {
+            "question": "粒长 ÷ 粒宽 ≤ 1.732868？",
+            "op": "ratio",
+            "left": "粒长",
+            "right": "粒宽",
+            "threshold": 1.732867594362724
+          },
+          {
+            "question": "不对称系数 ≤ 3.256？",
+            "op": "cut",
+            "left": "不对称系数",
+            "right": "",
+            "threshold": 3.256
+          },
+          {
+            "question": "沟长 ≤ 5.574？",
+            "op": "cut",
+            "left": "沟长",
+            "right": "",
+            "threshold": 5.574
+          },
+          {
+            "question": "粒长 ≤ 5.7695？",
+            "op": "cut",
+            "left": "粒长",
+            "right": "",
+            "threshold": 5.7695
+          },
+          {
+            "question": "周长 ≤ 15.17？",
+            "op": "cut",
+            "left": "周长",
+            "right": "",
+            "threshold": 15.17
+          },
+          {
+            "question": "面积 ≤ 16.14？",
+            "op": "cut",
+            "left": "面积",
+            "right": "",
+            "threshold": 16.14
+          },
+          {
+            "question": "粒宽 ≤ 3.378？",
+            "op": "cut",
+            "left": "粒宽",
+            "right": "",
+            "threshold": 3.378
+          },
+          {
+            "question": "不对称系数 ≤ 2.971？",
+            "op": "cut",
+            "left": "不对称系数",
+            "right": "",
+            "threshold": 2.971
+          },
+          {
+            "question": "4π × 面积 ÷ 周长² ≤ 0.8810602？",
+            "op": "circularity",
+            "left": "面积",
+            "right": "周长",
+            "threshold": 0.8810601572523298
+          }
+        ],
+        "levels": [
+          {
+            "dimensions": 0,
+            "frontier": true,
+            "evaluated": 1,
+            "rules": [],
+            "validation": {
+              "total": 42,
+              "correct": 14,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 0,
+              "fields": 0
+            }
+          },
+          {
+            "dimensions": 1,
+            "frontier": true,
+            "evaluated": 15,
+            "rules": [
+              0
+            ],
+            "validation": {
+              "total": 42,
+              "correct": 28,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 42,
+              "fields": 42
+            }
+          },
+          {
+            "dimensions": 2,
+            "frontier": true,
+            "evaluated": 105,
+            "rules": [
+              7,
+              8
+            ],
+            "validation": {
+              "total": 42,
+              "correct": 37,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 71,
+              "fields": 71
+            }
+          },
+          {
+            "dimensions": 3,
+            "frontier": true,
+            "evaluated": 455,
+            "rules": [
+              0,
+              7,
+              8
+            ],
+            "validation": {
+              "total": 42,
+              "correct": 39,
+              "unanimous": 9,
+              "unanimous_correct": 8,
+              "unsupported": 0,
+              "questions": 84,
+              "fields": 84
+            }
+          },
+          {
+            "dimensions": 4,
+            "frontier": false,
+            "evaluated": 1365,
+            "rules": [
+              0,
+              1,
+              7,
+              8
+            ],
+            "validation": {
+              "total": 42,
+              "correct": 39,
+              "unanimous": 9,
+              "unanimous_correct": 8,
+              "unsupported": 0,
+              "questions": 84,
+              "fields": 84
+            }
+          }
+        ],
+        "tests": [
+          {
+            "loss_pp": 0,
+            "dimensions": 3,
+            "score": {
+              "total": 42,
+              "correct": 40,
+              "unanimous": 14,
+              "unanimous_correct": 13,
+              "unsupported": 0,
+              "questions": 84,
+              "fields": 84
+            }
+          },
+          {
+            "loss_pp": 5,
+            "dimensions": 2,
+            "score": {
+              "total": 42,
+              "correct": 35,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 71,
+              "fields": 71
+            }
+          }
+        ]
+      },
+      {
+        "limits": {
+          "axes": 4,
+          "questions": 3,
+          "fields": 2
+        },
+        "train_n": 126,
+        "pool": [
+          {
+            "question": "周长 ≤ 13.985？",
+            "op": "cut",
+            "left": "周长",
+            "right": "",
+            "threshold": 13.985
+          },
+          {
+            "question": "粒宽 ≤ 3.1555？",
+            "op": "cut",
+            "left": "粒宽",
+            "right": "",
+            "threshold": 3.1555
+          },
+          {
+            "question": "面积 ≤ 13.41？",
+            "op": "cut",
+            "left": "面积",
+            "right": "",
+            "threshold": 13.41
+          },
+          {
+            "question": "粒长 ≤ 5.4755？",
+            "op": "cut",
+            "left": "粒长",
+            "right": "",
+            "threshold": 5.4755
+          },
+          {
+            "question": "沟长 ≤ 5.3955？",
+            "op": "cut",
+            "left": "沟长",
+            "right": "",
+            "threshold": 5.3955
+          },
+          {
+            "question": "不对称系数 ≤ 3.5915？",
+            "op": "cut",
+            "left": "不对称系数",
+            "right": "",
+            "threshold": 3.5915
+          },
+          {
+            "question": "4π × 面积 ÷ 周长² ≤ 0.8656558？",
+            "op": "circularity",
+            "left": "面积",
+            "right": "周长",
+            "threshold": 0.8656557873334554
+          },
+          {
+            "question": "粒长 ÷ 粒宽 ≤ 1.730773？",
+            "op": "ratio",
+            "left": "粒长",
+            "right": "粒宽",
+            "threshold": 1.730772942615673
+          },
+          {
+            "question": "沟长 ≤ 5.5725？",
+            "op": "cut",
+            "left": "沟长",
+            "right": "",
+            "threshold": 5.5725
+          },
+          {
+            "question": "周长 ≤ 15.055？",
+            "op": "cut",
+            "left": "周长",
+            "right": "",
+            "threshold": 15.055
+          },
+          {
+            "question": "粒长 ≤ 5.8385？",
+            "op": "cut",
+            "left": "粒长",
+            "right": "",
+            "threshold": 5.8385
+          },
+          {
+            "question": "面积 ≤ 16.14？",
+            "op": "cut",
+            "left": "面积",
+            "right": "",
+            "threshold": 16.14
+          },
+          {
+            "question": "粒宽 ≤ 3.4665？",
+            "op": "cut",
+            "left": "粒宽",
+            "right": "",
+            "threshold": 3.4665
+          },
+          {
+            "question": "不对称系数 ≤ 2.8255？",
+            "op": "cut",
+            "left": "不对称系数",
+            "right": "",
+            "threshold": 2.8255
+          },
+          {
+            "question": "4π × 面积 ÷ 周长² ≤ 0.8807948？",
+            "op": "circularity",
+            "left": "面积",
+            "right": "周长",
+            "threshold": 0.880794819138653
+          },
+          {
+            "question": "粒长 ÷ 粒宽 ≤ 1.703318？",
+            "op": "ratio",
+            "left": "粒长",
+            "right": "粒宽",
+            "threshold": 1.7033182524527304
+          }
+        ],
+        "levels": [
+          {
+            "dimensions": 0,
+            "frontier": true,
+            "evaluated": 1,
+            "rules": [],
+            "validation": {
+              "total": 42,
+              "correct": 14,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 0,
+              "fields": 0
+            }
+          },
+          {
+            "dimensions": 1,
+            "frontier": true,
+            "evaluated": 16,
+            "rules": [
+              0
+            ],
+            "validation": {
+              "total": 42,
+              "correct": 28,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 42,
+              "fields": 42
+            }
+          },
+          {
+            "dimensions": 2,
+            "frontier": true,
+            "evaluated": 120,
+            "rules": [
+              2,
+              8
+            ],
+            "validation": {
+              "total": 42,
+              "correct": 41,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 69,
+              "fields": 69
+            }
+          },
+          {
+            "dimensions": 3,
+            "frontier": false,
+            "evaluated": 560,
+            "rules": [
+              0,
+              2,
+              8
+            ],
+            "validation": {
+              "total": 42,
+              "correct": 41,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 69,
+              "fields": 69
+            }
+          },
+          {
+            "dimensions": 4,
+            "frontier": false,
+            "evaluated": 1820,
+            "rules": [
+              0,
+              2,
+              3,
+              8
+            ],
+            "validation": {
+              "total": 42,
+              "correct": 41,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 69,
+              "fields": 69
+            }
+          }
+        ],
+        "tests": [
+          {
+            "loss_pp": 0,
+            "dimensions": 2,
+            "score": {
+              "total": 42,
+              "correct": 36,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 65,
+              "fields": 65
+            }
+          },
+          {
+            "loss_pp": 5,
+            "dimensions": 2,
+            "score": {
+              "total": 42,
+              "correct": 36,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 65,
+              "fields": 65
+            }
+          }
+        ]
+      }
+    ],
+    "totals": [
+      {
+        "loss_pp": 0,
+        "dimensions": [
+          3,
+          3,
+          2,
+          3,
+          2
+        ],
+        "score": {
+          "total": 210,
+          "correct": 190,
+          "unanimous": 14,
+          "unanimous_correct": 13,
+          "unsupported": 0,
+          "questions": 381,
+          "fields": 381
+        }
+      },
+      {
+        "loss_pp": 5,
+        "dimensions": [
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "score": {
+          "total": 210,
+          "correct": 182,
+          "unanimous": 0,
+          "unanimous_correct": 0,
+          "unsupported": 0,
+          "questions": 339,
+          "fields": 339
+        }
+      }
+    ]
+  }
+]

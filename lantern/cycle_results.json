@@ -1,0 +1,5735 @@
+[
+  {
+    "name": "天平",
+    "goal": "判断天平左倾、平衡或右倾",
+    "source": "https://doi.org/10.24432/C5488X",
+    "design": [
+      {
+        "op": "cut",
+        "left": "左重",
+        "right": "",
+        "scope": "同一根理想天平",
+        "goal": "判断天平左倾、平衡或右倾",
+        "evidence": "https://doi.org/10.24432/C5488X",
+        "rationale": "先检验每侧的重量或与支点的距离能否单独区分倾向。",
+        "principle": {
+          "key": "observed",
+          "discipline": "直接观测对照",
+          "premise": "材料将同一根理想天平的左重记作可事先观测的量。可独立检验它的区分能力。",
+          "condition": "仅使用决策前取得的左重，测量口径为 weight_step。",
+          "prediction": "检验只按左重划分时能否减少判断天平左倾、平衡或右倾的误判。",
+          "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+          "source": "https://doi.org/10.24432/C5488X"
+        }
+      },
+      {
+        "op": "cut",
+        "left": "左距",
+        "right": "",
+        "scope": "同一根理想天平",
+        "goal": "判断天平左倾、平衡或右倾",
+        "evidence": "https://doi.org/10.24432/C5488X",
+        "rationale": "先检验每侧的重量或与支点的距离能否单独区分倾向。",
+        "principle": {
+          "key": "observed",
+          "discipline": "直接观测对照",
+          "premise": "材料将同一根理想天平的左距记作可事先观测的量。可独立检验它的区分能力。",
+          "condition": "仅使用决策前取得的左距，测量口径为 length_step。",
+          "prediction": "检验只按左距划分时能否减少判断天平左倾、平衡或右倾的误判。",
+          "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+          "source": "https://doi.org/10.24432/C5488X"
+        }
+      },
+      {
+        "op": "cut",
+        "left": "右重",
+        "right": "",
+        "scope": "同一根理想天平",
+        "goal": "判断天平左倾、平衡或右倾",
+        "evidence": "https://doi.org/10.24432/C5488X",
+        "rationale": "先检验每侧的重量或与支点的距离能否单独区分倾向。",
+        "principle": {
+          "key": "observed",
+          "discipline": "直接观测对照",
+          "premise": "材料将同一根理想天平的右重记作可事先观测的量。可独立检验它的区分能力。",
+          "condition": "仅使用决策前取得的右重，测量口径为 weight_step。",
+          "prediction": "检验只按右重划分时能否减少判断天平左倾、平衡或右倾的误判。",
+          "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+          "source": "https://doi.org/10.24432/C5488X"
+        }
+      },
+      {
+        "op": "cut",
+        "left": "右距",
+        "right": "",
+        "scope": "同一根理想天平",
+        "goal": "判断天平左倾、平衡或右倾",
+        "evidence": "https://doi.org/10.24432/C5488X",
+        "rationale": "先检验每侧的重量或与支点的距离能否单独区分倾向。",
+        "principle": {
+          "key": "observed",
+          "discipline": "直接观测对照",
+          "premise": "材料将同一根理想天平的右距记作可事先观测的量。可独立检验它的区分能力。",
+          "condition": "仅使用决策前取得的右距，测量口径为 length_step。",
+          "prediction": "检验只按右距划分时能否减少判断天平左倾、平衡或右倾的误判。",
+          "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+          "source": "https://doi.org/10.24432/C5488X"
+        }
+      },
+      {
+        "op": "cut",
+        "left": {
+          "load": "左重",
+          "arm": "左距"
+        },
+        "right": "",
+        "scope": "同一根理想天平",
+        "goal": "判断天平左倾、平衡或右倾",
+        "evidence": "https://doi.org/10.24432/C5488X",
+        "rationale": "载荷垂直于水平杠杆，重量和距离各有统一刻度，可在同侧计算相对力矩。",
+        "principle": {
+          "key": "moment",
+          "discipline": "经典力学与力矩",
+          "premise": "在同一侧，垂直载荷大小乘以力臂得到力矩大小。用相同的单位刻度，可比较相对力矩。",
+          "condition": "同一根水平杠杆、同侧载荷和力臂。两侧分别采用相同的正整数重量格、距离格。",
+          "prediction": "同侧重量加倍、力臂减半时力矩大小相同。检验单侧力矩能否帮助预测倾向。",
+          "refutation": "若刻度比例不同、存在额外力矩或力臂取错，应重新建模。",
+          "source": "https://openstax.org/books/university-physics-volume-1/pages/10-6-torque"
+        }
+      },
+      {
+        "op": "cut",
+        "left": {
+          "load": "右重",
+          "arm": "右距"
+        },
+        "right": "",
+        "scope": "同一根理想天平",
+        "goal": "判断天平左倾、平衡或右倾",
+        "evidence": "https://doi.org/10.24432/C5488X",
+        "rationale": "载荷垂直于水平杠杆，重量和距离各有统一刻度，可在同侧计算相对力矩。",
+        "principle": {
+          "key": "moment",
+          "discipline": "经典力学与力矩",
+          "premise": "在同一侧，垂直载荷大小乘以力臂得到力矩大小。用相同的单位刻度，可比较相对力矩。",
+          "condition": "同一根水平杠杆、同侧载荷和力臂。两侧分别采用相同的正整数重量格、距离格。",
+          "prediction": "同侧重量加倍、力臂减半时力矩大小相同。检验单侧力矩能否帮助预测倾向。",
+          "refutation": "若刻度比例不同、存在额外力矩或力臂取错，应重新建模。",
+          "source": "https://openstax.org/books/university-physics-volume-1/pages/10-6-torque"
+        }
+      },
+      {
+        "op": "order",
+        "left": "左重",
+        "right": "右重",
+        "scope": "同一根理想天平",
+        "goal": "判断天平左倾、平衡或右倾",
+        "evidence": "https://doi.org/10.24432/C5488X",
+        "rationale": "两侧相反且无其他外力矩。比较两侧同类量的大小顺序能否区分三种状态。",
+        "principle": {
+          "key": "order",
+          "discipline": "比较测量与转动平衡",
+          "premise": "同种同尺度的量可以比较大小。静止的理想杠杆绕支点的合力矩为零。",
+          "condition": "同一过程、左右相反两侧、相同测量角色和刻度。仅在两侧力矩方向相反且无其他力矩时检验平衡条件。",
+          "prediction": "左右互换应反转大小顺序，相等关系不变。比较原始量或力矩的哪种顺序更能分开结果。",
+          "refutation": "若反转左右后结果不符合预期，或留出集混淆未减少，需检查适用条件和预测价值。",
+          "source": "https://openstax.org/books/university-physics-volume-1/pages/12-1-conditions-for-static-equilibrium"
+        }
+      },
+      {
+        "op": "order",
+        "left": "左距",
+        "right": "右距",
+        "scope": "同一根理想天平",
+        "goal": "判断天平左倾、平衡或右倾",
+        "evidence": "https://doi.org/10.24432/C5488X",
+        "rationale": "两侧相反且无其他外力矩。比较两侧同类量的大小顺序能否区分三种状态。",
+        "principle": {
+          "key": "order",
+          "discipline": "比较测量与转动平衡",
+          "premise": "同种同尺度的量可以比较大小。静止的理想杠杆绕支点的合力矩为零。",
+          "condition": "同一过程、左右相反两侧、相同测量角色和刻度。仅在两侧力矩方向相反且无其他力矩时检验平衡条件。",
+          "prediction": "左右互换应反转大小顺序，相等关系不变。比较原始量或力矩的哪种顺序更能分开结果。",
+          "refutation": "若反转左右后结果不符合预期，或留出集混淆未减少，需检查适用条件和预测价值。",
+          "source": "https://openstax.org/books/university-physics-volume-1/pages/12-1-conditions-for-static-equilibrium"
+        }
+      },
+      {
+        "op": "order",
+        "left": {
+          "load": "左重",
+          "arm": "左距"
+        },
+        "right": {
+          "load": "右重",
+          "arm": "右距"
+        },
+        "scope": "同一根理想天平",
+        "goal": "判断天平左倾、平衡或右倾",
+        "evidence": "https://doi.org/10.24432/C5488X",
+        "rationale": "两侧相反且无其他外力矩。比较两侧同类量的大小顺序能否区分三种状态。",
+        "principle": {
+          "key": "order",
+          "discipline": "比较测量与转动平衡",
+          "premise": "同种同尺度的量可以比较大小。静止的理想杠杆绕支点的合力矩为零。",
+          "condition": "同一过程、左右相反两侧、相同测量角色和刻度。仅在两侧力矩方向相反且无其他力矩时检验平衡条件。",
+          "prediction": "左右互换应反转大小顺序，相等关系不变。比较原始量或力矩的哪种顺序更能分开结果。",
+          "refutation": "若反转左右后结果不符合预期，或留出集混淆未减少，需检查适用条件和预测价值。",
+          "source": "https://openstax.org/books/university-physics-volume-1/pages/12-1-conditions-for-static-equilibrium"
+        }
+      }
+    ],
+    "splits": [
+      {
+        "limits": {
+          "max_axes": 4,
+          "budget": 4,
+          "max_fields": 4
+        },
+        "stop": "resolved",
+        "pool": [
+          {
+            "op": "cut",
+            "left": {
+              "load": "右重",
+              "arm": "右距"
+            },
+            "right": "",
+            "threshold": 7.0
+          },
+          {
+            "op": "cut",
+            "left": {
+              "load": "左重",
+              "arm": "左距"
+            },
+            "right": "",
+            "threshold": 7.0
+          },
+          {
+            "op": "order",
+            "left": "左重",
+            "right": "右重",
+            "threshold": null
+          },
+          {
+            "op": "order",
+            "left": "左距",
+            "right": "右距",
+            "threshold": null
+          },
+          {
+            "op": "cut",
+            "left": "右重",
+            "right": "",
+            "threshold": 2.5
+          },
+          {
+            "op": "cut",
+            "left": "左重",
+            "right": "",
+            "threshold": 2.5
+          },
+          {
+            "op": "cut",
+            "left": "右距",
+            "right": "",
+            "threshold": 2.5
+          },
+          {
+            "op": "cut",
+            "left": "左距",
+            "right": "",
+            "threshold": 2.5
+          },
+          {
+            "op": "cut",
+            "left": {
+              "load": "左重",
+              "arm": "左距"
+            },
+            "right": "",
+            "threshold": 13.5
+          },
+          {
+            "op": "cut",
+            "left": "左重",
+            "right": "",
+            "threshold": 1.5
+          },
+          {
+            "op": "cut",
+            "left": "左距",
+            "right": "",
+            "threshold": 4.5
+          },
+          {
+            "op": "cut",
+            "left": "右距",
+            "right": "",
+            "threshold": 3.5
+          },
+          {
+            "op": "cut",
+            "left": "右重",
+            "right": "",
+            "threshold": 3.5
+          },
+          {
+            "op": "cut",
+            "left": {
+              "load": "右重",
+              "arm": "右距"
+            },
+            "right": "",
+            "threshold": 13.5
+          },
+          {
+            "op": "order",
+            "left": {
+              "load": "左重",
+              "arm": "左距"
+            },
+            "right": {
+              "load": "右重",
+              "arm": "右距"
+            },
+            "threshold": null
+          },
+          {
+            "op": "cut",
+            "left": {
+              "load": "左重",
+              "arm": "左距"
+            },
+            "right": "",
+            "threshold": 4.5
+          },
+          {
+            "op": "cut",
+            "left": {
+              "load": "右重",
+              "arm": "右距"
+            },
+            "right": "",
+            "threshold": 3.5
+          }
+        ],
+        "cycles": [
+          {
+            "pool": 14,
+            "combinations": 1471,
+            "guide": [
+              "（右重 × 右距） ≤ 7？",
+              "左重与右重，哪一项更大，还是相等？",
+              "左距与右距，哪一项更大，还是相等？",
+              "左重 ≤ 1.5？"
+            ],
+            "training": {
+              "total": 375,
+              "correct": 334,
+              "unanimous": 86,
+              "unanimous_correct": 86,
+              "unsupported": 0,
+              "questions": 830,
+              "fields": 1278
+            },
+            "ambiguous_paths": 4,
+            "training_pairs": 2627,
+            "additions": [],
+            "frontier": [
+              [
+                0,
+                57
+              ],
+              [
+                1,
+                90
+              ],
+              [
+                2,
+                99
+              ],
+              [
+                3,
+                108
+              ],
+              [
+                4,
+                111
+              ]
+            ],
+            "selected": [
+              "左重与右重，哪一项更大，还是相等？",
+              "左距与右距，哪一项更大，还是相等？",
+              "右重 ≤ 2.5？",
+              "左重 ≤ 2.5？"
+            ],
+            "validation": {
+              "total": 125,
+              "correct": 111,
+              "unanimous": 47,
+              "unanimous_correct": 47,
+              "unsupported": 0,
+              "questions": 280,
+              "fields": 376
+            }
+          },
+          {
+            "pool": 17,
+            "combinations": 3214,
+            "guide": [
+              "（左重 × 左距）与（右重 × 右距），哪一项更大，还是相等？"
+            ],
+            "training": {
+              "total": 375,
+              "correct": 375,
+              "unanimous": 375,
+              "unanimous_correct": 375,
+              "unsupported": 0,
+              "questions": 375,
+              "fields": 1500
+            },
+            "ambiguous_paths": 0,
+            "training_pairs": 0,
+            "additions": [
+              {
+                "question": "（左重 × 左距）与（右重 × 右距），哪一项更大，还是相等？",
+                "origin": "relation",
+                "rows": 375,
+                "principle": "order",
+                "depth": 2,
+                "pairs_split": 40527,
+                "errors_removed": 204
+              },
+              {
+                "question": "（左重 × 左距） ≤ 4.5？",
+                "origin": "path",
+                "rows": 37,
+                "principle": "moment",
+                "depth": 1,
+                "pairs_split": 236,
+                "errors_removed": 4
+              },
+              {
+                "question": "（右重 × 右距） ≤ 3.5？",
+                "origin": "path",
+                "rows": 30,
+                "principle": "moment",
+                "depth": 1,
+                "pairs_split": 96,
+                "errors_removed": 3
+              }
+            ],
+            "frontier": [
+              [
+                0,
+                57
+              ],
+              [
+                1,
+                125
+              ]
+            ],
+            "selected": [
+              "（左重 × 左距）与（右重 × 右距），哪一项更大，还是相等？"
+            ],
+            "validation": {
+              "total": 125,
+              "correct": 125,
+              "unanimous": 125,
+              "unanimous_correct": 125,
+              "unsupported": 0,
+              "questions": 125,
+              "fields": 500
+            }
+          }
+        ],
+        "audit": {
+          "first": {
+            "rules": [
+              {
+                "op": "order",
+                "left": "左重",
+                "right": "右重",
+                "threshold": null
+              },
+              {
+                "op": "order",
+                "left": "左距",
+                "right": "右距",
+                "threshold": null
+              },
+              {
+                "op": "cut",
+                "left": "右重",
+                "right": "",
+                "threshold": 2.5
+              },
+              {
+                "op": "cut",
+                "left": "左重",
+                "right": "",
+                "threshold": 2.5
+              }
+            ],
+            "questions": [
+              "左重与右重，哪一项更大，还是相等？",
+              "左距与右距，哪一项更大，还是相等？",
+              "右重 ≤ 2.5？",
+              "左重 ≤ 2.5？"
+            ],
+            "validation": {
+              "total": 125,
+              "correct": 111,
+              "unanimous": 47,
+              "unanimous_correct": 47,
+              "unsupported": 0,
+              "questions": 280,
+              "fields": 376
+            },
+            "test": {
+              "total": 125,
+              "correct": 115,
+              "unanimous": 45,
+              "unanimous_correct": 45,
+              "unsupported": 0,
+              "questions": 274,
+              "fields": 356
+            }
+          },
+          "final": {
+            "rules": [
+              {
+                "op": "order",
+                "left": {
+                  "load": "左重",
+                  "arm": "左距"
+                },
+                "right": {
+                  "load": "右重",
+                  "arm": "右距"
+                },
+                "threshold": null
+              }
+            ],
+            "questions": [
+              "（左重 × 左距）与（右重 × 右距），哪一项更大，还是相等？"
+            ],
+            "validation": {
+              "total": 125,
+              "correct": 125,
+              "unanimous": 125,
+              "unanimous_correct": 125,
+              "unsupported": 0,
+              "questions": 125,
+              "fields": 500
+            },
+            "test": {
+              "total": 125,
+              "correct": 125,
+              "unanimous": 125,
+              "unanimous_correct": 125,
+              "unsupported": 0,
+              "questions": 125,
+              "fields": 500
+            }
+          },
+          "raw": {
+            "rules": [
+              {
+                "op": "cut",
+                "left": "右重",
+                "right": "",
+                "threshold": 2.5
+              },
+              {
+                "op": "cut",
+                "left": "左重",
+                "right": "",
+                "threshold": 2.5
+              },
+              {
+                "op": "cut",
+                "left": "左距",
+                "right": "",
+                "threshold": 2.5
+              },
+              {
+                "op": "cut",
+                "left": "右距",
+                "right": "",
+                "threshold": 1.5
+              }
+            ],
+            "questions": [
+              "右重 ≤ 2.5？",
+              "左重 ≤ 2.5？",
+              "左距 ≤ 2.5？",
+              "右距 ≤ 1.5？"
+            ],
+            "validation": {
+              "total": 125,
+              "correct": 104,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 358,
+              "fields": 358
+            },
+            "test": {
+              "total": 125,
+              "correct": 101,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 370,
+              "fields": 370
+            }
+          },
+          "first_level_only": {
+            "rules": [
+              {
+                "op": "order",
+                "left": "左重",
+                "right": "右重",
+                "threshold": null
+              },
+              {
+                "op": "order",
+                "left": "左距",
+                "right": "右距",
+                "threshold": null
+              },
+              {
+                "op": "cut",
+                "left": "右重",
+                "right": "",
+                "threshold": 2.5
+              },
+              {
+                "op": "cut",
+                "left": "左重",
+                "right": "",
+                "threshold": 2.5
+              }
+            ],
+            "questions": [
+              "左重与右重，哪一项更大，还是相等？",
+              "左距与右距，哪一项更大，还是相等？",
+              "右重 ≤ 2.5？",
+              "左重 ≤ 2.5？"
+            ],
+            "validation": {
+              "total": 125,
+              "correct": 111,
+              "unanimous": 47,
+              "unanimous_correct": 47,
+              "unsupported": 0,
+              "questions": 280,
+              "fields": 376
+            },
+            "test": {
+              "total": 125,
+              "correct": 115,
+              "unanimous": 45,
+              "unanimous_correct": 45,
+              "unsupported": 0,
+              "questions": 274,
+              "fields": 356
+            }
+          },
+          "three_inputs": {
+            "rules": [
+              {
+                "op": "cut",
+                "left": "右重",
+                "right": "",
+                "threshold": 2.5
+              },
+              {
+                "op": "cut",
+                "left": "左重",
+                "right": "",
+                "threshold": 2.5
+              },
+              {
+                "op": "cut",
+                "left": "右距",
+                "right": "",
+                "threshold": 2.5
+              }
+            ],
+            "questions": [
+              "右重 ≤ 2.5？",
+              "左重 ≤ 2.5？",
+              "右距 ≤ 2.5？"
+            ],
+            "validation": {
+              "total": 125,
+              "correct": 102,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 295,
+              "fields": 295
+            },
+            "test": {
+              "total": 125,
+              "correct": 95,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 303,
+              "fields": 303
+            }
+          },
+          "all_at_once": {
+            "rules": [
+              {
+                "op": "order",
+                "left": {
+                  "load": "左重",
+                  "arm": "左距"
+                },
+                "right": {
+                  "load": "右重",
+                  "arm": "右距"
+                },
+                "threshold": null
+              }
+            ],
+            "questions": [
+              "（左重 × 左距）与（右重 × 右距），哪一项更大，还是相等？"
+            ],
+            "validation": {
+              "total": 125,
+              "correct": 125,
+              "unanimous": 125,
+              "unanimous_correct": 125,
+              "unsupported": 0,
+              "questions": 125,
+              "fields": 500
+            },
+            "test": {
+              "total": 125,
+              "correct": 125,
+              "unanimous": 125,
+              "unanimous_correct": 125,
+              "unsupported": 0,
+              "questions": 125,
+              "fields": 500
+            }
+          }
+        }
+      }
+    ],
+    "totals": {
+      "first": {
+        "total": 125,
+        "correct": 115,
+        "unanimous": 45,
+        "unanimous_correct": 45,
+        "unsupported": 0,
+        "questions": 274,
+        "fields": 356
+      },
+      "final": {
+        "total": 125,
+        "correct": 125,
+        "unanimous": 125,
+        "unanimous_correct": 125,
+        "unsupported": 0,
+        "questions": 125,
+        "fields": 500
+      },
+      "raw": {
+        "total": 125,
+        "correct": 101,
+        "unanimous": 0,
+        "unanimous_correct": 0,
+        "unsupported": 0,
+        "questions": 370,
+        "fields": 370
+      },
+      "first_level_only": {
+        "total": 125,
+        "correct": 115,
+        "unanimous": 45,
+        "unanimous_correct": 45,
+        "unsupported": 0,
+        "questions": 274,
+        "fields": 356
+      },
+      "three_inputs": {
+        "total": 125,
+        "correct": 95,
+        "unanimous": 0,
+        "unanimous_correct": 0,
+        "unsupported": 0,
+        "questions": 303,
+        "fields": 303
+      },
+      "all_at_once": {
+        "total": 125,
+        "correct": 125,
+        "unanimous": 125,
+        "unanimous_correct": 125,
+        "unsupported": 0,
+        "questions": 125,
+        "fields": 500
+      }
+    }
+  },
+  {
+    "name": "企鹅",
+    "goal": "区分企鹅种类",
+    "source": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+    "design": [
+      {
+        "op": "cut",
+        "left": "喙长",
+        "right": "",
+        "scope": "喙",
+        "goal": "区分企鹅种类",
+        "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+        "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+        "principle": {
+          "key": "observed",
+          "discipline": "形态测量",
+          "premise": "材料将喙的喙长记作可事先观测的量。可独立检验它的区分能力。",
+          "condition": "仅使用决策前取得的喙长，测量口径为 mm。",
+          "prediction": "检验只按喙长划分时能否减少区分企鹅种类的误判。",
+          "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      },
+      {
+        "op": "cut",
+        "left": "喙深",
+        "right": "",
+        "scope": "喙",
+        "goal": "区分企鹅种类",
+        "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+        "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+        "principle": {
+          "key": "observed",
+          "discipline": "形态测量",
+          "premise": "材料将喙的喙深记作可事先观测的量。可独立检验它的区分能力。",
+          "condition": "仅使用决策前取得的喙深，测量口径为 mm。",
+          "prediction": "检验只按喙深划分时能否减少区分企鹅种类的误判。",
+          "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      },
+      {
+        "op": "cut",
+        "left": "鳍长",
+        "right": "",
+        "scope": "鳍",
+        "goal": "区分企鹅种类",
+        "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+        "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+        "principle": {
+          "key": "observed",
+          "discipline": "形态测量",
+          "premise": "材料将鳍的鳍长记作可事先观测的量。可独立检验它的区分能力。",
+          "condition": "仅使用决策前取得的鳍长，测量口径为 mm。",
+          "prediction": "检验只按鳍长划分时能否减少区分企鹅种类的误判。",
+          "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      },
+      {
+        "op": "cut",
+        "left": "体重",
+        "right": "",
+        "scope": "个体",
+        "goal": "区分企鹅种类",
+        "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+        "rationale": "先以记录的形态尺寸和体重作为物种区分基线。",
+        "principle": {
+          "key": "observed",
+          "discipline": "形态测量",
+          "premise": "材料将个体的体重记作可事先观测的量。可独立检验它的区分能力。",
+          "condition": "仅使用决策前取得的体重，测量口径为 g。",
+          "prediction": "检验只按体重划分时能否减少区分企鹅种类的误判。",
+          "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      },
+      {
+        "op": "ratio",
+        "left": "喙长",
+        "right": "喙深",
+        "scope": "喙",
+        "goal": "区分企鹅种类",
+        "evidence": "https://allisonhorst.github.io/palmerpenguins/reference/penguins.html",
+        "rationale": "检验同一鸟喙的相对细长度能否在绝对尺寸重叠时区分物种。",
+        "principle": {
+          "key": "shape",
+          "discipline": "相似几何与形态测量",
+          "premise": "同一结构纵向和横向测量同时放大 k 倍，二者之比不变。",
+          "condition": "同一部位，取向明确，长度单位一致且为正。异速生长时仍可能依赖个体大小。",
+          "prediction": "同时等比放大不改变形状指标。若类别的相对形状不同，比值可能分开原先混淆的样本。",
+          "refutation": "等比缩放改变比值时检查测量。独立样本误判未减少时不支持该任务的增益猜想。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      }
+    ],
+    "splits": [
+      {
+        "limits": {
+          "max_axes": 4,
+          "budget": 3,
+          "max_fields": 2
+        },
+        "stop": "resolved",
+        "pool": [
+          {
+            "op": "ratio",
+            "left": "喙长",
+            "right": "喙深",
+            "threshold": 2.39653847385443
+          },
+          {
+            "op": "cut",
+            "left": "鳍长",
+            "right": "",
+            "threshold": 199.5
+          },
+          {
+            "op": "cut",
+            "left": "喙深",
+            "right": "",
+            "threshold": 16.65
+          },
+          {
+            "op": "cut",
+            "left": "喙长",
+            "right": "",
+            "threshold": 42.65
+          },
+          {
+            "op": "cut",
+            "left": "体重",
+            "right": "",
+            "threshold": 4325.0
+          },
+          {
+            "op": "cut",
+            "left": "鳍长",
+            "right": "",
+            "threshold": 204.0
+          },
+          {
+            "op": "cut",
+            "left": "喙深",
+            "right": "",
+            "threshold": 16.450000000000003
+          },
+          {
+            "op": "ratio",
+            "left": "喙长",
+            "right": "喙深",
+            "threshold": 2.9016539618155113
+          },
+          {
+            "op": "cut",
+            "left": "体重",
+            "right": "",
+            "threshold": 4175.0
+          },
+          {
+            "op": "cut",
+            "left": "喙长",
+            "right": "",
+            "threshold": 50.25
+          }
+        ],
+        "cycles": [
+          {
+            "pool": 10,
+            "combinations": 386,
+            "guide": [
+              "喙长 ÷ 喙深 ≤ 2.396538？",
+              "体重 ≤ 4325？",
+              "喙深 ≤ 16.45？",
+              "喙长 ≤ 50.25？"
+            ],
+            "training": {
+              "total": 109,
+              "correct": 109,
+              "unanimous": 109,
+              "unanimous_correct": 109,
+              "unsupported": 0,
+              "questions": 266,
+              "fields": 218
+            },
+            "ambiguous_paths": 0,
+            "training_pairs": 0,
+            "additions": [],
+            "frontier": [
+              [
+                0,
+                50
+              ],
+              [
+                1,
+                94
+              ],
+              [
+                2,
+                109
+              ]
+            ],
+            "selected": [
+              "喙长 ÷ 喙深 ≤ 2.396538？",
+              "喙深 ≤ 16.45？"
+            ],
+            "validation": {
+              "total": 114,
+              "correct": 109,
+              "unanimous": 91,
+              "unanimous_correct": 91,
+              "unsupported": 0,
+              "questions": 181,
+              "fields": 228
+            }
+          }
+        ],
+        "audit": {
+          "first": {
+            "rules": [
+              {
+                "op": "ratio",
+                "left": "喙长",
+                "right": "喙深",
+                "threshold": 2.39653847385443
+              },
+              {
+                "op": "cut",
+                "left": "喙深",
+                "right": "",
+                "threshold": 16.450000000000003
+              }
+            ],
+            "questions": [
+              "喙长 ÷ 喙深 ≤ 2.396538？",
+              "喙深 ≤ 16.45？"
+            ],
+            "validation": {
+              "total": 114,
+              "correct": 109,
+              "unanimous": 91,
+              "unanimous_correct": 91,
+              "unsupported": 0,
+              "questions": 181,
+              "fields": 228
+            },
+            "test": {
+              "total": 119,
+              "correct": 111,
+              "unanimous": 91,
+              "unanimous_correct": 89,
+              "unsupported": 0,
+              "questions": 186,
+              "fields": 238
+            }
+          },
+          "final": {
+            "rules": [
+              {
+                "op": "ratio",
+                "left": "喙长",
+                "right": "喙深",
+                "threshold": 2.39653847385443
+              },
+              {
+                "op": "cut",
+                "left": "喙深",
+                "right": "",
+                "threshold": 16.450000000000003
+              }
+            ],
+            "questions": [
+              "喙长 ÷ 喙深 ≤ 2.396538？",
+              "喙深 ≤ 16.45？"
+            ],
+            "validation": {
+              "total": 114,
+              "correct": 109,
+              "unanimous": 91,
+              "unanimous_correct": 91,
+              "unsupported": 0,
+              "questions": 181,
+              "fields": 228
+            },
+            "test": {
+              "total": 119,
+              "correct": 111,
+              "unanimous": 91,
+              "unanimous_correct": 89,
+              "unsupported": 0,
+              "questions": 186,
+              "fields": 238
+            }
+          }
+        }
+      }
+    ],
+    "totals": {
+      "first": {
+        "total": 119,
+        "correct": 111,
+        "unanimous": 91,
+        "unanimous_correct": 89,
+        "unsupported": 0,
+        "questions": 186,
+        "fields": 238
+      },
+      "final": {
+        "total": 119,
+        "correct": 111,
+        "unanimous": 91,
+        "unanimous_correct": 89,
+        "unsupported": 0,
+        "questions": 186,
+        "fields": 238
+      }
+    }
+  },
+  {
+    "name": "鸢尾花",
+    "goal": "区分鸢尾花种类",
+    "source": "https://archive.ics.uci.edu/dataset/53/iris",
+    "design": [
+      {
+        "op": "cut",
+        "left": "萼片长",
+        "right": "",
+        "scope": "萼片",
+        "goal": "区分鸢尾花种类",
+        "evidence": "https://archive.ics.uci.edu/dataset/53/iris",
+        "rationale": "用花器官的直接尺寸建立分类基线。",
+        "principle": {
+          "key": "observed",
+          "discipline": "形态测量",
+          "premise": "材料将萼片的萼片长记作可事先观测的量。可独立检验它的区分能力。",
+          "condition": "仅使用决策前取得的萼片长，测量口径为 cm。",
+          "prediction": "检验只按萼片长划分时能否减少区分鸢尾花种类的误判。",
+          "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      },
+      {
+        "op": "cut",
+        "left": "萼片宽",
+        "right": "",
+        "scope": "萼片",
+        "goal": "区分鸢尾花种类",
+        "evidence": "https://archive.ics.uci.edu/dataset/53/iris",
+        "rationale": "用花器官的直接尺寸建立分类基线。",
+        "principle": {
+          "key": "observed",
+          "discipline": "形态测量",
+          "premise": "材料将萼片的萼片宽记作可事先观测的量。可独立检验它的区分能力。",
+          "condition": "仅使用决策前取得的萼片宽，测量口径为 cm。",
+          "prediction": "检验只按萼片宽划分时能否减少区分鸢尾花种类的误判。",
+          "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      },
+      {
+        "op": "cut",
+        "left": "花瓣长",
+        "right": "",
+        "scope": "花瓣",
+        "goal": "区分鸢尾花种类",
+        "evidence": "https://archive.ics.uci.edu/dataset/53/iris",
+        "rationale": "用花器官的直接尺寸建立分类基线。",
+        "principle": {
+          "key": "observed",
+          "discipline": "形态测量",
+          "premise": "材料将花瓣的花瓣长记作可事先观测的量。可独立检验它的区分能力。",
+          "condition": "仅使用决策前取得的花瓣长，测量口径为 cm。",
+          "prediction": "检验只按花瓣长划分时能否减少区分鸢尾花种类的误判。",
+          "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      },
+      {
+        "op": "cut",
+        "left": "花瓣宽",
+        "right": "",
+        "scope": "花瓣",
+        "goal": "区分鸢尾花种类",
+        "evidence": "https://archive.ics.uci.edu/dataset/53/iris",
+        "rationale": "用花器官的直接尺寸建立分类基线。",
+        "principle": {
+          "key": "observed",
+          "discipline": "形态测量",
+          "premise": "材料将花瓣的花瓣宽记作可事先观测的量。可独立检验它的区分能力。",
+          "condition": "仅使用决策前取得的花瓣宽，测量口径为 cm。",
+          "prediction": "检验只按花瓣宽划分时能否减少区分鸢尾花种类的误判。",
+          "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      },
+      {
+        "op": "ratio",
+        "left": "萼片长",
+        "right": "萼片宽",
+        "scope": "萼片",
+        "goal": "区分鸢尾花种类",
+        "evidence": "https://archive.ics.uci.edu/dataset/53/iris",
+        "rationale": "检验花瓣或萼片自身的狭长程度能否补充绝对尺寸。",
+        "principle": {
+          "key": "shape",
+          "discipline": "相似几何与形态测量",
+          "premise": "同一结构纵向和横向测量同时放大 k 倍，二者之比不变。",
+          "condition": "同一部位，取向明确，长度单位一致且为正。异速生长时仍可能依赖个体大小。",
+          "prediction": "同时等比放大不改变形状指标。若类别的相对形状不同，比值可能分开原先混淆的样本。",
+          "refutation": "等比缩放改变比值时检查测量。独立样本误判未减少时不支持该任务的增益猜想。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      },
+      {
+        "op": "ratio",
+        "left": "花瓣长",
+        "right": "花瓣宽",
+        "scope": "花瓣",
+        "goal": "区分鸢尾花种类",
+        "evidence": "https://archive.ics.uci.edu/dataset/53/iris",
+        "rationale": "检验花瓣或萼片自身的狭长程度能否补充绝对尺寸。",
+        "principle": {
+          "key": "shape",
+          "discipline": "相似几何与形态测量",
+          "premise": "同一结构纵向和横向测量同时放大 k 倍，二者之比不变。",
+          "condition": "同一部位，取向明确，长度单位一致且为正。异速生长时仍可能依赖个体大小。",
+          "prediction": "同时等比放大不改变形状指标。若类别的相对形状不同，比值可能分开原先混淆的样本。",
+          "refutation": "等比缩放改变比值时检查测量。独立样本误判未减少时不支持该任务的增益猜想。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      }
+    ],
+    "splits": [
+      {
+        "limits": {
+          "max_axes": 4,
+          "budget": 3,
+          "max_fields": 2
+        },
+        "stop": "no_candidate",
+        "pool": [
+          {
+            "op": "cut",
+            "left": "花瓣宽",
+            "right": "",
+            "threshold": 0.8
+          },
+          {
+            "op": "cut",
+            "left": "花瓣长",
+            "right": "",
+            "threshold": 2.45
+          },
+          {
+            "op": "cut",
+            "left": "萼片长",
+            "right": "",
+            "threshold": 5.75
+          },
+          {
+            "op": "ratio",
+            "left": "萼片长",
+            "right": "萼片宽",
+            "threshold": 1.833639705882353
+          },
+          {
+            "op": "ratio",
+            "left": "花瓣长",
+            "right": "花瓣宽",
+            "threshold": 3.6624999999999996
+          },
+          {
+            "op": "cut",
+            "left": "萼片宽",
+            "right": "",
+            "threshold": 3.05
+          },
+          {
+            "op": "cut",
+            "left": "花瓣宽",
+            "right": "",
+            "threshold": 1.55
+          },
+          {
+            "op": "cut",
+            "left": "花瓣长",
+            "right": "",
+            "threshold": 4.85
+          },
+          {
+            "op": "ratio",
+            "left": "花瓣长",
+            "right": "花瓣宽",
+            "threshold": 2.8854166666666665
+          },
+          {
+            "op": "cut",
+            "left": "萼片长",
+            "right": "",
+            "threshold": 6.25
+          },
+          {
+            "op": "cut",
+            "left": "萼片宽",
+            "right": "",
+            "threshold": 2.95
+          },
+          {
+            "op": "ratio",
+            "left": "萼片长",
+            "right": "萼片宽",
+            "threshold": 2.152199074074074
+          },
+          {
+            "op": "ratio",
+            "left": "花瓣长",
+            "right": "花瓣宽",
+            "threshold": 2.8687500000000004
+          },
+          {
+            "op": "cut",
+            "left": "花瓣长",
+            "right": "",
+            "threshold": 4.65
+          },
+          {
+            "op": "cut",
+            "left": "花瓣宽",
+            "right": "",
+            "threshold": 1.45
+          },
+          {
+            "op": "cut",
+            "left": "萼片长",
+            "right": "",
+            "threshold": 6.15
+          },
+          {
+            "op": "ratio",
+            "left": "萼片长",
+            "right": "萼片宽",
+            "threshold": 2.210591133004926
+          },
+          {
+            "op": "cut",
+            "left": "萼片宽",
+            "right": "",
+            "threshold": 2.75
+          }
+        ],
+        "cycles": [
+          {
+            "pool": 12,
+            "combinations": 794,
+            "guide": [
+              "花瓣宽 ≤ 0.8？",
+              "花瓣长 ÷ 花瓣宽 ≤ 3.6625？",
+              "花瓣宽 ≤ 1.55？",
+              "花瓣长 ≤ 4.85？"
+            ],
+            "training": {
+              "total": 90,
+              "correct": 89,
+              "unanimous": 61,
+              "unanimous_correct": 61,
+              "unsupported": 0,
+              "questions": 183,
+              "fields": 180
+            },
+            "ambiguous_paths": 1,
+            "training_pairs": 28,
+            "additions": [],
+            "frontier": [
+              [
+                0,
+                10
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                2,
+                28
+              ]
+            ],
+            "selected": [
+              "花瓣长 ≤ 2.45？",
+              "花瓣长 ≤ 4.85？"
+            ],
+            "validation": {
+              "total": 30,
+              "correct": 28,
+              "unanimous": 10,
+              "unanimous_correct": 10,
+              "unsupported": 0,
+              "questions": 50,
+              "fields": 30
+            }
+          },
+          {
+            "pool": 14,
+            "combinations": 1471,
+            "guide": [
+              "花瓣宽 ≤ 0.8？",
+              "花瓣长 ÷ 花瓣宽 ≤ 3.6625？",
+              "花瓣宽 ≤ 1.55？",
+              "花瓣长 ≤ 4.85？"
+            ],
+            "training": {
+              "total": 90,
+              "correct": 89,
+              "unanimous": 61,
+              "unanimous_correct": 61,
+              "unsupported": 0,
+              "questions": 183,
+              "fields": 180
+            },
+            "ambiguous_paths": 1,
+            "training_pairs": 28,
+            "additions": [
+              {
+                "question": "花瓣长 ÷ 花瓣宽 ≤ 2.86875？",
+                "origin": "path",
+                "rows": 29,
+                "principle": "shape",
+                "depth": 1,
+                "pairs_split": 25,
+                "errors_removed": 0
+              },
+              {
+                "question": "花瓣长 ≤ 4.65？",
+                "origin": "path",
+                "rows": 29,
+                "principle": "observed",
+                "depth": 0,
+                "pairs_split": 25,
+                "errors_removed": 0
+              }
+            ],
+            "frontier": [
+              [
+                0,
+                10
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                2,
+                28
+              ]
+            ],
+            "selected": [
+              "花瓣长 ≤ 2.45？",
+              "花瓣长 ≤ 4.85？"
+            ],
+            "validation": {
+              "total": 30,
+              "correct": 28,
+              "unanimous": 10,
+              "unanimous_correct": 10,
+              "unsupported": 0,
+              "questions": 50,
+              "fields": 30
+            }
+          },
+          {
+            "pool": 16,
+            "combinations": 2517,
+            "guide": [
+              "花瓣宽 ≤ 0.8？",
+              "花瓣长 ÷ 花瓣宽 ≤ 3.6625？",
+              "花瓣宽 ≤ 1.55？",
+              "花瓣长 ≤ 4.85？"
+            ],
+            "training": {
+              "total": 90,
+              "correct": 89,
+              "unanimous": 61,
+              "unanimous_correct": 61,
+              "unsupported": 0,
+              "questions": 183,
+              "fields": 180
+            },
+            "ambiguous_paths": 1,
+            "training_pairs": 28,
+            "additions": [
+              {
+                "question": "花瓣宽 ≤ 1.45？",
+                "origin": "path",
+                "rows": 29,
+                "principle": "observed",
+                "depth": 0,
+                "pairs_split": 21,
+                "errors_removed": 0
+              },
+              {
+                "question": "萼片长 ≤ 6.15？",
+                "origin": "path",
+                "rows": 29,
+                "principle": "observed",
+                "depth": 0,
+                "pairs_split": 20,
+                "errors_removed": 0
+              }
+            ],
+            "frontier": [
+              [
+                0,
+                10
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                2,
+                28
+              ]
+            ],
+            "selected": [
+              "花瓣宽 ≤ 0.8？",
+              "花瓣宽 ≤ 1.45？"
+            ],
+            "validation": {
+              "total": 30,
+              "correct": 28,
+              "unanimous": 10,
+              "unanimous_correct": 10,
+              "unsupported": 0,
+              "questions": 48,
+              "fields": 30
+            }
+          },
+          {
+            "pool": 18,
+            "combinations": 4048,
+            "guide": [
+              "花瓣宽 ≤ 0.8？",
+              "花瓣长 ÷ 花瓣宽 ≤ 3.6625？",
+              "花瓣宽 ≤ 1.55？",
+              "花瓣长 ≤ 4.85？"
+            ],
+            "training": {
+              "total": 90,
+              "correct": 89,
+              "unanimous": 61,
+              "unanimous_correct": 61,
+              "unsupported": 0,
+              "questions": 183,
+              "fields": 180
+            },
+            "ambiguous_paths": 1,
+            "training_pairs": 28,
+            "additions": [
+              {
+                "question": "萼片长 ÷ 萼片宽 ≤ 2.210591？",
+                "origin": "path",
+                "rows": 29,
+                "principle": "shape",
+                "depth": 1,
+                "pairs_split": 19,
+                "errors_removed": 0
+              },
+              {
+                "question": "萼片宽 ≤ 2.75？",
+                "origin": "path",
+                "rows": 29,
+                "principle": "observed",
+                "depth": 0,
+                "pairs_split": 13,
+                "errors_removed": 0
+              }
+            ],
+            "frontier": [
+              [
+                0,
+                10
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                2,
+                28
+              ]
+            ],
+            "selected": [
+              "花瓣宽 ≤ 0.8？",
+              "花瓣宽 ≤ 1.45？"
+            ],
+            "validation": {
+              "total": 30,
+              "correct": 28,
+              "unanimous": 10,
+              "unanimous_correct": 10,
+              "unsupported": 0,
+              "questions": 48,
+              "fields": 30
+            }
+          }
+        ],
+        "audit": {
+          "first": {
+            "rules": [
+              {
+                "op": "cut",
+                "left": "花瓣长",
+                "right": "",
+                "threshold": 2.45
+              },
+              {
+                "op": "cut",
+                "left": "花瓣长",
+                "right": "",
+                "threshold": 4.85
+              }
+            ],
+            "questions": [
+              "花瓣长 ≤ 2.45？",
+              "花瓣长 ≤ 4.85？"
+            ],
+            "validation": {
+              "total": 30,
+              "correct": 28,
+              "unanimous": 10,
+              "unanimous_correct": 10,
+              "unsupported": 0,
+              "questions": 50,
+              "fields": 30
+            },
+            "test": {
+              "total": 30,
+              "correct": 28,
+              "unanimous": 10,
+              "unanimous_correct": 10,
+              "unsupported": 0,
+              "questions": 50,
+              "fields": 30
+            }
+          },
+          "final": {
+            "rules": [
+              {
+                "op": "cut",
+                "left": "花瓣宽",
+                "right": "",
+                "threshold": 0.8
+              },
+              {
+                "op": "cut",
+                "left": "花瓣宽",
+                "right": "",
+                "threshold": 1.45
+              }
+            ],
+            "questions": [
+              "花瓣宽 ≤ 0.8？",
+              "花瓣宽 ≤ 1.45？"
+            ],
+            "validation": {
+              "total": 30,
+              "correct": 28,
+              "unanimous": 10,
+              "unanimous_correct": 10,
+              "unsupported": 0,
+              "questions": 48,
+              "fields": 30
+            },
+            "test": {
+              "total": 30,
+              "correct": 26,
+              "unanimous": 10,
+              "unanimous_correct": 10,
+              "unsupported": 0,
+              "questions": 46,
+              "fields": 30
+            }
+          }
+        }
+      },
+      {
+        "limits": {
+          "max_axes": 4,
+          "budget": 3,
+          "max_fields": 2
+        },
+        "stop": "resolved",
+        "pool": [
+          {
+            "op": "cut",
+            "left": "花瓣宽",
+            "right": "",
+            "threshold": 0.7
+          },
+          {
+            "op": "cut",
+            "left": "花瓣长",
+            "right": "",
+            "threshold": 2.45
+          },
+          {
+            "op": "ratio",
+            "left": "花瓣长",
+            "right": "花瓣宽",
+            "threshold": 3.645833333333333
+          },
+          {
+            "op": "ratio",
+            "left": "萼片长",
+            "right": "萼片宽",
+            "threshold": 1.8264705882352943
+          },
+          {
+            "op": "cut",
+            "left": "萼片长",
+            "right": "",
+            "threshold": 5.75
+          },
+          {
+            "op": "cut",
+            "left": "萼片宽",
+            "right": "",
+            "threshold": 2.95
+          },
+          {
+            "op": "cut",
+            "left": "花瓣宽",
+            "right": "",
+            "threshold": 1.7000000000000002
+          },
+          {
+            "op": "cut",
+            "left": "花瓣长",
+            "right": "",
+            "threshold": 4.75
+          },
+          {
+            "op": "ratio",
+            "left": "花瓣长",
+            "right": "花瓣宽",
+            "threshold": 2.724747474747475
+          },
+          {
+            "op": "cut",
+            "left": "萼片长",
+            "right": "",
+            "threshold": 6.25
+          },
+          {
+            "op": "ratio",
+            "left": "萼片长",
+            "right": "萼片宽",
+            "threshold": 2.245
+          }
+        ],
+        "cycles": [
+          {
+            "pool": 11,
+            "combinations": 562,
+            "guide": [
+              "花瓣宽 ≤ 0.7？",
+              "花瓣宽 ≤ 1.7？",
+              "花瓣长 ≤ 4.75？",
+              "萼片长 ≤ 6.25？"
+            ],
+            "training": {
+              "total": 90,
+              "correct": 90,
+              "unanimous": 90,
+              "unanimous_correct": 90,
+              "unsupported": 0,
+              "questions": 211,
+              "fields": 180
+            },
+            "ambiguous_paths": 0,
+            "training_pairs": 0,
+            "additions": [],
+            "frontier": [
+              [
+                0,
+                10
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                2,
+                28
+              ]
+            ],
+            "selected": [
+              "花瓣宽 ≤ 0.7？",
+              "花瓣宽 ≤ 1.7？"
+            ],
+            "validation": {
+              "total": 30,
+              "correct": 28,
+              "unanimous": 20,
+              "unanimous_correct": 19,
+              "unsupported": 0,
+              "questions": 50,
+              "fields": 30
+            }
+          }
+        ],
+        "audit": {
+          "first": {
+            "rules": [
+              {
+                "op": "cut",
+                "left": "花瓣宽",
+                "right": "",
+                "threshold": 0.7
+              },
+              {
+                "op": "cut",
+                "left": "花瓣宽",
+                "right": "",
+                "threshold": 1.7000000000000002
+              }
+            ],
+            "questions": [
+              "花瓣宽 ≤ 0.7？",
+              "花瓣宽 ≤ 1.7？"
+            ],
+            "validation": {
+              "total": 30,
+              "correct": 28,
+              "unanimous": 20,
+              "unanimous_correct": 19,
+              "unsupported": 0,
+              "questions": 50,
+              "fields": 30
+            },
+            "test": {
+              "total": 30,
+              "correct": 27,
+              "unanimous": 17,
+              "unanimous_correct": 17,
+              "unsupported": 0,
+              "questions": 50,
+              "fields": 30
+            }
+          },
+          "final": {
+            "rules": [
+              {
+                "op": "cut",
+                "left": "花瓣宽",
+                "right": "",
+                "threshold": 0.7
+              },
+              {
+                "op": "cut",
+                "left": "花瓣宽",
+                "right": "",
+                "threshold": 1.7000000000000002
+              }
+            ],
+            "questions": [
+              "花瓣宽 ≤ 0.7？",
+              "花瓣宽 ≤ 1.7？"
+            ],
+            "validation": {
+              "total": 30,
+              "correct": 28,
+              "unanimous": 20,
+              "unanimous_correct": 19,
+              "unsupported": 0,
+              "questions": 50,
+              "fields": 30
+            },
+            "test": {
+              "total": 30,
+              "correct": 27,
+              "unanimous": 17,
+              "unanimous_correct": 17,
+              "unsupported": 0,
+              "questions": 50,
+              "fields": 30
+            }
+          }
+        }
+      },
+      {
+        "limits": {
+          "max_axes": 4,
+          "budget": 3,
+          "max_fields": 2
+        },
+        "stop": "no_candidate",
+        "pool": [
+          {
+            "op": "cut",
+            "left": "花瓣宽",
+            "right": "",
+            "threshold": 0.75
+          },
+          {
+            "op": "cut",
+            "left": "花瓣长",
+            "right": "",
+            "threshold": 2.5
+          },
+          {
+            "op": "ratio",
+            "left": "萼片长",
+            "right": "萼片宽",
+            "threshold": 1.9582608695652177
+          },
+          {
+            "op": "ratio",
+            "left": "花瓣长",
+            "right": "花瓣宽",
+            "threshold": 3.645833333333333
+          },
+          {
+            "op": "cut",
+            "left": "萼片长",
+            "right": "",
+            "threshold": 5.55
+          },
+          {
+            "op": "cut",
+            "left": "萼片宽",
+            "right": "",
+            "threshold": 3.05
+          },
+          {
+            "op": "cut",
+            "left": "花瓣长",
+            "right": "",
+            "threshold": 4.85
+          },
+          {
+            "op": "cut",
+            "left": "花瓣宽",
+            "right": "",
+            "threshold": 1.65
+          },
+          {
+            "op": "ratio",
+            "left": "花瓣长",
+            "right": "花瓣宽",
+            "threshold": 2.7457264957264957
+          },
+          {
+            "op": "cut",
+            "left": "萼片长",
+            "right": "",
+            "threshold": 6.25
+          },
+          {
+            "op": "ratio",
+            "left": "萼片长",
+            "right": "萼片宽",
+            "threshold": 2.2240143369175627
+          },
+          {
+            "op": "cut",
+            "left": "萼片宽",
+            "right": "",
+            "threshold": 2.95
+          },
+          {
+            "op": "cut",
+            "left": "花瓣宽",
+            "right": "",
+            "threshold": 1.75
+          },
+          {
+            "op": "cut",
+            "left": "花瓣长",
+            "right": "",
+            "threshold": 5.199999999999999
+          }
+        ],
+        "cycles": [
+          {
+            "pool": 12,
+            "combinations": 794,
+            "guide": [
+              "花瓣宽 ≤ 0.75？",
+              "花瓣长 ≤ 4.85？",
+              "花瓣宽 ≤ 1.65？"
+            ],
+            "training": {
+              "total": 90,
+              "correct": 88,
+              "unanimous": 60,
+              "unanimous_correct": 60,
+              "unsupported": 0,
+              "questions": 180,
+              "fields": 150
+            },
+            "ambiguous_paths": 1,
+            "training_pairs": 56,
+            "additions": [],
+            "frontier": [
+              [
+                0,
+                10
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                2,
+                30
+              ]
+            ],
+            "selected": [
+              "花瓣宽 ≤ 0.75？",
+              "花瓣宽 ≤ 1.65？"
+            ],
+            "validation": {
+              "total": 30,
+              "correct": 30,
+              "unanimous": 10,
+              "unanimous_correct": 10,
+              "unsupported": 0,
+              "questions": 50,
+              "fields": 30
+            }
+          },
+          {
+            "pool": 14,
+            "combinations": 1471,
+            "guide": [
+              "花瓣宽 ≤ 0.75？",
+              "花瓣长 ≤ 4.85？",
+              "花瓣宽 ≤ 1.65？",
+              "花瓣宽 ≤ 1.75？"
+            ],
+            "training": {
+              "total": 90,
+              "correct": 89,
+              "unanimous": 86,
+              "unanimous_correct": 86,
+              "unsupported": 0,
+              "questions": 214,
+              "fields": 124
+            },
+            "ambiguous_paths": 1,
+            "training_pairs": 3,
+            "additions": [
+              {
+                "question": "花瓣宽 ≤ 1.75？",
+                "origin": "path",
+                "rows": 30,
+                "principle": "observed",
+                "depth": 0,
+                "pairs_split": 50,
+                "errors_removed": 0
+              },
+              {
+                "question": "花瓣长 ≤ 5.2？",
+                "origin": "path",
+                "rows": 30,
+                "principle": "observed",
+                "depth": 0,
+                "pairs_split": 38,
+                "errors_removed": 0
+              }
+            ],
+            "frontier": [
+              [
+                0,
+                10
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                2,
+                30
+              ]
+            ],
+            "selected": [
+              "花瓣宽 ≤ 0.75？",
+              "花瓣宽 ≤ 1.65？"
+            ],
+            "validation": {
+              "total": 30,
+              "correct": 30,
+              "unanimous": 10,
+              "unanimous_correct": 10,
+              "unsupported": 0,
+              "questions": 50,
+              "fields": 30
+            }
+          }
+        ],
+        "audit": {
+          "first": {
+            "rules": [
+              {
+                "op": "cut",
+                "left": "花瓣宽",
+                "right": "",
+                "threshold": 0.75
+              },
+              {
+                "op": "cut",
+                "left": "花瓣宽",
+                "right": "",
+                "threshold": 1.65
+              }
+            ],
+            "questions": [
+              "花瓣宽 ≤ 0.75？",
+              "花瓣宽 ≤ 1.65？"
+            ],
+            "validation": {
+              "total": 30,
+              "correct": 30,
+              "unanimous": 10,
+              "unanimous_correct": 10,
+              "unsupported": 0,
+              "questions": 50,
+              "fields": 30
+            },
+            "test": {
+              "total": 30,
+              "correct": 28,
+              "unanimous": 10,
+              "unanimous_correct": 10,
+              "unsupported": 0,
+              "questions": 50,
+              "fields": 30
+            }
+          },
+          "final": {
+            "rules": [
+              {
+                "op": "cut",
+                "left": "花瓣宽",
+                "right": "",
+                "threshold": 0.75
+              },
+              {
+                "op": "cut",
+                "left": "花瓣宽",
+                "right": "",
+                "threshold": 1.65
+              }
+            ],
+            "questions": [
+              "花瓣宽 ≤ 0.75？",
+              "花瓣宽 ≤ 1.65？"
+            ],
+            "validation": {
+              "total": 30,
+              "correct": 30,
+              "unanimous": 10,
+              "unanimous_correct": 10,
+              "unsupported": 0,
+              "questions": 50,
+              "fields": 30
+            },
+            "test": {
+              "total": 30,
+              "correct": 28,
+              "unanimous": 10,
+              "unanimous_correct": 10,
+              "unsupported": 0,
+              "questions": 50,
+              "fields": 30
+            }
+          }
+        }
+      },
+      {
+        "limits": {
+          "max_axes": 4,
+          "budget": 3,
+          "max_fields": 2
+        },
+        "stop": "no_candidate",
+        "pool": [
+          {
+            "op": "cut",
+            "left": "花瓣宽",
+            "right": "",
+            "threshold": 0.8
+          },
+          {
+            "op": "cut",
+            "left": "花瓣长",
+            "right": "",
+            "threshold": 2.5
+          },
+          {
+            "op": "ratio",
+            "left": "萼片长",
+            "right": "萼片宽",
+            "threshold": 1.715686274509804
+          },
+          {
+            "op": "cut",
+            "left": "萼片长",
+            "right": "",
+            "threshold": 5.55
+          },
+          {
+            "op": "ratio",
+            "left": "花瓣长",
+            "right": "花瓣宽",
+            "threshold": 3.5
+          },
+          {
+            "op": "cut",
+            "left": "萼片宽",
+            "right": "",
+            "threshold": 3.05
+          },
+          {
+            "op": "cut",
+            "left": "花瓣宽",
+            "right": "",
+            "threshold": 1.65
+          },
+          {
+            "op": "cut",
+            "left": "花瓣长",
+            "right": "",
+            "threshold": 4.95
+          },
+          {
+            "op": "ratio",
+            "left": "花瓣长",
+            "right": "花瓣宽",
+            "threshold": 2.7457264957264957
+          },
+          {
+            "op": "cut",
+            "left": "萼片长",
+            "right": "",
+            "threshold": 6.15
+          },
+          {
+            "op": "ratio",
+            "left": "萼片长",
+            "right": "萼片宽",
+            "threshold": 2.2240143369175627
+          },
+          {
+            "op": "cut",
+            "left": "萼片宽",
+            "right": "",
+            "threshold": 2.95
+          },
+          {
+            "op": "cut",
+            "left": "花瓣长",
+            "right": "",
+            "threshold": 5.05
+          },
+          {
+            "op": "cut",
+            "left": "花瓣宽",
+            "right": "",
+            "threshold": 1.85
+          },
+          {
+            "op": "ratio",
+            "left": "花瓣长",
+            "right": "花瓣宽",
+            "threshold": 2.6594202898550723
+          },
+          {
+            "op": "ratio",
+            "left": "萼片长",
+            "right": "萼片宽",
+            "threshold": 2.015625
+          },
+          {
+            "op": "cut",
+            "left": "萼片长",
+            "right": "",
+            "threshold": 5.95
+          }
+        ],
+        "cycles": [
+          {
+            "pool": 12,
+            "combinations": 794,
+            "guide": [
+              "花瓣宽 ≤ 0.8？",
+              "花瓣宽 ≤ 1.65？",
+              "花瓣长 ≤ 4.95？"
+            ],
+            "training": {
+              "total": 90,
+              "correct": 87,
+              "unanimous": 57,
+              "unanimous_correct": 57,
+              "unsupported": 0,
+              "questions": 181,
+              "fields": 121
+            },
+            "ambiguous_paths": 2,
+            "training_pairs": 57,
+            "additions": [],
+            "frontier": [
+              [
+                0,
+                10
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                2,
+                29
+              ],
+              [
+                3,
+                30
+              ]
+            ],
+            "selected": [
+              "花瓣宽 ≤ 0.8？",
+              "花瓣宽 ≤ 1.65？",
+              "花瓣长 ≤ 4.95？"
+            ],
+            "validation": {
+              "total": 30,
+              "correct": 30,
+              "unanimous": 20,
+              "unanimous_correct": 20,
+              "unsupported": 0,
+              "questions": 61,
+              "fields": 41
+            }
+          },
+          {
+            "pool": 14,
+            "combinations": 1471,
+            "guide": [
+              "花瓣宽 ≤ 0.8？",
+              "花瓣宽 ≤ 1.65？",
+              "花瓣长 ≤ 4.95？"
+            ],
+            "training": {
+              "total": 90,
+              "correct": 87,
+              "unanimous": 57,
+              "unanimous_correct": 57,
+              "unsupported": 0,
+              "questions": 181,
+              "fields": 121
+            },
+            "ambiguous_paths": 2,
+            "training_pairs": 57,
+            "additions": [
+              {
+                "question": "花瓣长 ≤ 5.05？",
+                "origin": "path",
+                "rows": 29,
+                "principle": "observed",
+                "depth": 0,
+                "pairs_split": 44,
+                "errors_removed": 0
+              },
+              {
+                "question": "花瓣宽 ≤ 1.85？",
+                "origin": "path",
+                "rows": 29,
+                "principle": "observed",
+                "depth": 0,
+                "pairs_split": 38,
+                "errors_removed": 0
+              }
+            ],
+            "frontier": [
+              [
+                0,
+                10
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                2,
+                29
+              ],
+              [
+                3,
+                30
+              ]
+            ],
+            "selected": [
+              "花瓣宽 ≤ 0.8？",
+              "花瓣宽 ≤ 1.65？",
+              "花瓣长 ≤ 4.95？"
+            ],
+            "validation": {
+              "total": 30,
+              "correct": 30,
+              "unanimous": 20,
+              "unanimous_correct": 20,
+              "unsupported": 0,
+              "questions": 61,
+              "fields": 41
+            }
+          },
+          {
+            "pool": 16,
+            "combinations": 2517,
+            "guide": [
+              "花瓣宽 ≤ 0.8？",
+              "花瓣宽 ≤ 1.65？",
+              "花瓣长 ≤ 4.95？"
+            ],
+            "training": {
+              "total": 90,
+              "correct": 87,
+              "unanimous": 57,
+              "unanimous_correct": 57,
+              "unsupported": 0,
+              "questions": 181,
+              "fields": 121
+            },
+            "ambiguous_paths": 2,
+            "training_pairs": 57,
+            "additions": [
+              {
+                "question": "花瓣长 ÷ 花瓣宽 ≤ 2.65942？",
+                "origin": "path",
+                "rows": 29,
+                "principle": "shape",
+                "depth": 1,
+                "pairs_split": 28,
+                "errors_removed": 0
+              },
+              {
+                "question": "萼片长 ÷ 萼片宽 ≤ 2.015625？",
+                "origin": "path",
+                "rows": 29,
+                "principle": "shape",
+                "depth": 1,
+                "pairs_split": 27,
+                "errors_removed": 0
+              }
+            ],
+            "frontier": [
+              [
+                0,
+                10
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                2,
+                29
+              ],
+              [
+                3,
+                30
+              ]
+            ],
+            "selected": [
+              "花瓣宽 ≤ 0.8？",
+              "花瓣宽 ≤ 1.65？",
+              "花瓣长 ≤ 4.95？"
+            ],
+            "validation": {
+              "total": 30,
+              "correct": 30,
+              "unanimous": 20,
+              "unanimous_correct": 20,
+              "unsupported": 0,
+              "questions": 61,
+              "fields": 41
+            }
+          },
+          {
+            "pool": 17,
+            "combinations": 3214,
+            "guide": [
+              "花瓣宽 ≤ 0.8？",
+              "花瓣宽 ≤ 1.65？",
+              "花瓣长 ≤ 4.95？"
+            ],
+            "training": {
+              "total": 90,
+              "correct": 87,
+              "unanimous": 57,
+              "unanimous_correct": 57,
+              "unsupported": 0,
+              "questions": 181,
+              "fields": 121
+            },
+            "ambiguous_paths": 2,
+            "training_pairs": 57,
+            "additions": [
+              {
+                "question": "萼片长 ≤ 5.95？",
+                "origin": "path",
+                "rows": 29,
+                "principle": "observed",
+                "depth": 0,
+                "pairs_split": 27,
+                "errors_removed": 0
+              }
+            ],
+            "frontier": [
+              [
+                0,
+                10
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                2,
+                29
+              ],
+              [
+                3,
+                30
+              ]
+            ],
+            "selected": [
+              "花瓣宽 ≤ 0.8？",
+              "花瓣宽 ≤ 1.65？",
+              "花瓣长 ≤ 4.95？"
+            ],
+            "validation": {
+              "total": 30,
+              "correct": 30,
+              "unanimous": 20,
+              "unanimous_correct": 20,
+              "unsupported": 0,
+              "questions": 61,
+              "fields": 41
+            }
+          }
+        ],
+        "audit": {
+          "first": {
+            "rules": [
+              {
+                "op": "cut",
+                "left": "花瓣宽",
+                "right": "",
+                "threshold": 0.8
+              },
+              {
+                "op": "cut",
+                "left": "花瓣宽",
+                "right": "",
+                "threshold": 1.65
+              },
+              {
+                "op": "cut",
+                "left": "花瓣长",
+                "right": "",
+                "threshold": 4.95
+              }
+            ],
+            "questions": [
+              "花瓣宽 ≤ 0.8？",
+              "花瓣宽 ≤ 1.65？",
+              "花瓣长 ≤ 4.95？"
+            ],
+            "validation": {
+              "total": 30,
+              "correct": 30,
+              "unanimous": 20,
+              "unanimous_correct": 20,
+              "unsupported": 0,
+              "questions": 61,
+              "fields": 41
+            },
+            "test": {
+              "total": 30,
+              "correct": 30,
+              "unanimous": 20,
+              "unanimous_correct": 20,
+              "unsupported": 0,
+              "questions": 60,
+              "fields": 40
+            }
+          },
+          "final": {
+            "rules": [
+              {
+                "op": "cut",
+                "left": "花瓣宽",
+                "right": "",
+                "threshold": 0.8
+              },
+              {
+                "op": "cut",
+                "left": "花瓣宽",
+                "right": "",
+                "threshold": 1.65
+              },
+              {
+                "op": "cut",
+                "left": "花瓣长",
+                "right": "",
+                "threshold": 4.95
+              }
+            ],
+            "questions": [
+              "花瓣宽 ≤ 0.8？",
+              "花瓣宽 ≤ 1.65？",
+              "花瓣长 ≤ 4.95？"
+            ],
+            "validation": {
+              "total": 30,
+              "correct": 30,
+              "unanimous": 20,
+              "unanimous_correct": 20,
+              "unsupported": 0,
+              "questions": 61,
+              "fields": 41
+            },
+            "test": {
+              "total": 30,
+              "correct": 30,
+              "unanimous": 20,
+              "unanimous_correct": 20,
+              "unsupported": 0,
+              "questions": 60,
+              "fields": 40
+            }
+          }
+        }
+      },
+      {
+        "limits": {
+          "max_axes": 4,
+          "budget": 3,
+          "max_fields": 2
+        },
+        "stop": "round_limit",
+        "pool": [
+          {
+            "op": "cut",
+            "left": "花瓣宽",
+            "right": "",
+            "threshold": 0.8
+          },
+          {
+            "op": "cut",
+            "left": "花瓣长",
+            "right": "",
+            "threshold": 2.45
+          },
+          {
+            "op": "ratio",
+            "left": "萼片长",
+            "right": "萼片宽",
+            "threshold": 1.7450980392156863
+          },
+          {
+            "op": "cut",
+            "left": "萼片长",
+            "right": "",
+            "threshold": 5.85
+          },
+          {
+            "op": "ratio",
+            "left": "花瓣长",
+            "right": "花瓣宽",
+            "threshold": 3.378571428571429
+          },
+          {
+            "op": "cut",
+            "left": "萼片宽",
+            "right": "",
+            "threshold": 3.1500000000000004
+          },
+          {
+            "op": "cut",
+            "left": "花瓣宽",
+            "right": "",
+            "threshold": 1.65
+          },
+          {
+            "op": "cut",
+            "left": "花瓣长",
+            "right": "",
+            "threshold": 4.85
+          },
+          {
+            "op": "ratio",
+            "left": "花瓣长",
+            "right": "花瓣宽",
+            "threshold": 2.8854166666666665
+          },
+          {
+            "op": "cut",
+            "left": "萼片长",
+            "right": "",
+            "threshold": 6.15
+          },
+          {
+            "op": "cut",
+            "left": "萼片宽",
+            "right": "",
+            "threshold": 2.95
+          },
+          {
+            "op": "ratio",
+            "left": "萼片长",
+            "right": "萼片宽",
+            "threshold": 2.3273809523809526
+          },
+          {
+            "op": "cut",
+            "left": "花瓣长",
+            "right": "",
+            "threshold": 5.15
+          },
+          {
+            "op": "cut",
+            "left": "花瓣宽",
+            "right": "",
+            "threshold": 1.85
+          },
+          {
+            "op": "cut",
+            "left": "花瓣宽",
+            "right": "",
+            "threshold": 1.45
+          },
+          {
+            "op": "ratio",
+            "left": "花瓣长",
+            "right": "花瓣宽",
+            "threshold": 2.7846153846153845
+          },
+          {
+            "op": "ratio",
+            "left": "花瓣长",
+            "right": "花瓣宽",
+            "threshold": 2.875350140056023
+          },
+          {
+            "op": "ratio",
+            "left": "萼片长",
+            "right": "萼片宽",
+            "threshold": 1.9627586206896552
+          }
+        ],
+        "cycles": [
+          {
+            "pool": 12,
+            "combinations": 794,
+            "guide": [
+              "花瓣长 ≤ 2.45？",
+              "花瓣宽 ≤ 1.65？",
+              "花瓣长 ≤ 4.85？",
+              "萼片长 ≤ 6.15？"
+            ],
+            "training": {
+              "total": 90,
+              "correct": 87,
+              "unanimous": 35,
+              "unanimous_correct": 35,
+              "unsupported": 0,
+              "questions": 206,
+              "fields": 180
+            },
+            "ambiguous_paths": 3,
+            "training_pairs": 52,
+            "additions": [],
+            "frontier": [
+              [
+                0,
+                10
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                2,
+                30
+              ]
+            ],
+            "selected": [
+              "花瓣宽 ≤ 0.8？",
+              "花瓣宽 ≤ 1.65？"
+            ],
+            "validation": {
+              "total": 30,
+              "correct": 30,
+              "unanimous": 10,
+              "unanimous_correct": 10,
+              "unsupported": 0,
+              "questions": 50,
+              "fields": 30
+            }
+          },
+          {
+            "pool": 14,
+            "combinations": 1471,
+            "guide": [
+              "花瓣长 ≤ 2.45？",
+              "花瓣宽 ≤ 1.65？",
+              "花瓣长 ≤ 4.85？",
+              "萼片长 ≤ 6.15？"
+            ],
+            "training": {
+              "total": 90,
+              "correct": 87,
+              "unanimous": 35,
+              "unanimous_correct": 35,
+              "unsupported": 0,
+              "questions": 206,
+              "fields": 180
+            },
+            "ambiguous_paths": 3,
+            "training_pairs": 52,
+            "additions": [
+              {
+                "question": "花瓣长 ≤ 5.15？",
+                "origin": "path",
+                "rows": 24,
+                "principle": "observed",
+                "depth": 0,
+                "pairs_split": 20,
+                "errors_removed": 0
+              },
+              {
+                "question": "花瓣宽 ≤ 1.85？",
+                "origin": "path",
+                "rows": 24,
+                "principle": "observed",
+                "depth": 0,
+                "pairs_split": 18,
+                "errors_removed": 0
+              }
+            ],
+            "frontier": [
+              [
+                0,
+                10
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                2,
+                30
+              ]
+            ],
+            "selected": [
+              "花瓣宽 ≤ 0.8？",
+              "花瓣宽 ≤ 1.65？"
+            ],
+            "validation": {
+              "total": 30,
+              "correct": 30,
+              "unanimous": 10,
+              "unanimous_correct": 10,
+              "unsupported": 0,
+              "questions": 50,
+              "fields": 30
+            }
+          },
+          {
+            "pool": 16,
+            "combinations": 2517,
+            "guide": [
+              "花瓣长 ≤ 2.45？",
+              "花瓣宽 ≤ 1.65？",
+              "花瓣长 ≤ 4.85？",
+              "萼片长 ≤ 6.15？"
+            ],
+            "training": {
+              "total": 90,
+              "correct": 87,
+              "unanimous": 35,
+              "unanimous_correct": 35,
+              "unsupported": 0,
+              "questions": 206,
+              "fields": 180
+            },
+            "ambiguous_paths": 3,
+            "training_pairs": 52,
+            "additions": [
+              {
+                "question": "花瓣宽 ≤ 1.45？",
+                "origin": "path",
+                "rows": 21,
+                "principle": "observed",
+                "depth": 0,
+                "pairs_split": 17,
+                "errors_removed": 0
+              },
+              {
+                "question": "花瓣长 ÷ 花瓣宽 ≤ 2.784615？",
+                "origin": "path",
+                "rows": 21,
+                "principle": "shape",
+                "depth": 1,
+                "pairs_split": 17,
+                "errors_removed": 0
+              }
+            ],
+            "frontier": [
+              [
+                0,
+                10
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                2,
+                30
+              ]
+            ],
+            "selected": [
+              "花瓣宽 ≤ 0.8？",
+              "花瓣宽 ≤ 1.65？"
+            ],
+            "validation": {
+              "total": 30,
+              "correct": 30,
+              "unanimous": 10,
+              "unanimous_correct": 10,
+              "unsupported": 0,
+              "questions": 50,
+              "fields": 30
+            }
+          },
+          {
+            "pool": 18,
+            "combinations": 4048,
+            "guide": [
+              "花瓣长 ≤ 2.45？",
+              "花瓣宽 ≤ 1.65？",
+              "花瓣长 ≤ 4.85？",
+              "萼片长 ≤ 6.15？"
+            ],
+            "training": {
+              "total": 90,
+              "correct": 87,
+              "unanimous": 35,
+              "unanimous_correct": 35,
+              "unsupported": 0,
+              "questions": 206,
+              "fields": 180
+            },
+            "ambiguous_paths": 3,
+            "training_pairs": 52,
+            "additions": [
+              {
+                "question": "花瓣长 ÷ 花瓣宽 ≤ 2.87535？",
+                "origin": "path",
+                "rows": 24,
+                "principle": "shape",
+                "depth": 1,
+                "pairs_split": 17,
+                "errors_removed": 0
+              },
+              {
+                "question": "萼片长 ÷ 萼片宽 ≤ 1.962759？",
+                "origin": "path",
+                "rows": 21,
+                "principle": "shape",
+                "depth": 1,
+                "pairs_split": 17,
+                "errors_removed": 0
+              }
+            ],
+            "frontier": [
+              [
+                0,
+                10
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                2,
+                30
+              ]
+            ],
+            "selected": [
+              "花瓣宽 ≤ 0.8？",
+              "花瓣宽 ≤ 1.65？"
+            ],
+            "validation": {
+              "total": 30,
+              "correct": 30,
+              "unanimous": 10,
+              "unanimous_correct": 10,
+              "unsupported": 0,
+              "questions": 50,
+              "fields": 30
+            }
+          }
+        ],
+        "audit": {
+          "first": {
+            "rules": [
+              {
+                "op": "cut",
+                "left": "花瓣宽",
+                "right": "",
+                "threshold": 0.8
+              },
+              {
+                "op": "cut",
+                "left": "花瓣宽",
+                "right": "",
+                "threshold": 1.65
+              }
+            ],
+            "questions": [
+              "花瓣宽 ≤ 0.8？",
+              "花瓣宽 ≤ 1.65？"
+            ],
+            "validation": {
+              "total": 30,
+              "correct": 30,
+              "unanimous": 10,
+              "unanimous_correct": 10,
+              "unsupported": 0,
+              "questions": 50,
+              "fields": 30
+            },
+            "test": {
+              "total": 30,
+              "correct": 29,
+              "unanimous": 10,
+              "unanimous_correct": 10,
+              "unsupported": 0,
+              "questions": 50,
+              "fields": 30
+            }
+          },
+          "final": {
+            "rules": [
+              {
+                "op": "cut",
+                "left": "花瓣宽",
+                "right": "",
+                "threshold": 0.8
+              },
+              {
+                "op": "cut",
+                "left": "花瓣宽",
+                "right": "",
+                "threshold": 1.65
+              }
+            ],
+            "questions": [
+              "花瓣宽 ≤ 0.8？",
+              "花瓣宽 ≤ 1.65？"
+            ],
+            "validation": {
+              "total": 30,
+              "correct": 30,
+              "unanimous": 10,
+              "unanimous_correct": 10,
+              "unsupported": 0,
+              "questions": 50,
+              "fields": 30
+            },
+            "test": {
+              "total": 30,
+              "correct": 29,
+              "unanimous": 10,
+              "unanimous_correct": 10,
+              "unsupported": 0,
+              "questions": 50,
+              "fields": 30
+            }
+          }
+        }
+      }
+    ],
+    "totals": {
+      "first": {
+        "total": 150,
+        "correct": 142,
+        "unanimous": 67,
+        "unanimous_correct": 67,
+        "unsupported": 0,
+        "questions": 260,
+        "fields": 160
+      },
+      "final": {
+        "total": 150,
+        "correct": 140,
+        "unanimous": 67,
+        "unanimous_correct": 67,
+        "unsupported": 0,
+        "questions": 256,
+        "fields": 160
+      }
+    }
+  },
+  {
+    "name": "小麦",
+    "goal": "区分小麦品种",
+    "source": "https://archive.ics.uci.edu/dataset/236/seeds",
+    "design": [
+      {
+        "op": "cut",
+        "left": "面积",
+        "right": "",
+        "scope": "籽粒",
+        "goal": "区分小麦品种",
+        "evidence": "https://archive.ics.uci.edu/dataset/236/seeds",
+        "rationale": "以实测籽粒大小和形状特征建立品种分类基线。",
+        "principle": {
+          "key": "observed",
+          "discipline": "形态测量",
+          "premise": "材料将籽粒的面积记作可事先观测的量。可独立检验它的区分能力。",
+          "condition": "仅使用决策前取得的面积，测量口径为 area。",
+          "prediction": "检验只按面积划分时能否减少区分小麦品种的误判。",
+          "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      },
+      {
+        "op": "cut",
+        "left": "周长",
+        "right": "",
+        "scope": "籽粒",
+        "goal": "区分小麦品种",
+        "evidence": "https://archive.ics.uci.edu/dataset/236/seeds",
+        "rationale": "以实测籽粒大小和形状特征建立品种分类基线。",
+        "principle": {
+          "key": "observed",
+          "discipline": "形态测量",
+          "premise": "材料将籽粒的周长记作可事先观测的量。可独立检验它的区分能力。",
+          "condition": "仅使用决策前取得的周长，测量口径为 length。",
+          "prediction": "检验只按周长划分时能否减少区分小麦品种的误判。",
+          "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      },
+      {
+        "op": "cut",
+        "left": "粒长",
+        "right": "",
+        "scope": "籽粒",
+        "goal": "区分小麦品种",
+        "evidence": "https://archive.ics.uci.edu/dataset/236/seeds",
+        "rationale": "以实测籽粒大小和形状特征建立品种分类基线。",
+        "principle": {
+          "key": "observed",
+          "discipline": "形态测量",
+          "premise": "材料将籽粒的粒长记作可事先观测的量。可独立检验它的区分能力。",
+          "condition": "仅使用决策前取得的粒长，测量口径为 length。",
+          "prediction": "检验只按粒长划分时能否减少区分小麦品种的误判。",
+          "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      },
+      {
+        "op": "cut",
+        "left": "粒宽",
+        "right": "",
+        "scope": "籽粒",
+        "goal": "区分小麦品种",
+        "evidence": "https://archive.ics.uci.edu/dataset/236/seeds",
+        "rationale": "以实测籽粒大小和形状特征建立品种分类基线。",
+        "principle": {
+          "key": "observed",
+          "discipline": "形态测量",
+          "premise": "材料将籽粒的粒宽记作可事先观测的量。可独立检验它的区分能力。",
+          "condition": "仅使用决策前取得的粒宽，测量口径为 length。",
+          "prediction": "检验只按粒宽划分时能否减少区分小麦品种的误判。",
+          "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      },
+      {
+        "op": "cut",
+        "left": "不对称系数",
+        "right": "",
+        "scope": "籽粒",
+        "goal": "区分小麦品种",
+        "evidence": "https://archive.ics.uci.edu/dataset/236/seeds",
+        "rationale": "以实测籽粒大小和形状特征建立品种分类基线。",
+        "principle": {
+          "key": "observed",
+          "discipline": "形态测量",
+          "premise": "材料将籽粒的不对称系数记作可事先观测的量。可独立检验它的区分能力。",
+          "condition": "仅使用决策前取得的不对称系数，测量口径为 coefficient。",
+          "prediction": "检验只按不对称系数划分时能否减少区分小麦品种的误判。",
+          "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      },
+      {
+        "op": "cut",
+        "left": "沟长",
+        "right": "",
+        "scope": "腹沟",
+        "goal": "区分小麦品种",
+        "evidence": "https://archive.ics.uci.edu/dataset/236/seeds",
+        "rationale": "以实测籽粒大小和形状特征建立品种分类基线。",
+        "principle": {
+          "key": "observed",
+          "discipline": "形态测量",
+          "premise": "材料将腹沟的沟长记作可事先观测的量。可独立检验它的区分能力。",
+          "condition": "仅使用决策前取得的沟长，测量口径为 length。",
+          "prediction": "检验只按沟长划分时能否减少区分小麦品种的误判。",
+          "refutation": "若换一批材料后误判未减少，数据不支持这项增益。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      },
+      {
+        "op": "ratio",
+        "left": "粒长",
+        "right": "粒宽",
+        "scope": "籽粒",
+        "goal": "区分小麦品种",
+        "evidence": "https://archive.ics.uci.edu/dataset/236/seeds",
+        "rationale": "不同品种的籽粒可能有不同的狭长程度。",
+        "principle": {
+          "key": "shape",
+          "discipline": "相似几何与形态测量",
+          "premise": "同一结构纵向和横向测量同时放大 k 倍，二者之比不变。",
+          "condition": "同一部位，取向明确，长度单位一致且为正。异速生长时仍可能依赖个体大小。",
+          "prediction": "同时等比放大不改变形状指标。若类别的相对形状不同，比值可能分开原先混淆的样本。",
+          "refutation": "等比缩放改变比值时检查测量。独立样本误判未减少时不支持该任务的增益猜想。",
+          "source": "https://doi.org/10.1007/s00427-016-0539-2"
+        }
+      },
+      {
+        "op": "circularity",
+        "left": "面积",
+        "right": "周长",
+        "scope": "籽粒",
+        "goal": "区分小麦品种",
+        "evidence": "https://archive.ics.uci.edu/dataset/236/seeds",
+        "rationale": "相同面积的籽粒轮廓可能不同，检验紧实度能否补充大小。",
+        "principle": {
+          "key": "outline",
+          "discipline": "平面几何与图像测量",
+          "premise": "同一平面轮廓放大 k 倍，面积变为 k² 倍，周长变为 k 倍。用圆归一化得到 4πA/P²。",
+          "condition": "同一闭合轮廓，正面积和正周长，面积单位是长度单位的平方。",
+          "prediction": "圆的指标为 1，等比缩放不改变指标。若类别的轮廓紧致程度不同，可能减少误判。",
+          "refutation": "超过几何上界时复查口径。若独立样本误判未减少，不支持其分类增益。",
+          "source": "https://imagej.net/ij/docs/menus/analyze.html"
+        }
+      }
+    ],
+    "splits": [
+      {
+        "limits": {
+          "max_axes": 4,
+          "budget": 3,
+          "max_fields": 2
+        },
+        "stop": "round_limit",
+        "pool": [
+          {
+            "op": "cut",
+            "left": "周长",
+            "right": "",
+            "threshold": 13.98
+          },
+          {
+            "op": "cut",
+            "left": "粒宽",
+            "right": "",
+            "threshold": 3.1555
+          },
+          {
+            "op": "cut",
+            "left": "面积",
+            "right": "",
+            "threshold": 13.385
+          },
+          {
+            "op": "cut",
+            "left": "粒长",
+            "right": "",
+            "threshold": 5.4525
+          },
+          {
+            "op": "cut",
+            "left": "沟长",
+            "right": "",
+            "threshold": 5.509
+          },
+          {
+            "op": "cut",
+            "left": "不对称系数",
+            "right": "",
+            "threshold": 3.5919999999999996
+          },
+          {
+            "op": "ratio",
+            "left": "粒长",
+            "right": "粒宽",
+            "threshold": 1.7388173478466238
+          },
+          {
+            "op": "circularity",
+            "left": "面积",
+            "right": "周长",
+            "threshold": 0.8686247241077972
+          },
+          {
+            "op": "cut",
+            "left": "沟长",
+            "right": "",
+            "threshold": 5.5755
+          },
+          {
+            "op": "cut",
+            "left": "周长",
+            "right": "",
+            "threshold": 15.3
+          },
+          {
+            "op": "cut",
+            "left": "粒长",
+            "right": "",
+            "threshold": 5.8870000000000005
+          },
+          {
+            "op": "cut",
+            "left": "面积",
+            "right": "",
+            "threshold": 16.15
+          },
+          {
+            "op": "cut",
+            "left": "粒宽",
+            "right": "",
+            "threshold": 3.5195
+          },
+          {
+            "op": "cut",
+            "left": "不对称系数",
+            "right": "",
+            "threshold": 2.8255
+          },
+          {
+            "op": "ratio",
+            "left": "粒长",
+            "right": "粒宽",
+            "threshold": 1.7575665403239096
+          },
+          {
+            "op": "circularity",
+            "left": "面积",
+            "right": "周长",
+            "threshold": 0.8974288371389035
+          },
+          {
+            "op": "ratio",
+            "left": "粒长",
+            "right": "粒宽",
+            "threshold": 1.5820777496856782
+          },
+          {
+            "op": "circularity",
+            "left": "面积",
+            "right": "周长",
+            "threshold": 0.8991942110220528
+          },
+          {
+            "op": "cut",
+            "left": "粒宽",
+            "right": "",
+            "threshold": 3.4645
+          },
+          {
+            "op": "cut",
+            "left": "粒长",
+            "right": "",
+            "threshold": 5.4965
+          },
+          {
+            "op": "cut",
+            "left": "不对称系数",
+            "right": "",
+            "threshold": 3.232
+          },
+          {
+            "op": "cut",
+            "left": "面积",
+            "right": "",
+            "threshold": 15.370000000000001
+          }
+        ],
+        "cycles": [
+          {
+            "pool": 16,
+            "combinations": 2517,
+            "guide": [
+              "周长 ≤ 13.98？",
+              "不对称系数 ≤ 3.592？",
+              "沟长 ≤ 5.5755？"
+            ],
+            "training": {
+              "total": 126,
+              "correct": 119,
+              "unanimous": 40,
+              "unanimous_correct": 40,
+              "unsupported": 0,
+              "questions": 252,
+              "fields": 252
+            },
+            "ambiguous_paths": 3,
+            "training_pairs": 144,
+            "additions": [],
+            "frontier": [
+              [
+                0,
+                14
+              ],
+              [
+                1,
+                28
+              ],
+              [
+                2,
+                40
+              ],
+              [
+                3,
+                41
+              ]
+            ],
+            "selected": [
+              "周长 ≤ 13.98？",
+              "沟长 ≤ 5.509？",
+              "不对称系数 ≤ 2.8255？"
+            ],
+            "validation": {
+              "total": 42,
+              "correct": 41,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 84,
+              "fields": 84
+            }
+          },
+          {
+            "pool": 18,
+            "combinations": 4048,
+            "guide": [
+              "周长 ≤ 13.98？",
+              "不对称系数 ≤ 3.592？",
+              "沟长 ≤ 5.5755？"
+            ],
+            "training": {
+              "total": 126,
+              "correct": 119,
+              "unanimous": 40,
+              "unanimous_correct": 40,
+              "unsupported": 0,
+              "questions": 252,
+              "fields": 252
+            },
+            "ambiguous_paths": 3,
+            "training_pairs": 144,
+            "additions": [
+              {
+                "question": "粒长 ÷ 粒宽 ≤ 1.582078？",
+                "origin": "path",
+                "rows": 31,
+                "principle": "shape",
+                "depth": 1,
+                "pairs_split": 54,
+                "errors_removed": 0
+              },
+              {
+                "question": "4π × 面积 ÷ 周长² ≤ 0.8991942？",
+                "origin": "path",
+                "rows": 31,
+                "principle": "outline",
+                "depth": 1,
+                "pairs_split": 48,
+                "errors_removed": 0
+              }
+            ],
+            "frontier": [
+              [
+                0,
+                14
+              ],
+              [
+                1,
+                28
+              ],
+              [
+                2,
+                40
+              ],
+              [
+                3,
+                41
+              ]
+            ],
+            "selected": [
+              "周长 ≤ 13.98？",
+              "沟长 ≤ 5.509？",
+              "不对称系数 ≤ 2.8255？"
+            ],
+            "validation": {
+              "total": 42,
+              "correct": 41,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 84,
+              "fields": 84
+            }
+          },
+          {
+            "pool": 20,
+            "combinations": 6196,
+            "guide": [
+              "周长 ≤ 13.98？",
+              "不对称系数 ≤ 3.592？",
+              "沟长 ≤ 5.5755？"
+            ],
+            "training": {
+              "total": 126,
+              "correct": 119,
+              "unanimous": 40,
+              "unanimous_correct": 40,
+              "unsupported": 0,
+              "questions": 252,
+              "fields": 252
+            },
+            "ambiguous_paths": 3,
+            "training_pairs": 144,
+            "additions": [
+              {
+                "question": "粒宽 ≤ 3.4645？",
+                "origin": "path",
+                "rows": 31,
+                "principle": "observed",
+                "depth": 0,
+                "pairs_split": 46,
+                "errors_removed": 0
+              },
+              {
+                "question": "粒长 ≤ 5.4965？",
+                "origin": "path",
+                "rows": 31,
+                "principle": "observed",
+                "depth": 0,
+                "pairs_split": 46,
+                "errors_removed": 0
+              }
+            ],
+            "frontier": [
+              [
+                0,
+                14
+              ],
+              [
+                1,
+                28
+              ],
+              [
+                2,
+                40
+              ],
+              [
+                3,
+                41
+              ]
+            ],
+            "selected": [
+              "周长 ≤ 13.98？",
+              "沟长 ≤ 5.509？",
+              "不对称系数 ≤ 2.8255？"
+            ],
+            "validation": {
+              "total": 42,
+              "correct": 41,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 84,
+              "fields": 84
+            }
+          },
+          {
+            "pool": 22,
+            "combinations": 9109,
+            "guide": [
+              "周长 ≤ 13.98？",
+              "不对称系数 ≤ 3.592？",
+              "沟长 ≤ 5.5755？"
+            ],
+            "training": {
+              "total": 126,
+              "correct": 119,
+              "unanimous": 40,
+              "unanimous_correct": 40,
+              "unsupported": 0,
+              "questions": 252,
+              "fields": 252
+            },
+            "ambiguous_paths": 3,
+            "training_pairs": 144,
+            "additions": [
+              {
+                "question": "不对称系数 ≤ 3.232？",
+                "origin": "path",
+                "rows": 31,
+                "principle": "observed",
+                "depth": 0,
+                "pairs_split": 42,
+                "errors_removed": 0
+              },
+              {
+                "question": "面积 ≤ 15.37？",
+                "origin": "path",
+                "rows": 31,
+                "principle": "observed",
+                "depth": 0,
+                "pairs_split": 38,
+                "errors_removed": 0
+              }
+            ],
+            "frontier": [
+              [
+                0,
+                14
+              ],
+              [
+                1,
+                28
+              ],
+              [
+                2,
+                40
+              ],
+              [
+                3,
+                41
+              ]
+            ],
+            "selected": [
+              "面积 ≤ 13.385？",
+              "不对称系数 ≤ 3.232？",
+              "面积 ≤ 15.37？"
+            ],
+            "validation": {
+              "total": 42,
+              "correct": 41,
+              "unanimous": 4,
+              "unanimous_correct": 4,
+              "unsupported": 0,
+              "questions": 87,
+              "fields": 69
+            }
+          }
+        ],
+        "audit": {
+          "first": {
+            "rules": [
+              {
+                "op": "cut",
+                "left": "周长",
+                "right": "",
+                "threshold": 13.98
+              },
+              {
+                "op": "cut",
+                "left": "沟长",
+                "right": "",
+                "threshold": 5.509
+              },
+              {
+                "op": "cut",
+                "left": "不对称系数",
+                "right": "",
+                "threshold": 2.8255
+              }
+            ],
+            "questions": [
+              "周长 ≤ 13.98？",
+              "沟长 ≤ 5.509？",
+              "不对称系数 ≤ 2.8255？"
+            ],
+            "validation": {
+              "total": 42,
+              "correct": 41,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 84,
+              "fields": 84
+            },
+            "test": {
+              "total": 42,
+              "correct": 37,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 84,
+              "fields": 84
+            }
+          },
+          "final": {
+            "rules": [
+              {
+                "op": "cut",
+                "left": "面积",
+                "right": "",
+                "threshold": 13.385
+              },
+              {
+                "op": "cut",
+                "left": "不对称系数",
+                "right": "",
+                "threshold": 3.232
+              },
+              {
+                "op": "cut",
+                "left": "面积",
+                "right": "",
+                "threshold": 15.370000000000001
+              }
+            ],
+            "questions": [
+              "面积 ≤ 13.385？",
+              "不对称系数 ≤ 3.232？",
+              "面积 ≤ 15.37？"
+            ],
+            "validation": {
+              "total": 42,
+              "correct": 41,
+              "unanimous": 4,
+              "unanimous_correct": 4,
+              "unsupported": 0,
+              "questions": 87,
+              "fields": 69
+            },
+            "test": {
+              "total": 42,
+              "correct": 36,
+              "unanimous": 2,
+              "unanimous_correct": 2,
+              "unsupported": 0,
+              "questions": 82,
+              "fields": 68
+            }
+          }
+        }
+      },
+      {
+        "limits": {
+          "max_axes": 4,
+          "budget": 3,
+          "max_fields": 2
+        },
+        "stop": "round_limit",
+        "pool": [
+          {
+            "op": "cut",
+            "left": "周长",
+            "right": "",
+            "threshold": 13.98
+          },
+          {
+            "op": "cut",
+            "left": "面积",
+            "right": "",
+            "threshold": 13.385
+          },
+          {
+            "op": "cut",
+            "left": "粒宽",
+            "right": "",
+            "threshold": 3.2385
+          },
+          {
+            "op": "cut",
+            "left": "粒长",
+            "right": "",
+            "threshold": 5.543
+          },
+          {
+            "op": "cut",
+            "left": "沟长",
+            "right": "",
+            "threshold": 5.509
+          },
+          {
+            "op": "ratio",
+            "left": "粒长",
+            "right": "粒宽",
+            "threshold": 1.7388173478466238
+          },
+          {
+            "op": "circularity",
+            "left": "面积",
+            "right": "周长",
+            "threshold": 0.8695584340583953
+          },
+          {
+            "op": "cut",
+            "left": "不对称系数",
+            "right": "",
+            "threshold": 4.013
+          },
+          {
+            "op": "cut",
+            "left": "沟长",
+            "right": "",
+            "threshold": 5.5755
+          },
+          {
+            "op": "cut",
+            "left": "面积",
+            "right": "",
+            "threshold": 16.215
+          },
+          {
+            "op": "cut",
+            "left": "粒长",
+            "right": "",
+            "threshold": 5.8415
+          },
+          {
+            "op": "cut",
+            "left": "粒宽",
+            "right": "",
+            "threshold": 3.5095
+          },
+          {
+            "op": "cut",
+            "left": "周长",
+            "right": "",
+            "threshold": 15.17
+          },
+          {
+            "op": "cut",
+            "left": "不对称系数",
+            "right": "",
+            "threshold": 2.83
+          },
+          {
+            "op": "ratio",
+            "left": "粒长",
+            "right": "粒宽",
+            "threshold": 1.7032870756363576
+          },
+          {
+            "op": "circularity",
+            "left": "面积",
+            "right": "周长",
+            "threshold": 0.8747525314837203
+          },
+          {
+            "op": "ratio",
+            "left": "粒长",
+            "right": "粒宽",
+            "threshold": 1.7575665403239096
+          },
+          {
+            "op": "cut",
+            "left": "粒宽",
+            "right": "",
+            "threshold": 3.029
+          },
+          {
+            "op": "cut",
+            "left": "沟长",
+            "right": "",
+            "threshold": 4.9350000000000005
+          },
+          {
+            "op": "circularity",
+            "left": "面积",
+            "right": "周长",
+            "threshold": 0.8668136247435234
+          },
+          {
+            "op": "ratio",
+            "left": "粒长",
+            "right": "粒宽",
+            "threshold": 1.584548622504827
+          },
+          {
+            "op": "circularity",
+            "left": "面积",
+            "right": "周长",
+            "threshold": 0.8991942110220528
+          }
+        ],
+        "cycles": [
+          {
+            "pool": 16,
+            "combinations": 2517,
+            "guide": [
+              "面积 ≤ 13.385？",
+              "4π × 面积 ÷ 周长² ≤ 0.8695584？",
+              "沟长 ≤ 5.5755？",
+              "4π × 面积 ÷ 周长² ≤ 0.8747525？"
+            ],
+            "training": {
+              "total": 126,
+              "correct": 118,
+              "unanimous": 41,
+              "unanimous_correct": 41,
+              "unsupported": 0,
+              "questions": 260,
+              "fields": 252
+            },
+            "ambiguous_paths": 3,
+            "training_pairs": 256,
+            "additions": [],
+            "frontier": [
+              [
+                0,
+                14
+              ],
+              [
+                1,
+                28
+              ],
+              [
+                2,
+                37
+              ],
+              [
+                3,
+                39
+              ]
+            ],
+            "selected": [
+              "周长 ≤ 13.98？",
+              "沟长 ≤ 5.509？",
+              "不对称系数 ≤ 2.83？"
+            ],
+            "validation": {
+              "total": 42,
+              "correct": 39,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 84,
+              "fields": 84
+            }
+          },
+          {
+            "pool": 18,
+            "combinations": 4048,
+            "guide": [
+              "面积 ≤ 13.385？",
+              "4π × 面积 ÷ 周长² ≤ 0.8695584？",
+              "沟长 ≤ 5.5755？",
+              "4π × 面积 ÷ 周长² ≤ 0.8747525？"
+            ],
+            "training": {
+              "total": 126,
+              "correct": 118,
+              "unanimous": 41,
+              "unanimous_correct": 41,
+              "unsupported": 0,
+              "questions": 260,
+              "fields": 252
+            },
+            "ambiguous_paths": 3,
+            "training_pairs": 256,
+            "additions": [
+              {
+                "question": "粒长 ÷ 粒宽 ≤ 1.757567？",
+                "origin": "path",
+                "rows": 41,
+                "principle": "shape",
+                "depth": 1,
+                "pairs_split": 141,
+                "errors_removed": 3
+              },
+              {
+                "question": "粒宽 ≤ 3.029？",
+                "origin": "path",
+                "rows": 41,
+                "principle": "observed",
+                "depth": 0,
+                "pairs_split": 107,
+                "errors_removed": 2
+              }
+            ],
+            "frontier": [
+              [
+                0,
+                14
+              ],
+              [
+                1,
+                28
+              ],
+              [
+                2,
+                37
+              ],
+              [
+                3,
+                39
+              ]
+            ],
+            "selected": [
+              "周长 ≤ 13.98？",
+              "沟长 ≤ 5.509？",
+              "不对称系数 ≤ 2.83？"
+            ],
+            "validation": {
+              "total": 42,
+              "correct": 39,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 84,
+              "fields": 84
+            }
+          },
+          {
+            "pool": 20,
+            "combinations": 6196,
+            "guide": [
+              "面积 ≤ 13.385？",
+              "沟长 ≤ 5.5755？",
+              "4π × 面积 ÷ 周长² ≤ 0.8747525？",
+              "4π × 面积 ÷ 周长² ≤ 0.8668136？"
+            ],
+            "training": {
+              "total": 126,
+              "correct": 119,
+              "unanimous": 40,
+              "unanimous_correct": 40,
+              "unsupported": 0,
+              "questions": 265,
+              "fields": 252
+            },
+            "ambiguous_paths": 4,
+            "training_pairs": 152,
+            "additions": [
+              {
+                "question": "沟长 ≤ 4.935？",
+                "origin": "path",
+                "rows": 41,
+                "principle": "observed",
+                "depth": 0,
+                "pairs_split": 135,
+                "errors_removed": 1
+              },
+              {
+                "question": "4π × 面积 ÷ 周长² ≤ 0.8668136？",
+                "origin": "path",
+                "rows": 41,
+                "principle": "outline",
+                "depth": 1,
+                "pairs_split": 106,
+                "errors_removed": 1
+              }
+            ],
+            "frontier": [
+              [
+                0,
+                14
+              ],
+              [
+                1,
+                28
+              ],
+              [
+                2,
+                37
+              ],
+              [
+                3,
+                39
+              ]
+            ],
+            "selected": [
+              "周长 ≤ 13.98？",
+              "沟长 ≤ 5.509？",
+              "不对称系数 ≤ 2.83？"
+            ],
+            "validation": {
+              "total": 42,
+              "correct": 39,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 84,
+              "fields": 84
+            }
+          },
+          {
+            "pool": 22,
+            "combinations": 9109,
+            "guide": [
+              "面积 ≤ 13.385？",
+              "沟长 ≤ 5.5755？",
+              "4π × 面积 ÷ 周长² ≤ 0.8747525？",
+              "4π × 面积 ÷ 周长² ≤ 0.8668136？"
+            ],
+            "training": {
+              "total": 126,
+              "correct": 119,
+              "unanimous": 40,
+              "unanimous_correct": 40,
+              "unsupported": 0,
+              "questions": 265,
+              "fields": 252
+            },
+            "ambiguous_paths": 4,
+            "training_pairs": 152,
+            "additions": [
+              {
+                "question": "粒长 ÷ 粒宽 ≤ 1.584549？",
+                "origin": "path",
+                "rows": 37,
+                "principle": "shape",
+                "depth": 1,
+                "pairs_split": 66,
+                "errors_removed": 0
+              },
+              {
+                "question": "4π × 面积 ÷ 周长² ≤ 0.8991942？",
+                "origin": "path",
+                "rows": 37,
+                "principle": "outline",
+                "depth": 1,
+                "pairs_split": 64,
+                "errors_removed": 0
+              }
+            ],
+            "frontier": [
+              [
+                0,
+                14
+              ],
+              [
+                1,
+                28
+              ],
+              [
+                2,
+                37
+              ],
+              [
+                3,
+                39
+              ]
+            ],
+            "selected": [
+              "周长 ≤ 13.98？",
+              "沟长 ≤ 5.509？",
+              "不对称系数 ≤ 2.83？"
+            ],
+            "validation": {
+              "total": 42,
+              "correct": 39,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 84,
+              "fields": 84
+            }
+          }
+        ],
+        "audit": {
+          "first": {
+            "rules": [
+              {
+                "op": "cut",
+                "left": "周长",
+                "right": "",
+                "threshold": 13.98
+              },
+              {
+                "op": "cut",
+                "left": "沟长",
+                "right": "",
+                "threshold": 5.509
+              },
+              {
+                "op": "cut",
+                "left": "不对称系数",
+                "right": "",
+                "threshold": 2.83
+              }
+            ],
+            "questions": [
+              "周长 ≤ 13.98？",
+              "沟长 ≤ 5.509？",
+              "不对称系数 ≤ 2.83？"
+            ],
+            "validation": {
+              "total": 42,
+              "correct": 39,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 84,
+              "fields": 84
+            },
+            "test": {
+              "total": 42,
+              "correct": 41,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 84,
+              "fields": 84
+            }
+          },
+          "final": {
+            "rules": [
+              {
+                "op": "cut",
+                "left": "周长",
+                "right": "",
+                "threshold": 13.98
+              },
+              {
+                "op": "cut",
+                "left": "沟长",
+                "right": "",
+                "threshold": 5.509
+              },
+              {
+                "op": "cut",
+                "left": "不对称系数",
+                "right": "",
+                "threshold": 2.83
+              }
+            ],
+            "questions": [
+              "周长 ≤ 13.98？",
+              "沟长 ≤ 5.509？",
+              "不对称系数 ≤ 2.83？"
+            ],
+            "validation": {
+              "total": 42,
+              "correct": 39,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 84,
+              "fields": 84
+            },
+            "test": {
+              "total": 42,
+              "correct": 41,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 84,
+              "fields": 84
+            }
+          }
+        }
+      },
+      {
+        "limits": {
+          "max_axes": 4,
+          "budget": 3,
+          "max_fields": 2
+        },
+        "stop": "round_limit",
+        "pool": [
+          {
+            "op": "cut",
+            "left": "周长",
+            "right": "",
+            "threshold": 14.0
+          },
+          {
+            "op": "cut",
+            "left": "粒宽",
+            "right": "",
+            "threshold": 3.237
+          },
+          {
+            "op": "cut",
+            "left": "面积",
+            "right": "",
+            "threshold": 13.434999999999999
+          },
+          {
+            "op": "cut",
+            "left": "粒长",
+            "right": "",
+            "threshold": 5.5475
+          },
+          {
+            "op": "cut",
+            "left": "沟长",
+            "right": "",
+            "threshold": 5.509499999999999
+          },
+          {
+            "op": "ratio",
+            "left": "粒长",
+            "right": "粒宽",
+            "threshold": 1.7330321054659636
+          },
+          {
+            "op": "circularity",
+            "left": "面积",
+            "right": "周长",
+            "threshold": 0.8711084096401657
+          },
+          {
+            "op": "cut",
+            "left": "不对称系数",
+            "right": "",
+            "threshold": 3.2485
+          },
+          {
+            "op": "cut",
+            "left": "沟长",
+            "right": "",
+            "threshold": 5.5969999999999995
+          },
+          {
+            "op": "cut",
+            "left": "粒长",
+            "right": "",
+            "threshold": 5.7585
+          },
+          {
+            "op": "cut",
+            "left": "周长",
+            "right": "",
+            "threshold": 15.485
+          },
+          {
+            "op": "cut",
+            "left": "面积",
+            "right": "",
+            "threshold": 16.7
+          },
+          {
+            "op": "cut",
+            "left": "粒宽",
+            "right": "",
+            "threshold": 3.4295
+          },
+          {
+            "op": "ratio",
+            "left": "粒长",
+            "right": "粒宽",
+            "threshold": 1.7304008599214953
+          },
+          {
+            "op": "cut",
+            "left": "不对称系数",
+            "right": "",
+            "threshold": 2.7125000000000004
+          },
+          {
+            "op": "circularity",
+            "left": "面积",
+            "right": "周长",
+            "threshold": 0.8831535269929833
+          },
+          {
+            "op": "cut",
+            "left": "沟长",
+            "right": "",
+            "threshold": 4.9190000000000005
+          },
+          {
+            "op": "cut",
+            "left": "粒宽",
+            "right": "",
+            "threshold": 2.9835
+          },
+          {
+            "op": "cut",
+            "left": "不对称系数",
+            "right": "",
+            "threshold": 2.0540000000000003
+          },
+          {
+            "op": "cut",
+            "left": "周长",
+            "right": "",
+            "threshold": 13.809999999999999
+          },
+          {
+            "op": "cut",
+            "left": "粒宽",
+            "right": "",
+            "threshold": 3.466
+          },
+          {
+            "op": "ratio",
+            "left": "粒长",
+            "right": "粒宽",
+            "threshold": 1.7385669478579013
+          }
+        ],
+        "cycles": [
+          {
+            "pool": 16,
+            "combinations": 2517,
+            "guide": [
+              "面积 ≤ 13.435？",
+              "不对称系数 ≤ 3.2485？",
+              "沟长 ≤ 5.597？"
+            ],
+            "training": {
+              "total": 126,
+              "correct": 118,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 252,
+              "fields": 252
+            },
+            "ambiguous_paths": 4,
+            "training_pairs": 171,
+            "additions": [],
+            "frontier": [
+              [
+                0,
+                14
+              ],
+              [
+                1,
+                28
+              ],
+              [
+                2,
+                40
+              ]
+            ],
+            "selected": [
+              "周长 ≤ 14？",
+              "沟长 ≤ 5.597？"
+            ],
+            "validation": {
+              "total": 42,
+              "correct": 40,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 69,
+              "fields": 69
+            }
+          },
+          {
+            "pool": 18,
+            "combinations": 4048,
+            "guide": [
+              "面积 ≤ 13.435？",
+              "不对称系数 ≤ 3.2485？",
+              "沟长 ≤ 5.597？",
+              "沟长 ≤ 4.919？"
+            ],
+            "training": {
+              "total": 126,
+              "correct": 121,
+              "unanimous": 9,
+              "unanimous_correct": 9,
+              "unsupported": 0,
+              "questions": 294,
+              "fields": 210
+            },
+            "ambiguous_paths": 4,
+            "training_pairs": 116,
+            "additions": [
+              {
+                "question": "沟长 ≤ 4.919？",
+                "origin": "path",
+                "rows": 9,
+                "principle": "observed",
+                "depth": 0,
+                "pairs_split": 20,
+                "errors_removed": 4
+              },
+              {
+                "question": "粒宽 ≤ 2.9835？",
+                "origin": "path",
+                "rows": 9,
+                "principle": "observed",
+                "depth": 0,
+                "pairs_split": 16,
+                "errors_removed": 3
+              }
+            ],
+            "frontier": [
+              [
+                0,
+                14
+              ],
+              [
+                1,
+                28
+              ],
+              [
+                2,
+                40
+              ]
+            ],
+            "selected": [
+              "周长 ≤ 14？",
+              "沟长 ≤ 5.597？"
+            ],
+            "validation": {
+              "total": 42,
+              "correct": 40,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 69,
+              "fields": 69
+            }
+          },
+          {
+            "pool": 20,
+            "combinations": 6196,
+            "guide": [
+              "面积 ≤ 13.435？",
+              "不对称系数 ≤ 3.2485？",
+              "沟长 ≤ 5.597？",
+              "沟长 ≤ 4.919？"
+            ],
+            "training": {
+              "total": 126,
+              "correct": 121,
+              "unanimous": 9,
+              "unanimous_correct": 9,
+              "unsupported": 0,
+              "questions": 294,
+              "fields": 210
+            },
+            "ambiguous_paths": 4,
+            "training_pairs": 116,
+            "additions": [
+              {
+                "question": "不对称系数 ≤ 2.054？",
+                "origin": "path",
+                "rows": 42,
+                "principle": "observed",
+                "depth": 0,
+                "pairs_split": 38,
+                "errors_removed": 0
+              },
+              {
+                "question": "周长 ≤ 13.81？",
+                "origin": "path",
+                "rows": 39,
+                "principle": "observed",
+                "depth": 0,
+                "pairs_split": 35,
+                "errors_removed": 0
+              }
+            ],
+            "frontier": [
+              [
+                0,
+                14
+              ],
+              [
+                1,
+                28
+              ],
+              [
+                2,
+                40
+              ]
+            ],
+            "selected": [
+              "周长 ≤ 14？",
+              "沟长 ≤ 5.597？"
+            ],
+            "validation": {
+              "total": 42,
+              "correct": 40,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 69,
+              "fields": 69
+            }
+          },
+          {
+            "pool": 22,
+            "combinations": 9109,
+            "guide": [
+              "面积 ≤ 13.435？",
+              "不对称系数 ≤ 3.2485？",
+              "沟长 ≤ 5.597？",
+              "沟长 ≤ 4.919？"
+            ],
+            "training": {
+              "total": 126,
+              "correct": 121,
+              "unanimous": 9,
+              "unanimous_correct": 9,
+              "unsupported": 0,
+              "questions": 294,
+              "fields": 210
+            },
+            "ambiguous_paths": 4,
+            "training_pairs": 116,
+            "additions": [
+              {
+                "question": "粒宽 ≤ 3.466？",
+                "origin": "path",
+                "rows": 42,
+                "principle": "observed",
+                "depth": 0,
+                "pairs_split": 35,
+                "errors_removed": 0
+              },
+              {
+                "question": "粒长 ÷ 粒宽 ≤ 1.738567？",
+                "origin": "path",
+                "rows": 42,
+                "principle": "shape",
+                "depth": 1,
+                "pairs_split": 35,
+                "errors_removed": 0
+              }
+            ],
+            "frontier": [
+              [
+                0,
+                14
+              ],
+              [
+                1,
+                28
+              ],
+              [
+                2,
+                40
+              ]
+            ],
+            "selected": [
+              "周长 ≤ 14？",
+              "沟长 ≤ 5.597？"
+            ],
+            "validation": {
+              "total": 42,
+              "correct": 40,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 69,
+              "fields": 69
+            }
+          }
+        ],
+        "audit": {
+          "first": {
+            "rules": [
+              {
+                "op": "cut",
+                "left": "周长",
+                "right": "",
+                "threshold": 14.0
+              },
+              {
+                "op": "cut",
+                "left": "沟长",
+                "right": "",
+                "threshold": 5.5969999999999995
+              }
+            ],
+            "questions": [
+              "周长 ≤ 14？",
+              "沟长 ≤ 5.597？"
+            ],
+            "validation": {
+              "total": 42,
+              "correct": 40,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 69,
+              "fields": 69
+            },
+            "test": {
+              "total": 42,
+              "correct": 36,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 64,
+              "fields": 64
+            }
+          },
+          "final": {
+            "rules": [
+              {
+                "op": "cut",
+                "left": "周长",
+                "right": "",
+                "threshold": 14.0
+              },
+              {
+                "op": "cut",
+                "left": "沟长",
+                "right": "",
+                "threshold": 5.5969999999999995
+              }
+            ],
+            "questions": [
+              "周长 ≤ 14？",
+              "沟长 ≤ 5.597？"
+            ],
+            "validation": {
+              "total": 42,
+              "correct": 40,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 69,
+              "fields": 69
+            },
+            "test": {
+              "total": 42,
+              "correct": 36,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 64,
+              "fields": 64
+            }
+          }
+        }
+      },
+      {
+        "limits": {
+          "max_axes": 4,
+          "budget": 3,
+          "max_fields": 2
+        },
+        "stop": "round_limit",
+        "pool": [
+          {
+            "op": "cut",
+            "left": "周长",
+            "right": "",
+            "threshold": 13.985
+          },
+          {
+            "op": "cut",
+            "left": "沟长",
+            "right": "",
+            "threshold": 5.3955
+          },
+          {
+            "op": "cut",
+            "left": "粒宽",
+            "right": "",
+            "threshold": 3.237
+          },
+          {
+            "op": "cut",
+            "left": "粒长",
+            "right": "",
+            "threshold": 5.499499999999999
+          },
+          {
+            "op": "cut",
+            "left": "面积",
+            "right": "",
+            "threshold": 13.434999999999999
+          },
+          {
+            "op": "circularity",
+            "left": "面积",
+            "right": "周长",
+            "threshold": 0.8616197185976754
+          },
+          {
+            "op": "ratio",
+            "left": "粒长",
+            "right": "粒宽",
+            "threshold": 1.732867594362724
+          },
+          {
+            "op": "cut",
+            "left": "不对称系数",
+            "right": "",
+            "threshold": 3.256
+          },
+          {
+            "op": "cut",
+            "left": "沟长",
+            "right": "",
+            "threshold": 5.574
+          },
+          {
+            "op": "cut",
+            "left": "粒长",
+            "right": "",
+            "threshold": 5.7695
+          },
+          {
+            "op": "cut",
+            "left": "周长",
+            "right": "",
+            "threshold": 15.17
+          },
+          {
+            "op": "cut",
+            "left": "面积",
+            "right": "",
+            "threshold": 16.14
+          },
+          {
+            "op": "cut",
+            "left": "粒宽",
+            "right": "",
+            "threshold": 3.378
+          },
+          {
+            "op": "cut",
+            "left": "不对称系数",
+            "right": "",
+            "threshold": 2.971
+          },
+          {
+            "op": "circularity",
+            "left": "面积",
+            "right": "周长",
+            "threshold": 0.8810601572523298
+          },
+          {
+            "op": "cut",
+            "left": "沟长",
+            "right": "",
+            "threshold": 5.0085
+          },
+          {
+            "op": "circularity",
+            "left": "面积",
+            "right": "周长",
+            "threshold": 0.8819933866205594
+          },
+          {
+            "op": "cut",
+            "left": "不对称系数",
+            "right": "",
+            "threshold": 2.245
+          },
+          {
+            "op": "cut",
+            "left": "周长",
+            "right": "",
+            "threshold": 13.425
+          },
+          {
+            "op": "cut",
+            "left": "面积",
+            "right": "",
+            "threshold": 12.71
+          },
+          {
+            "op": "cut",
+            "left": "周长",
+            "right": "",
+            "threshold": 13.55
+          }
+        ],
+        "cycles": [
+          {
+            "pool": 15,
+            "combinations": 1941,
+            "guide": [
+              "面积 ≤ 13.435？",
+              "不对称系数 ≤ 3.256？",
+              "沟长 ≤ 5.574？"
+            ],
+            "training": {
+              "total": 126,
+              "correct": 118,
+              "unanimous": 33,
+              "unanimous_correct": 33,
+              "unsupported": 0,
+              "questions": 252,
+              "fields": 252
+            },
+            "ambiguous_paths": 3,
+            "training_pairs": 176,
+            "additions": [],
+            "frontier": [
+              [
+                0,
+                14
+              ],
+              [
+                1,
+                28
+              ],
+              [
+                2,
+                37
+              ],
+              [
+                3,
+                39
+              ]
+            ],
+            "selected": [
+              "周长 ≤ 13.985？",
+              "不对称系数 ≤ 3.256？",
+              "沟长 ≤ 5.574？"
+            ],
+            "validation": {
+              "total": 42,
+              "correct": 39,
+              "unanimous": 9,
+              "unanimous_correct": 8,
+              "unsupported": 0,
+              "questions": 84,
+              "fields": 84
+            }
+          },
+          {
+            "pool": 17,
+            "combinations": 3214,
+            "guide": [
+              "面积 ≤ 13.435？",
+              "不对称系数 ≤ 3.256？",
+              "沟长 ≤ 5.574？"
+            ],
+            "training": {
+              "total": 126,
+              "correct": 118,
+              "unanimous": 33,
+              "unanimous_correct": 33,
+              "unsupported": 0,
+              "questions": 252,
+              "fields": 252
+            },
+            "ambiguous_paths": 3,
+            "training_pairs": 176,
+            "additions": [
+              {
+                "question": "沟长 ≤ 5.0085？",
+                "origin": "path",
+                "rows": 9,
+                "principle": "observed",
+                "depth": 0,
+                "pairs_split": 13,
+                "errors_removed": 2
+              },
+              {
+                "question": "4π × 面积 ÷ 周长² ≤ 0.8819934？",
+                "origin": "path",
+                "rows": 9,
+                "principle": "outline",
+                "depth": 1,
+                "pairs_split": 11,
+                "errors_removed": 1
+              }
+            ],
+            "frontier": [
+              [
+                0,
+                14
+              ],
+              [
+                1,
+                28
+              ],
+              [
+                2,
+                37
+              ],
+              [
+                3,
+                39
+              ]
+            ],
+            "selected": [
+              "周长 ≤ 13.985？",
+              "不对称系数 ≤ 3.256？",
+              "沟长 ≤ 5.574？"
+            ],
+            "validation": {
+              "total": 42,
+              "correct": 39,
+              "unanimous": 9,
+              "unanimous_correct": 8,
+              "unsupported": 0,
+              "questions": 84,
+              "fields": 84
+            }
+          },
+          {
+            "pool": 19,
+            "combinations": 5036,
+            "guide": [
+              "面积 ≤ 13.435？",
+              "不对称系数 ≤ 3.256？",
+              "沟长 ≤ 5.574？",
+              "不对称系数 ≤ 2.245？"
+            ],
+            "training": {
+              "total": 126,
+              "correct": 119,
+              "unanimous": 33,
+              "unanimous_correct": 33,
+              "unsupported": 0,
+              "questions": 261,
+              "fields": 252
+            },
+            "ambiguous_paths": 4,
+            "training_pairs": 165,
+            "additions": [
+              {
+                "question": "不对称系数 ≤ 2.245？",
+                "origin": "path",
+                "rows": 9,
+                "principle": "observed",
+                "depth": 0,
+                "pairs_split": 11,
+                "errors_removed": 1
+              },
+              {
+                "question": "周长 ≤ 13.425？",
+                "origin": "path",
+                "rows": 9,
+                "principle": "observed",
+                "depth": 0,
+                "pairs_split": 11,
+                "errors_removed": 1
+              }
+            ],
+            "frontier": [
+              [
+                0,
+                14
+              ],
+              [
+                1,
+                28
+              ],
+              [
+                2,
+                37
+              ],
+              [
+                3,
+                39
+              ]
+            ],
+            "selected": [
+              "周长 ≤ 13.985？",
+              "不对称系数 ≤ 3.256？",
+              "沟长 ≤ 5.574？"
+            ],
+            "validation": {
+              "total": 42,
+              "correct": 39,
+              "unanimous": 9,
+              "unanimous_correct": 8,
+              "unsupported": 0,
+              "questions": 84,
+              "fields": 84
+            }
+          },
+          {
+            "pool": 21,
+            "combinations": 7547,
+            "guide": [
+              "面积 ≤ 13.435？",
+              "沟长 ≤ 5.574？",
+              "4π × 面积 ÷ 周长² ≤ 0.8810602？",
+              "周长 ≤ 13.55？"
+            ],
+            "training": {
+              "total": 126,
+              "correct": 119,
+              "unanimous": 35,
+              "unanimous_correct": 35,
+              "unsupported": 0,
+              "questions": 258,
+              "fields": 252
+            },
+            "ambiguous_paths": 3,
+            "training_pairs": 240,
+            "additions": [
+              {
+                "question": "面积 ≤ 12.71？",
+                "origin": "path",
+                "rows": 41,
+                "principle": "observed",
+                "depth": 0,
+                "pairs_split": 96,
+                "errors_removed": 0
+              },
+              {
+                "question": "周长 ≤ 13.55？",
+                "origin": "path",
+                "rows": 41,
+                "principle": "observed",
+                "depth": 0,
+                "pairs_split": 84,
+                "errors_removed": 0
+              }
+            ],
+            "frontier": [
+              [
+                0,
+                14
+              ],
+              [
+                1,
+                28
+              ],
+              [
+                2,
+                37
+              ],
+              [
+                3,
+                39
+              ]
+            ],
+            "selected": [
+              "周长 ≤ 13.985？",
+              "不对称系数 ≤ 3.256？",
+              "沟长 ≤ 5.574？"
+            ],
+            "validation": {
+              "total": 42,
+              "correct": 39,
+              "unanimous": 9,
+              "unanimous_correct": 8,
+              "unsupported": 0,
+              "questions": 84,
+              "fields": 84
+            }
+          }
+        ],
+        "audit": {
+          "first": {
+            "rules": [
+              {
+                "op": "cut",
+                "left": "周长",
+                "right": "",
+                "threshold": 13.985
+              },
+              {
+                "op": "cut",
+                "left": "不对称系数",
+                "right": "",
+                "threshold": 3.256
+              },
+              {
+                "op": "cut",
+                "left": "沟长",
+                "right": "",
+                "threshold": 5.574
+              }
+            ],
+            "questions": [
+              "周长 ≤ 13.985？",
+              "不对称系数 ≤ 3.256？",
+              "沟长 ≤ 5.574？"
+            ],
+            "validation": {
+              "total": 42,
+              "correct": 39,
+              "unanimous": 9,
+              "unanimous_correct": 8,
+              "unsupported": 0,
+              "questions": 84,
+              "fields": 84
+            },
+            "test": {
+              "total": 42,
+              "correct": 40,
+              "unanimous": 14,
+              "unanimous_correct": 13,
+              "unsupported": 0,
+              "questions": 84,
+              "fields": 84
+            }
+          },
+          "final": {
+            "rules": [
+              {
+                "op": "cut",
+                "left": "周长",
+                "right": "",
+                "threshold": 13.985
+              },
+              {
+                "op": "cut",
+                "left": "不对称系数",
+                "right": "",
+                "threshold": 3.256
+              },
+              {
+                "op": "cut",
+                "left": "沟长",
+                "right": "",
+                "threshold": 5.574
+              }
+            ],
+            "questions": [
+              "周长 ≤ 13.985？",
+              "不对称系数 ≤ 3.256？",
+              "沟长 ≤ 5.574？"
+            ],
+            "validation": {
+              "total": 42,
+              "correct": 39,
+              "unanimous": 9,
+              "unanimous_correct": 8,
+              "unsupported": 0,
+              "questions": 84,
+              "fields": 84
+            },
+            "test": {
+              "total": 42,
+              "correct": 40,
+              "unanimous": 14,
+              "unanimous_correct": 13,
+              "unsupported": 0,
+              "questions": 84,
+              "fields": 84
+            }
+          }
+        }
+      },
+      {
+        "limits": {
+          "max_axes": 4,
+          "budget": 3,
+          "max_fields": 2
+        },
+        "stop": "round_limit",
+        "pool": [
+          {
+            "op": "cut",
+            "left": "周长",
+            "right": "",
+            "threshold": 13.985
+          },
+          {
+            "op": "cut",
+            "left": "粒宽",
+            "right": "",
+            "threshold": 3.1555
+          },
+          {
+            "op": "cut",
+            "left": "面积",
+            "right": "",
+            "threshold": 13.41
+          },
+          {
+            "op": "cut",
+            "left": "粒长",
+            "right": "",
+            "threshold": 5.4755
+          },
+          {
+            "op": "cut",
+            "left": "沟长",
+            "right": "",
+            "threshold": 5.3955
+          },
+          {
+            "op": "cut",
+            "left": "不对称系数",
+            "right": "",
+            "threshold": 3.5915
+          },
+          {
+            "op": "circularity",
+            "left": "面积",
+            "right": "周长",
+            "threshold": 0.8656557873334554
+          },
+          {
+            "op": "ratio",
+            "left": "粒长",
+            "right": "粒宽",
+            "threshold": 1.730772942615673
+          },
+          {
+            "op": "cut",
+            "left": "沟长",
+            "right": "",
+            "threshold": 5.5725
+          },
+          {
+            "op": "cut",
+            "left": "周长",
+            "right": "",
+            "threshold": 15.055
+          },
+          {
+            "op": "cut",
+            "left": "粒长",
+            "right": "",
+            "threshold": 5.8385
+          },
+          {
+            "op": "cut",
+            "left": "面积",
+            "right": "",
+            "threshold": 16.14
+          },
+          {
+            "op": "cut",
+            "left": "粒宽",
+            "right": "",
+            "threshold": 3.4665
+          },
+          {
+            "op": "cut",
+            "left": "不对称系数",
+            "right": "",
+            "threshold": 2.8255
+          },
+          {
+            "op": "circularity",
+            "left": "面积",
+            "right": "周长",
+            "threshold": 0.880794819138653
+          },
+          {
+            "op": "ratio",
+            "left": "粒长",
+            "right": "粒宽",
+            "threshold": 1.7033182524527304
+          },
+          {
+            "op": "cut",
+            "left": "周长",
+            "right": "",
+            "threshold": 13.71
+          },
+          {
+            "op": "cut",
+            "left": "不对称系数",
+            "right": "",
+            "threshold": 3.565
+          },
+          {
+            "op": "cut",
+            "left": "粒长",
+            "right": "",
+            "threshold": 5.3919999999999995
+          },
+          {
+            "op": "cut",
+            "left": "面积",
+            "right": "",
+            "threshold": 12.715
+          },
+          {
+            "op": "cut",
+            "left": "沟长",
+            "right": "",
+            "threshold": 5.077500000000001
+          },
+          {
+            "op": "cut",
+            "left": "粒宽",
+            "right": "",
+            "threshold": 2.8655
+          }
+        ],
+        "cycles": [
+          {
+            "pool": 16,
+            "combinations": 2517,
+            "guide": [
+              "周长 ≤ 13.985？",
+              "沟长 ≤ 5.5725？",
+              "不对称系数 ≤ 2.8255？"
+            ],
+            "training": {
+              "total": 126,
+              "correct": 121,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 252,
+              "fields": 252
+            },
+            "ambiguous_paths": 4,
+            "training_pairs": 162,
+            "additions": [],
+            "frontier": [
+              [
+                0,
+                14
+              ],
+              [
+                1,
+                28
+              ],
+              [
+                2,
+                41
+              ]
+            ],
+            "selected": [
+              "面积 ≤ 13.41？",
+              "沟长 ≤ 5.5725？"
+            ],
+            "validation": {
+              "total": 42,
+              "correct": 41,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 69,
+              "fields": 69
+            }
+          },
+          {
+            "pool": 18,
+            "combinations": 4048,
+            "guide": [
+              "周长 ≤ 13.985？",
+              "沟长 ≤ 5.5725？",
+              "不对称系数 ≤ 2.8255？"
+            ],
+            "training": {
+              "total": 126,
+              "correct": 121,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 252,
+              "fields": 252
+            },
+            "ambiguous_paths": 4,
+            "training_pairs": 162,
+            "additions": [
+              {
+                "question": "周长 ≤ 13.71？",
+                "origin": "path",
+                "rows": 43,
+                "principle": "observed",
+                "depth": 0,
+                "pairs_split": 76,
+                "errors_removed": 0
+              },
+              {
+                "question": "不对称系数 ≤ 3.565？",
+                "origin": "path",
+                "rows": 43,
+                "principle": "observed",
+                "depth": 0,
+                "pairs_split": 72,
+                "errors_removed": 0
+              }
+            ],
+            "frontier": [
+              [
+                0,
+                14
+              ],
+              [
+                1,
+                28
+              ],
+              [
+                2,
+                41
+              ]
+            ],
+            "selected": [
+              "面积 ≤ 13.41？",
+              "沟长 ≤ 5.5725？"
+            ],
+            "validation": {
+              "total": 42,
+              "correct": 41,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 69,
+              "fields": 69
+            }
+          },
+          {
+            "pool": 20,
+            "combinations": 6196,
+            "guide": [
+              "周长 ≤ 13.985？",
+              "沟长 ≤ 5.5725？",
+              "不对称系数 ≤ 2.8255？"
+            ],
+            "training": {
+              "total": 126,
+              "correct": 121,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 252,
+              "fields": 252
+            },
+            "ambiguous_paths": 4,
+            "training_pairs": 162,
+            "additions": [
+              {
+                "question": "粒长 ≤ 5.392？",
+                "origin": "path",
+                "rows": 43,
+                "principle": "observed",
+                "depth": 0,
+                "pairs_split": 72,
+                "errors_removed": 0
+              },
+              {
+                "question": "面积 ≤ 12.715？",
+                "origin": "path",
+                "rows": 43,
+                "principle": "observed",
+                "depth": 0,
+                "pairs_split": 72,
+                "errors_removed": 0
+              }
+            ],
+            "frontier": [
+              [
+                0,
+                14
+              ],
+              [
+                1,
+                28
+              ],
+              [
+                2,
+                41
+              ]
+            ],
+            "selected": [
+              "面积 ≤ 13.41？",
+              "沟长 ≤ 5.5725？"
+            ],
+            "validation": {
+              "total": 42,
+              "correct": 41,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 69,
+              "fields": 69
+            }
+          },
+          {
+            "pool": 22,
+            "combinations": 9109,
+            "guide": [
+              "周长 ≤ 13.985？",
+              "沟长 ≤ 5.5725？",
+              "不对称系数 ≤ 2.8255？"
+            ],
+            "training": {
+              "total": 126,
+              "correct": 121,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 252,
+              "fields": 252
+            },
+            "ambiguous_paths": 4,
+            "training_pairs": 162,
+            "additions": [
+              {
+                "question": "沟长 ≤ 5.0775？",
+                "origin": "path",
+                "rows": 43,
+                "principle": "observed",
+                "depth": 0,
+                "pairs_split": 48,
+                "errors_removed": 0
+              },
+              {
+                "question": "粒宽 ≤ 2.8655？",
+                "origin": "path",
+                "rows": 43,
+                "principle": "observed",
+                "depth": 0,
+                "pairs_split": 48,
+                "errors_removed": 0
+              }
+            ],
+            "frontier": [
+              [
+                0,
+                14
+              ],
+              [
+                1,
+                28
+              ],
+              [
+                2,
+                41
+              ]
+            ],
+            "selected": [
+              "面积 ≤ 13.41？",
+              "沟长 ≤ 5.5725？"
+            ],
+            "validation": {
+              "total": 42,
+              "correct": 41,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 69,
+              "fields": 69
+            }
+          }
+        ],
+        "audit": {
+          "first": {
+            "rules": [
+              {
+                "op": "cut",
+                "left": "面积",
+                "right": "",
+                "threshold": 13.41
+              },
+              {
+                "op": "cut",
+                "left": "沟长",
+                "right": "",
+                "threshold": 5.5725
+              }
+            ],
+            "questions": [
+              "面积 ≤ 13.41？",
+              "沟长 ≤ 5.5725？"
+            ],
+            "validation": {
+              "total": 42,
+              "correct": 41,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 69,
+              "fields": 69
+            },
+            "test": {
+              "total": 42,
+              "correct": 36,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 65,
+              "fields": 65
+            }
+          },
+          "final": {
+            "rules": [
+              {
+                "op": "cut",
+                "left": "面积",
+                "right": "",
+                "threshold": 13.41
+              },
+              {
+                "op": "cut",
+                "left": "沟长",
+                "right": "",
+                "threshold": 5.5725
+              }
+            ],
+            "questions": [
+              "面积 ≤ 13.41？",
+              "沟长 ≤ 5.5725？"
+            ],
+            "validation": {
+              "total": 42,
+              "correct": 41,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 69,
+              "fields": 69
+            },
+            "test": {
+              "total": 42,
+              "correct": 36,
+              "unanimous": 0,
+              "unanimous_correct": 0,
+              "unsupported": 0,
+              "questions": 65,
+              "fields": 65
+            }
+          }
+        }
+      }
+    ],
+    "totals": {
+      "first": {
+        "total": 210,
+        "correct": 190,
+        "unanimous": 14,
+        "unanimous_correct": 13,
+        "unsupported": 0,
+        "questions": 381,
+        "fields": 381
+      },
+      "final": {
+        "total": 210,
+        "correct": 189,
+        "unanimous": 16,
+        "unanimous_correct": 15,
+        "unsupported": 0,
+        "questions": 379,
+        "fields": 365
+      }
+    }
+  }
+]

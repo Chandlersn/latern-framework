@@ -1,0 +1,1873 @@
+{
+  "settings": {
+    "budget": 3,
+    "max_new": 3,
+    "min_validation_gain": 0.02,
+    "ticket_years": [
+      2022,
+      2023,
+      2024
+    ],
+    "penguin_years": [
+      2007,
+      2008,
+      2009
+    ]
+  },
+  "probe": {
+    "uid": "T2022-000",
+    "field": "门店",
+    "original": "北街",
+    "proposed": "南街",
+    "first": "收",
+    "second": "不收"
+  },
+  "tickets": {
+    "原有四轴": {
+      "budget": 3,
+      "max_fields": null,
+      "axes": [
+        "指定方是什么？",
+        "面馆是什么？",
+        "联盟是什么？",
+        "载体是什么？"
+      ],
+      "rules": [
+        {
+          "op": "value",
+          "left": "指定方",
+          "right": "",
+          "threshold": null
+        },
+        {
+          "op": "value",
+          "left": "面馆",
+          "right": "",
+          "threshold": null
+        },
+        {
+          "op": "value",
+          "left": "联盟",
+          "right": "",
+          "threshold": null
+        },
+        {
+          "op": "value",
+          "left": "载体",
+          "right": "",
+          "threshold": null
+        }
+      ],
+      "train": {
+        "total": 64,
+        "correct": 48,
+        "unanimous": 0,
+        "unanimous_correct": 0,
+        "unsupported": 0,
+        "questions": 0,
+        "fields": 0,
+        "accuracy": 0.75
+      },
+      "validation": {
+        "total": 64,
+        "correct": 48,
+        "unanimous": 0,
+        "unanimous_correct": 0,
+        "unsupported": 0,
+        "questions": 0,
+        "fields": 0,
+        "accuracy": 0.75
+      },
+      "test": {
+        "total": 64,
+        "correct": 48,
+        "unanimous": 0,
+        "unanimous_correct": 0,
+        "unsupported": 0,
+        "questions": 0,
+        "fields": 0,
+        "accuracy": 0.75
+      }
+    },
+    "只加门店": {
+      "budget": 3,
+      "max_fields": null,
+      "axes": [
+        "指定方是什么？",
+        "面馆是什么？",
+        "联盟是什么？",
+        "载体是什么？",
+        "门店是北街吗？"
+      ],
+      "rules": [
+        {
+          "op": "value",
+          "left": "指定方",
+          "right": "",
+          "threshold": null
+        },
+        {
+          "op": "value",
+          "left": "面馆",
+          "right": "",
+          "threshold": null
+        },
+        {
+          "op": "value",
+          "left": "联盟",
+          "right": "",
+          "threshold": null
+        },
+        {
+          "op": "value",
+          "left": "载体",
+          "right": "",
+          "threshold": null
+        },
+        {
+          "op": "is",
+          "left": "门店",
+          "right": "",
+          "threshold": "北街"
+        }
+      ],
+      "train": {
+        "total": 64,
+        "correct": 64,
+        "unanimous": 64,
+        "unanimous_correct": 64,
+        "unsupported": 0,
+        "questions": 128,
+        "fields": 128,
+        "accuracy": 1.0
+      },
+      "validation": {
+        "total": 64,
+        "correct": 32,
+        "unanimous": 64,
+        "unanimous_correct": 32,
+        "unsupported": 0,
+        "questions": 128,
+        "fields": 128,
+        "accuracy": 0.5
+      },
+      "test": {
+        "total": 64,
+        "correct": 48,
+        "unanimous": 64,
+        "unanimous_correct": 48,
+        "unsupported": 0,
+        "questions": 128,
+        "fields": 128,
+        "accuracy": 0.75
+      }
+    },
+    "隐藏截止日": {
+      "budget": 3,
+      "max_fields": null,
+      "axes": [
+        "指定方是什么？",
+        "面馆是什么？",
+        "联盟是什么？",
+        "载体是什么？"
+      ],
+      "rules": [
+        {
+          "op": "value",
+          "left": "指定方",
+          "right": "",
+          "threshold": null
+        },
+        {
+          "op": "value",
+          "left": "面馆",
+          "right": "",
+          "threshold": null
+        },
+        {
+          "op": "value",
+          "left": "联盟",
+          "right": "",
+          "threshold": null
+        },
+        {
+          "op": "value",
+          "left": "载体",
+          "right": "",
+          "threshold": null
+        }
+      ],
+      "train": {
+        "total": 64,
+        "correct": 48,
+        "unanimous": 0,
+        "unanimous_correct": 0,
+        "unsupported": 0,
+        "questions": 0,
+        "fields": 0,
+        "accuracy": 0.75
+      },
+      "validation": {
+        "total": 64,
+        "correct": 48,
+        "unanimous": 0,
+        "unanimous_correct": 0,
+        "unsupported": 0,
+        "questions": 0,
+        "fields": 0,
+        "accuracy": 0.75
+      },
+      "history": [
+        {
+          "cross_label_pairs": 32,
+          "before": {
+            "total": 64,
+            "correct": 48,
+            "unanimous": 0,
+            "unanimous_correct": 0,
+            "unsupported": 0,
+            "questions": 0,
+            "fields": 0,
+            "accuracy": 0.75
+          },
+          "proposed": [
+            {
+              "axis": "门店是北街吗？",
+              "train_pairs_split": 32,
+              "train_errors_removed": 16
+            },
+            {
+              "axis": "门店是南街吗？",
+              "train_pairs_split": 32,
+              "train_errors_removed": 16
+            }
+          ],
+          "validation": [
+            {
+              "new": [
+                "门店是北街吗？"
+              ],
+              "correct": 32
+            },
+            {
+              "new": [
+                "门店是南街吗？"
+              ],
+              "correct": 32
+            },
+            {
+              "new": [
+                "门店是北街吗？",
+                "门店是南街吗？"
+              ],
+              "correct": 32
+            }
+          ],
+          "accepted": []
+        }
+      ],
+      "test": {
+        "total": 64,
+        "correct": 48,
+        "unanimous": 0,
+        "unanimous_correct": 0,
+        "unsupported": 0,
+        "questions": 0,
+        "fields": 0,
+        "accuracy": 0.75
+      }
+    },
+    "自动发现": {
+      "budget": 3,
+      "max_fields": null,
+      "axes": [
+        "指定方是什么？",
+        "面馆是什么？",
+        "联盟是什么？",
+        "载体是什么？",
+        "到店日是否不晚于截止日？"
+      ],
+      "rules": [
+        {
+          "op": "value",
+          "left": "指定方",
+          "right": "",
+          "threshold": null
+        },
+        {
+          "op": "value",
+          "left": "面馆",
+          "right": "",
+          "threshold": null
+        },
+        {
+          "op": "value",
+          "left": "联盟",
+          "right": "",
+          "threshold": null
+        },
+        {
+          "op": "value",
+          "left": "载体",
+          "right": "",
+          "threshold": null
+        },
+        {
+          "op": "before",
+          "left": "到店日",
+          "right": "截止日",
+          "threshold": null
+        }
+      ],
+      "train": {
+        "total": 64,
+        "correct": 64,
+        "unanimous": 64,
+        "unanimous_correct": 64,
+        "unsupported": 0,
+        "questions": 128,
+        "fields": 192,
+        "accuracy": 1.0
+      },
+      "validation": {
+        "total": 64,
+        "correct": 64,
+        "unanimous": 64,
+        "unanimous_correct": 64,
+        "unsupported": 0,
+        "questions": 128,
+        "fields": 192,
+        "accuracy": 1.0
+      },
+      "history": [
+        {
+          "cross_label_pairs": 32,
+          "before": {
+            "total": 64,
+            "correct": 48,
+            "unanimous": 0,
+            "unanimous_correct": 0,
+            "unsupported": 0,
+            "questions": 0,
+            "fields": 0,
+            "accuracy": 0.75
+          },
+          "proposed": [
+            {
+              "axis": "到店日是否不晚于截止日？",
+              "train_pairs_split": 32,
+              "train_errors_removed": 16
+            },
+            {
+              "axis": "门店是北街吗？",
+              "train_pairs_split": 32,
+              "train_errors_removed": 16
+            },
+            {
+              "axis": "门店是南街吗？",
+              "train_pairs_split": 32,
+              "train_errors_removed": 16
+            },
+            {
+              "axis": "截止日是否不晚于到店日？",
+              "train_pairs_split": 16,
+              "train_errors_removed": 8
+            }
+          ],
+          "validation": [
+            {
+              "new": [
+                "到店日是否不晚于截止日？"
+              ],
+              "correct": 64
+            },
+            {
+              "new": [
+                "门店是北街吗？"
+              ],
+              "correct": 32
+            },
+            {
+              "new": [
+                "门店是南街吗？"
+              ],
+              "correct": 32
+            },
+            {
+              "new": [
+                "截止日是否不晚于到店日？"
+              ],
+              "correct": 56
+            }
+          ],
+          "accepted": [
+            "到店日是否不晚于截止日？"
+          ]
+        },
+        {
+          "cross_label_pairs": 0,
+          "before": {
+            "total": 64,
+            "correct": 64,
+            "unanimous": 64,
+            "unanimous_correct": 64,
+            "unsupported": 0,
+            "questions": 128,
+            "fields": 192,
+            "accuracy": 1.0
+          },
+          "proposed": [],
+          "validation": [],
+          "accepted": []
+        }
+      ],
+      "test": {
+        "total": 64,
+        "correct": 64,
+        "unanimous": 64,
+        "unanimous_correct": 64,
+        "unsupported": 0,
+        "questions": 128,
+        "fields": 192,
+        "accuracy": 1.0
+      }
+    }
+  },
+  "penguins": {
+    "只按训练频数": {
+      "budget": 3,
+      "max_fields": null,
+      "axes": [],
+      "rules": [],
+      "train": {
+        "total": 109,
+        "correct": 49,
+        "unanimous": 0,
+        "unanimous_correct": 0,
+        "unsupported": 0,
+        "questions": 0,
+        "fields": 0,
+        "accuracy": 0.449541
+      },
+      "validation": {
+        "total": 114,
+        "correct": 50,
+        "unanimous": 0,
+        "unanimous_correct": 0,
+        "unsupported": 0,
+        "questions": 0,
+        "fields": 0,
+        "accuracy": 0.438596
+      },
+      "test": {
+        "total": 119,
+        "correct": 52,
+        "unanimous": 0,
+        "unanimous_correct": 0,
+        "unsupported": 0,
+        "questions": 0,
+        "fields": 0,
+        "accuracy": 0.436975
+      }
+    },
+    "只用单项阈值": {
+      "budget": 3,
+      "max_fields": null,
+      "axes": [
+        "鳍长 ≤ 199.5？",
+        "喙深 ≤ 18.05？",
+        "喙长 ≤ 42.35？"
+      ],
+      "rules": [
+        {
+          "op": "cut",
+          "left": "鳍长",
+          "right": "",
+          "threshold": 199.5
+        },
+        {
+          "op": "cut",
+          "left": "喙深",
+          "right": "",
+          "threshold": 18.05
+        },
+        {
+          "op": "cut",
+          "left": "喙长",
+          "right": "",
+          "threshold": 42.349999999999994
+        }
+      ],
+      "train": {
+        "total": 109,
+        "correct": 106,
+        "unanimous": 82,
+        "unanimous_correct": 82,
+        "unsupported": 0,
+        "questions": 218,
+        "fields": 218,
+        "accuracy": 0.972477
+      },
+      "validation": {
+        "total": 114,
+        "correct": 105,
+        "unanimous": 101,
+        "unanimous_correct": 96,
+        "unsupported": 0,
+        "questions": 228,
+        "fields": 228,
+        "accuracy": 0.921053
+      },
+      "history": [
+        {
+          "cross_label_pairs": 3824,
+          "before": {
+            "total": 114,
+            "correct": 50,
+            "unanimous": 0,
+            "unanimous_correct": 0,
+            "unsupported": 0,
+            "questions": 0,
+            "fields": 0,
+            "accuracy": 0.438596
+          },
+          "proposed": [
+            {
+              "axis": "鳍长 ≤ 199.5？",
+              "train_pairs_split": 2580,
+              "train_errors_removed": 34
+            },
+            {
+              "axis": "喙深 ≤ 16.65？",
+              "train_pairs_split": 2492,
+              "train_errors_removed": 33
+            },
+            {
+              "axis": "喙长 ≤ 42.65？",
+              "train_pairs_split": 2767,
+              "train_errors_removed": 30
+            },
+            {
+              "axis": "体重 ≤ 4325？",
+              "train_pairs_split": 2322,
+              "train_errors_removed": 25
+            }
+          ],
+          "validation": [
+            {
+              "new": [
+                "鳍长 ≤ 199.5？"
+              ],
+              "correct": 92
+            },
+            {
+              "new": [
+                "喙深 ≤ 16.65？"
+              ],
+              "correct": 89
+            },
+            {
+              "new": [
+                "喙长 ≤ 42.65？"
+              ],
+              "correct": 91
+            },
+            {
+              "new": [
+                "体重 ≤ 4325？"
+              ],
+              "correct": 86
+            }
+          ],
+          "accepted": [
+            "鳍长 ≤ 199.5？"
+          ]
+        },
+        {
+          "cross_label_pairs": 1244,
+          "before": {
+            "total": 114,
+            "correct": 92,
+            "unanimous": 0,
+            "unanimous_correct": 0,
+            "unsupported": 0,
+            "questions": 114,
+            "fields": 114,
+            "accuracy": 0.807018
+          },
+          "proposed": [
+            {
+              "axis": "喙长 ≤ 42.35？",
+              "train_pairs_split": 1108,
+              "train_errors_removed": 21
+            },
+            {
+              "axis": "鳍长 ≤ 196.5？",
+              "train_pairs_split": 318,
+              "train_errors_removed": 4
+            },
+            {
+              "axis": "喙深 ≤ 18.05？",
+              "train_pairs_split": 618,
+              "train_errors_removed": 2
+            },
+            {
+              "axis": "体重 ≤ 4075？",
+              "train_pairs_split": 395,
+              "train_errors_removed": 2
+            }
+          ],
+          "validation": [
+            {
+              "new": [
+                "喙长 ≤ 42.35？"
+              ],
+              "correct": 97
+            },
+            {
+              "new": [
+                "鳍长 ≤ 196.5？"
+              ],
+              "correct": 91
+            },
+            {
+              "new": [
+                "喙深 ≤ 18.05？"
+              ],
+              "correct": 100
+            },
+            {
+              "new": [
+                "体重 ≤ 4075？"
+              ],
+              "correct": 94
+            }
+          ],
+          "accepted": [
+            "喙深 ≤ 18.05？"
+          ]
+        },
+        {
+          "cross_label_pairs": 626,
+          "before": {
+            "total": 114,
+            "correct": 100,
+            "unanimous": 58,
+            "unanimous_correct": 54,
+            "unsupported": 0,
+            "questions": 172,
+            "fields": 172,
+            "accuracy": 0.877193
+          },
+          "proposed": [
+            {
+              "axis": "喙长 ≤ 42.35？",
+              "train_pairs_split": 584,
+              "train_errors_removed": 21
+            },
+            {
+              "axis": "鳍长 ≤ 196.5？",
+              "train_pairs_split": 193,
+              "train_errors_removed": 4
+            },
+            {
+              "axis": "体重 ≤ 3487.5？",
+              "train_pairs_split": 267,
+              "train_errors_removed": 2
+            },
+            {
+              "axis": "喙深 ≤ 16.65？",
+              "train_pairs_split": 15,
+              "train_errors_removed": 1
+            }
+          ],
+          "validation": [
+            {
+              "new": [
+                "喙长 ≤ 42.35？"
+              ],
+              "correct": 105
+            },
+            {
+              "new": [
+                "鳍长 ≤ 196.5？"
+              ],
+              "correct": 99
+            },
+            {
+              "new": [
+                "体重 ≤ 3487.5？"
+              ],
+              "correct": 95
+            },
+            {
+              "new": [
+                "喙深 ≤ 16.65？"
+              ],
+              "correct": 97
+            }
+          ],
+          "accepted": [
+            "喙长 ≤ 42.35？"
+          ]
+        }
+      ],
+      "test": {
+        "total": 119,
+        "correct": 110,
+        "unanimous": 101,
+        "unanimous_correct": 96,
+        "unsupported": 0,
+        "questions": 238,
+        "fields": 238,
+        "accuracy": 0.92437
+      }
+    },
+    "允许组合关系": {
+      "budget": 3,
+      "max_fields": null,
+      "axes": [
+        "喙深 ÷ 鳍长 ≤ 0.08085826？",
+        "喙长 ÷ 鳍长 ≤ 0.226338？"
+      ],
+      "rules": [
+        {
+          "op": "ratio",
+          "left": "喙深",
+          "right": "鳍长",
+          "threshold": 0.08085826210826211
+        },
+        {
+          "op": "ratio",
+          "left": "喙长",
+          "right": "鳍长",
+          "threshold": 0.22633801383801383
+        }
+      ],
+      "train": {
+        "total": 109,
+        "correct": 107,
+        "unanimous": 81,
+        "unanimous_correct": 81,
+        "unsupported": 0,
+        "questions": 184,
+        "fields": 293,
+        "accuracy": 0.981651
+      },
+      "validation": {
+        "total": 114,
+        "correct": 112,
+        "unanimous": 96,
+        "unanimous_correct": 95,
+        "unsupported": 0,
+        "questions": 182,
+        "fields": 296,
+        "accuracy": 0.982456
+      },
+      "history": [
+        {
+          "cross_label_pairs": 3824,
+          "before": {
+            "total": 114,
+            "correct": 50,
+            "unanimous": 0,
+            "unanimous_correct": 0,
+            "unsupported": 0,
+            "questions": 0,
+            "fields": 0,
+            "accuracy": 0.438596
+          },
+          "proposed": [
+            {
+              "axis": "喙长 ÷ 喙深 ≤ 2.396538？",
+              "train_pairs_split": 2940,
+              "train_errors_removed": 34
+            },
+            {
+              "axis": "喙长 − 喙深 ≤ 24.8？",
+              "train_pairs_split": 2940,
+              "train_errors_removed": 34
+            },
+            {
+              "axis": "喙深 − 鳍长 ≤ -178.05？",
+              "train_pairs_split": 2625,
+              "train_errors_removed": 34
+            },
+            {
+              "axis": "鳍长 ≤ 199.5？",
+              "train_pairs_split": 2580,
+              "train_errors_removed": 34
+            },
+            {
+              "axis": "喙深 ÷ 鳍长 ≤ 0.08085826？",
+              "train_pairs_split": 2550,
+              "train_errors_removed": 34
+            },
+            {
+              "axis": "喙长 − 鳍长 ≤ -160.1？",
+              "train_pairs_split": 2542,
+              "train_errors_removed": 33
+            },
+            {
+              "axis": "喙深 ≤ 16.65？",
+              "train_pairs_split": 2492,
+              "train_errors_removed": 33
+            },
+            {
+              "axis": "喙长 ≤ 42.65？",
+              "train_pairs_split": 2767,
+              "train_errors_removed": 30
+            },
+            {
+              "axis": "体重 ≤ 4325？",
+              "train_pairs_split": 2322,
+              "train_errors_removed": 25
+            },
+            {
+              "axis": "喙长 ÷ 鳍长 ≤ 0.226338？",
+              "train_pairs_split": 2345,
+              "train_errors_removed": 24
+            }
+          ],
+          "validation": [
+            {
+              "new": [
+                "喙长 ÷ 喙深 ≤ 2.396538？"
+              ],
+              "correct": 93
+            },
+            {
+              "new": [
+                "喙长 − 喙深 ≤ 24.8？"
+              ],
+              "correct": 94
+            },
+            {
+              "new": [
+                "喙深 − 鳍长 ≤ -178.05？"
+              ],
+              "correct": 87
+            },
+            {
+              "new": [
+                "鳍长 ≤ 199.5？"
+              ],
+              "correct": 92
+            },
+            {
+              "new": [
+                "喙深 ÷ 鳍长 ≤ 0.08085826？"
+              ],
+              "correct": 96
+            },
+            {
+              "new": [
+                "喙长 − 鳍长 ≤ -160.1？"
+              ],
+              "correct": 92
+            },
+            {
+              "new": [
+                "喙深 ≤ 16.65？"
+              ],
+              "correct": 89
+            },
+            {
+              "new": [
+                "喙长 ≤ 42.65？"
+              ],
+              "correct": 91
+            },
+            {
+              "new": [
+                "体重 ≤ 4325？"
+              ],
+              "correct": 86
+            },
+            {
+              "new": [
+                "喙长 ÷ 鳍长 ≤ 0.226338？"
+              ],
+              "correct": 66
+            }
+          ],
+          "accepted": [
+            "喙深 ÷ 鳍长 ≤ 0.08085826？"
+          ]
+        },
+        {
+          "cross_label_pairs": 1274,
+          "before": {
+            "total": 114,
+            "correct": 96,
+            "unanimous": 46,
+            "unanimous_correct": 46,
+            "unsupported": 0,
+            "questions": 114,
+            "fields": 228,
+            "accuracy": 0.842105
+          },
+          "proposed": [
+            {
+              "axis": "喙长 ÷ 喙深 ≤ 2.396538？",
+              "train_pairs_split": 1274,
+              "train_errors_removed": 26
+            },
+            {
+              "axis": "喙长 − 喙深 ≤ 24.8？",
+              "train_pairs_split": 1274,
+              "train_errors_removed": 26
+            },
+            {
+              "axis": "喙长 ÷ 鳍长 ≤ 0.226338？",
+              "train_pairs_split": 1222,
+              "train_errors_removed": 24
+            },
+            {
+              "axis": "喙长 ≤ 42.35？",
+              "train_pairs_split": 1196,
+              "train_errors_removed": 23
+            },
+            {
+              "axis": "喙深 − 鳍长 ≤ -172.7？",
+              "train_pairs_split": 799,
+              "train_errors_removed": 8
+            },
+            {
+              "axis": "喙深 ÷ 鳍长 ≤ 0.09353095？",
+              "train_pairs_split": 555,
+              "train_errors_removed": 7
+            },
+            {
+              "axis": "鳍长 ≤ 196.5？",
+              "train_pairs_split": 412,
+              "train_errors_removed": 6
+            },
+            {
+              "axis": "喙深 ≤ 16.65？",
+              "train_pairs_split": 49,
+              "train_errors_removed": 1
+            },
+            {
+              "axis": "喙长 − 鳍长 ≤ -146.45？",
+              "train_pairs_split": 703,
+              "train_errors_removed": 0
+            },
+            {
+              "axis": "体重 ≤ 3675？",
+              "train_pairs_split": 639,
+              "train_errors_removed": 0
+            }
+          ],
+          "validation": [
+            {
+              "new": [
+                "喙长 ÷ 喙深 ≤ 2.396538？"
+              ],
+              "correct": 111
+            },
+            {
+              "new": [
+                "喙长 − 喙深 ≤ 24.8？"
+              ],
+              "correct": 111
+            },
+            {
+              "new": [
+                "喙长 ÷ 鳍长 ≤ 0.226338？"
+              ],
+              "correct": 112
+            },
+            {
+              "new": [
+                "喙长 ≤ 42.35？"
+              ],
+              "correct": 109
+            },
+            {
+              "new": [
+                "喙深 − 鳍长 ≤ -172.7？"
+              ],
+              "correct": 88
+            },
+            {
+              "new": [
+                "喙深 ÷ 鳍长 ≤ 0.09353095？"
+              ],
+              "correct": 86
+            },
+            {
+              "new": [
+                "鳍长 ≤ 196.5？"
+              ],
+              "correct": 99
+            },
+            {
+              "new": [
+                "喙深 ≤ 16.65？"
+              ],
+              "correct": 93
+            },
+            {
+              "new": [
+                "喙长 − 鳍长 ≤ -146.45？"
+              ],
+              "correct": 96
+            },
+            {
+              "new": [
+                "体重 ≤ 3675？"
+              ],
+              "correct": 96
+            }
+          ],
+          "accepted": [
+            "喙长 ÷ 鳍长 ≤ 0.226338？"
+          ]
+        },
+        {
+          "cross_label_pairs": 52,
+          "before": {
+            "total": 114,
+            "correct": 112,
+            "unanimous": 96,
+            "unanimous_correct": 95,
+            "unsupported": 0,
+            "questions": 182,
+            "fields": 296,
+            "accuracy": 0.982456
+          },
+          "proposed": [
+            {
+              "axis": "喙长 ÷ 喙深 ≤ 2.308154？",
+              "train_pairs_split": 52,
+              "train_errors_removed": 2
+            },
+            {
+              "axis": "喙长 − 喙深 ≤ 24.8？",
+              "train_pairs_split": 52,
+              "train_errors_removed": 2
+            },
+            {
+              "axis": "喙深 ÷ 鳍长 ≤ 0.1024823？",
+              "train_pairs_split": 50,
+              "train_errors_removed": 1
+            },
+            {
+              "axis": "喙深 ≤ 20.45？",
+              "train_pairs_split": 26,
+              "train_errors_removed": 1
+            },
+            {
+              "axis": "喙长 ≤ 42.25？",
+              "train_pairs_split": 26,
+              "train_errors_removed": 1
+            },
+            {
+              "axis": "喙长 ÷ 鳍长 ≤ 0.2383003？",
+              "train_pairs_split": 44,
+              "train_errors_removed": 0
+            },
+            {
+              "axis": "喙深 − 鳍长 ≤ -172.7？",
+              "train_pairs_split": 38,
+              "train_errors_removed": 0
+            },
+            {
+              "axis": "体重 ≤ 3562.5？",
+              "train_pairs_split": 26,
+              "train_errors_removed": 0
+            },
+            {
+              "axis": "喙长 − 鳍长 ≤ -147.4？",
+              "train_pairs_split": 26,
+              "train_errors_removed": 0
+            },
+            {
+              "axis": "鳍长 ≤ 180.5？",
+              "train_pairs_split": 26,
+              "train_errors_removed": 0
+            }
+          ],
+          "validation": [
+            {
+              "new": [
+                "喙长 ÷ 喙深 ≤ 2.308154？"
+              ],
+              "correct": 112
+            },
+            {
+              "new": [
+                "喙长 − 喙深 ≤ 24.8？"
+              ],
+              "correct": 111
+            },
+            {
+              "new": [
+                "喙深 ÷ 鳍长 ≤ 0.1024823？"
+              ],
+              "correct": 111
+            },
+            {
+              "new": [
+                "喙深 ≤ 20.45？"
+              ],
+              "correct": 110
+            },
+            {
+              "new": [
+                "喙长 ≤ 42.25？"
+              ],
+              "correct": 112
+            },
+            {
+              "new": [
+                "喙长 ÷ 鳍长 ≤ 0.2383003？"
+              ],
+              "correct": 112
+            },
+            {
+              "new": [
+                "喙深 − 鳍长 ≤ -172.7？"
+              ],
+              "correct": 112
+            },
+            {
+              "new": [
+                "体重 ≤ 3562.5？"
+              ],
+              "correct": 112
+            },
+            {
+              "new": [
+                "喙长 − 鳍长 ≤ -147.4？"
+              ],
+              "correct": 112
+            },
+            {
+              "new": [
+                "鳍长 ≤ 180.5？"
+              ],
+              "correct": 112
+            }
+          ],
+          "accepted": []
+        }
+      ],
+      "test": {
+        "total": 119,
+        "correct": 116,
+        "unanimous": 94,
+        "unanimous_correct": 93,
+        "unsupported": 0,
+        "questions": 195,
+        "fields": 314,
+        "accuracy": 0.97479
+      }
+    },
+    "限两项测量·单项阈值": {
+      "budget": 3,
+      "max_fields": 2,
+      "axes": [
+        "鳍长 ≤ 199.5？",
+        "喙深 ≤ 18.05？",
+        "喙长 ≤ 42.35？"
+      ],
+      "rules": [
+        {
+          "op": "cut",
+          "left": "鳍长",
+          "right": "",
+          "threshold": 199.5
+        },
+        {
+          "op": "cut",
+          "left": "喙深",
+          "right": "",
+          "threshold": 18.05
+        },
+        {
+          "op": "cut",
+          "left": "喙长",
+          "right": "",
+          "threshold": 42.349999999999994
+        }
+      ],
+      "train": {
+        "total": 109,
+        "correct": 106,
+        "unanimous": 82,
+        "unanimous_correct": 82,
+        "unsupported": 0,
+        "questions": 218,
+        "fields": 218,
+        "accuracy": 0.972477
+      },
+      "validation": {
+        "total": 114,
+        "correct": 105,
+        "unanimous": 101,
+        "unanimous_correct": 96,
+        "unsupported": 0,
+        "questions": 228,
+        "fields": 228,
+        "accuracy": 0.921053
+      },
+      "history": [
+        {
+          "cross_label_pairs": 3824,
+          "before": {
+            "total": 114,
+            "correct": 50,
+            "unanimous": 0,
+            "unanimous_correct": 0,
+            "unsupported": 0,
+            "questions": 0,
+            "fields": 0,
+            "accuracy": 0.438596
+          },
+          "proposed": [
+            {
+              "axis": "鳍长 ≤ 199.5？",
+              "train_pairs_split": 2580,
+              "train_errors_removed": 34
+            },
+            {
+              "axis": "喙深 ≤ 16.65？",
+              "train_pairs_split": 2492,
+              "train_errors_removed": 33
+            },
+            {
+              "axis": "喙长 ≤ 42.65？",
+              "train_pairs_split": 2767,
+              "train_errors_removed": 30
+            },
+            {
+              "axis": "体重 ≤ 4325？",
+              "train_pairs_split": 2322,
+              "train_errors_removed": 25
+            }
+          ],
+          "validation": [
+            {
+              "new": [
+                "鳍长 ≤ 199.5？"
+              ],
+              "correct": 92
+            },
+            {
+              "new": [
+                "喙深 ≤ 16.65？"
+              ],
+              "correct": 89
+            },
+            {
+              "new": [
+                "喙长 ≤ 42.65？"
+              ],
+              "correct": 91
+            },
+            {
+              "new": [
+                "体重 ≤ 4325？"
+              ],
+              "correct": 86
+            }
+          ],
+          "accepted": [
+            "鳍长 ≤ 199.5？"
+          ]
+        },
+        {
+          "cross_label_pairs": 1244,
+          "before": {
+            "total": 114,
+            "correct": 92,
+            "unanimous": 0,
+            "unanimous_correct": 0,
+            "unsupported": 0,
+            "questions": 114,
+            "fields": 114,
+            "accuracy": 0.807018
+          },
+          "proposed": [
+            {
+              "axis": "喙长 ≤ 42.35？",
+              "train_pairs_split": 1108,
+              "train_errors_removed": 21
+            },
+            {
+              "axis": "鳍长 ≤ 196.5？",
+              "train_pairs_split": 318,
+              "train_errors_removed": 4
+            },
+            {
+              "axis": "喙深 ≤ 18.05？",
+              "train_pairs_split": 618,
+              "train_errors_removed": 2
+            },
+            {
+              "axis": "体重 ≤ 4075？",
+              "train_pairs_split": 395,
+              "train_errors_removed": 2
+            }
+          ],
+          "validation": [
+            {
+              "new": [
+                "喙长 ≤ 42.35？"
+              ],
+              "correct": 97
+            },
+            {
+              "new": [
+                "鳍长 ≤ 196.5？"
+              ],
+              "correct": 91
+            },
+            {
+              "new": [
+                "喙深 ≤ 18.05？"
+              ],
+              "correct": 100
+            },
+            {
+              "new": [
+                "体重 ≤ 4075？"
+              ],
+              "correct": 94
+            }
+          ],
+          "accepted": [
+            "喙深 ≤ 18.05？"
+          ]
+        },
+        {
+          "cross_label_pairs": 626,
+          "before": {
+            "total": 114,
+            "correct": 100,
+            "unanimous": 58,
+            "unanimous_correct": 54,
+            "unsupported": 0,
+            "questions": 172,
+            "fields": 172,
+            "accuracy": 0.877193
+          },
+          "proposed": [
+            {
+              "axis": "喙长 ≤ 42.35？",
+              "train_pairs_split": 584,
+              "train_errors_removed": 21
+            },
+            {
+              "axis": "鳍长 ≤ 196.5？",
+              "train_pairs_split": 193,
+              "train_errors_removed": 4
+            },
+            {
+              "axis": "体重 ≤ 3487.5？",
+              "train_pairs_split": 267,
+              "train_errors_removed": 2
+            },
+            {
+              "axis": "喙深 ≤ 16.65？",
+              "train_pairs_split": 15,
+              "train_errors_removed": 1
+            }
+          ],
+          "validation": [
+            {
+              "new": [
+                "喙长 ≤ 42.35？"
+              ],
+              "correct": 105
+            },
+            {
+              "new": [
+                "鳍长 ≤ 196.5？"
+              ],
+              "correct": 99
+            },
+            {
+              "new": [
+                "体重 ≤ 3487.5？"
+              ],
+              "correct": 100
+            },
+            {
+              "new": [
+                "喙深 ≤ 16.65？"
+              ],
+              "correct": 97
+            }
+          ],
+          "accepted": [
+            "喙长 ≤ 42.35？"
+          ]
+        }
+      ],
+      "test": {
+        "total": 119,
+        "correct": 110,
+        "unanimous": 101,
+        "unanimous_correct": 96,
+        "unsupported": 0,
+        "questions": 238,
+        "fields": 238,
+        "accuracy": 0.92437
+      }
+    },
+    "限两项测量·允许组合": {
+      "budget": 3,
+      "max_fields": 2,
+      "axes": [
+        "喙深 ÷ 鳍长 ≤ 0.08085826？",
+        "鳍长 ≤ 196.5？",
+        "喙长 ÷ 鳍长 ≤ 0.226338？"
+      ],
+      "rules": [
+        {
+          "op": "ratio",
+          "left": "喙深",
+          "right": "鳍长",
+          "threshold": 0.08085826210826211
+        },
+        {
+          "op": "cut",
+          "left": "鳍长",
+          "right": "",
+          "threshold": 196.5
+        },
+        {
+          "op": "ratio",
+          "left": "喙长",
+          "right": "鳍长",
+          "threshold": 0.22633801383801383
+        }
+      ],
+      "train": {
+        "total": 109,
+        "correct": 105,
+        "unanimous": 79,
+        "unanimous_correct": 79,
+        "unsupported": 0,
+        "questions": 218,
+        "fields": 218,
+        "accuracy": 0.963303
+      },
+      "validation": {
+        "total": 114,
+        "correct": 107,
+        "unanimous": 91,
+        "unanimous_correct": 90,
+        "unsupported": 0,
+        "questions": 228,
+        "fields": 228,
+        "accuracy": 0.938596
+      },
+      "history": [
+        {
+          "cross_label_pairs": 3824,
+          "before": {
+            "total": 114,
+            "correct": 50,
+            "unanimous": 0,
+            "unanimous_correct": 0,
+            "unsupported": 0,
+            "questions": 0,
+            "fields": 0,
+            "accuracy": 0.438596
+          },
+          "proposed": [
+            {
+              "axis": "喙长 ÷ 喙深 ≤ 2.396538？",
+              "train_pairs_split": 2940,
+              "train_errors_removed": 34
+            },
+            {
+              "axis": "喙长 − 喙深 ≤ 24.8？",
+              "train_pairs_split": 2940,
+              "train_errors_removed": 34
+            },
+            {
+              "axis": "喙深 − 鳍长 ≤ -178.05？",
+              "train_pairs_split": 2625,
+              "train_errors_removed": 34
+            },
+            {
+              "axis": "鳍长 ≤ 199.5？",
+              "train_pairs_split": 2580,
+              "train_errors_removed": 34
+            },
+            {
+              "axis": "喙深 ÷ 鳍长 ≤ 0.08085826？",
+              "train_pairs_split": 2550,
+              "train_errors_removed": 34
+            },
+            {
+              "axis": "喙长 − 鳍长 ≤ -160.1？",
+              "train_pairs_split": 2542,
+              "train_errors_removed": 33
+            },
+            {
+              "axis": "喙深 ≤ 16.65？",
+              "train_pairs_split": 2492,
+              "train_errors_removed": 33
+            },
+            {
+              "axis": "喙长 ≤ 42.65？",
+              "train_pairs_split": 2767,
+              "train_errors_removed": 30
+            },
+            {
+              "axis": "体重 ≤ 4325？",
+              "train_pairs_split": 2322,
+              "train_errors_removed": 25
+            },
+            {
+              "axis": "喙长 ÷ 鳍长 ≤ 0.226338？",
+              "train_pairs_split": 2345,
+              "train_errors_removed": 24
+            }
+          ],
+          "validation": [
+            {
+              "new": [
+                "喙长 ÷ 喙深 ≤ 2.396538？"
+              ],
+              "correct": 93
+            },
+            {
+              "new": [
+                "喙长 − 喙深 ≤ 24.8？"
+              ],
+              "correct": 94
+            },
+            {
+              "new": [
+                "喙深 − 鳍长 ≤ -178.05？"
+              ],
+              "correct": 87
+            },
+            {
+              "new": [
+                "鳍长 ≤ 199.5？"
+              ],
+              "correct": 92
+            },
+            {
+              "new": [
+                "喙深 ÷ 鳍长 ≤ 0.08085826？"
+              ],
+              "correct": 96
+            },
+            {
+              "new": [
+                "喙长 − 鳍长 ≤ -160.1？"
+              ],
+              "correct": 92
+            },
+            {
+              "new": [
+                "喙深 ≤ 16.65？"
+              ],
+              "correct": 89
+            },
+            {
+              "new": [
+                "喙长 ≤ 42.65？"
+              ],
+              "correct": 91
+            },
+            {
+              "new": [
+                "体重 ≤ 4325？"
+              ],
+              "correct": 86
+            },
+            {
+              "new": [
+                "喙长 ÷ 鳍长 ≤ 0.226338？"
+              ],
+              "correct": 66
+            }
+          ],
+          "accepted": [
+            "喙深 ÷ 鳍长 ≤ 0.08085826？"
+          ]
+        },
+        {
+          "cross_label_pairs": 1274,
+          "before": {
+            "total": 114,
+            "correct": 96,
+            "unanimous": 46,
+            "unanimous_correct": 46,
+            "unsupported": 0,
+            "questions": 114,
+            "fields": 228,
+            "accuracy": 0.842105
+          },
+          "proposed": [
+            {
+              "axis": "喙长 ÷ 喙深 ≤ 2.396538？",
+              "train_pairs_split": 1274,
+              "train_errors_removed": 26
+            },
+            {
+              "axis": "喙长 − 喙深 ≤ 24.8？",
+              "train_pairs_split": 1274,
+              "train_errors_removed": 26
+            },
+            {
+              "axis": "喙长 ÷ 鳍长 ≤ 0.226338？",
+              "train_pairs_split": 1222,
+              "train_errors_removed": 24
+            },
+            {
+              "axis": "喙长 ≤ 42.35？",
+              "train_pairs_split": 1196,
+              "train_errors_removed": 23
+            },
+            {
+              "axis": "喙深 − 鳍长 ≤ -172.7？",
+              "train_pairs_split": 799,
+              "train_errors_removed": 8
+            },
+            {
+              "axis": "喙深 ÷ 鳍长 ≤ 0.09353095？",
+              "train_pairs_split": 555,
+              "train_errors_removed": 7
+            },
+            {
+              "axis": "鳍长 ≤ 196.5？",
+              "train_pairs_split": 412,
+              "train_errors_removed": 6
+            },
+            {
+              "axis": "喙深 ≤ 16.65？",
+              "train_pairs_split": 49,
+              "train_errors_removed": 1
+            },
+            {
+              "axis": "喙长 − 鳍长 ≤ -146.45？",
+              "train_pairs_split": 703,
+              "train_errors_removed": 0
+            },
+            {
+              "axis": "体重 ≤ 3675？",
+              "train_pairs_split": 639,
+              "train_errors_removed": 0
+            }
+          ],
+          "validation": [
+            {
+              "new": [
+                "喙长 ÷ 喙深 ≤ 2.396538？"
+              ],
+              "correct": 96
+            },
+            {
+              "new": [
+                "喙长 − 喙深 ≤ 24.8？"
+              ],
+              "correct": 96
+            },
+            {
+              "new": [
+                "喙长 ÷ 鳍长 ≤ 0.226338？"
+              ],
+              "correct": 96
+            },
+            {
+              "new": [
+                "喙长 ≤ 42.35？"
+              ],
+              "correct": 96
+            },
+            {
+              "new": [
+                "喙深 − 鳍长 ≤ -172.7？"
+              ],
+              "correct": 88
+            },
+            {
+              "new": [
+                "喙深 ÷ 鳍长 ≤ 0.09353095？"
+              ],
+              "correct": 86
+            },
+            {
+              "new": [
+                "鳍长 ≤ 196.5？"
+              ],
+              "correct": 99
+            },
+            {
+              "new": [
+                "喙深 ≤ 16.65？"
+              ],
+              "correct": 93
+            },
+            {
+              "new": [
+                "喙长 − 鳍长 ≤ -146.45？"
+              ],
+              "correct": 96
+            },
+            {
+              "new": [
+                "体重 ≤ 3675？"
+              ],
+              "correct": 96
+            }
+          ],
+          "accepted": [
+            "鳍长 ≤ 196.5？"
+          ]
+        },
+        {
+          "cross_label_pairs": 862,
+          "before": {
+            "total": 114,
+            "correct": 99,
+            "unanimous": 46,
+            "unanimous_correct": 46,
+            "unsupported": 0,
+            "questions": 175,
+            "fields": 175,
+            "accuracy": 0.868421
+          },
+          "proposed": [
+            {
+              "axis": "喙长 ÷ 喙深 ≤ 2.396538？",
+              "train_pairs_split": 862,
+              "train_errors_removed": 20
+            },
+            {
+              "axis": "喙长 − 喙深 ≤ 24.8？",
+              "train_pairs_split": 862,
+              "train_errors_removed": 20
+            },
+            {
+              "axis": "喙长 ÷ 鳍长 ≤ 0.226338？",
+              "train_pairs_split": 826,
+              "train_errors_removed": 18
+            },
+            {
+              "axis": "喙长 ≤ 42.35？",
+              "train_pairs_split": 818,
+              "train_errors_removed": 17
+            },
+            {
+              "axis": "喙深 ÷ 鳍长 ≤ 0.09353095？",
+              "train_pairs_split": 390,
+              "train_errors_removed": 4
+            },
+            {
+              "axis": "喙深 − 鳍长 ≤ -172.7？",
+              "train_pairs_split": 481,
+              "train_errors_removed": 2
+            },
+            {
+              "axis": "喙长 − 鳍长 ≤ -152.95？",
+              "train_pairs_split": 196,
+              "train_errors_removed": 2
+            },
+            {
+              "axis": "体重 ≤ 4175？",
+              "train_pairs_split": 159,
+              "train_errors_removed": 2
+            },
+            {
+              "axis": "喙深 ≤ 20.1？",
+              "train_pairs_split": 159,
+              "train_errors_removed": 2
+            },
+            {
+              "axis": "鳍长 ≤ 189.5？",
+              "train_pairs_split": 462,
+              "train_errors_removed": 0
+            }
+          ],
+          "validation": [
+            {
+              "new": [
+                "喙长 ÷ 喙深 ≤ 2.396538？"
+              ],
+              "correct": 99
+            },
+            {
+              "new": [
+                "喙长 − 喙深 ≤ 24.8？"
+              ],
+              "correct": 99
+            },
+            {
+              "new": [
+                "喙长 ÷ 鳍长 ≤ 0.226338？"
+              ],
+              "correct": 107
+            },
+            {
+              "new": [
+                "喙长 ≤ 42.35？"
+              ],
+              "correct": 104
+            },
+            {
+              "new": [
+                "喙深 ÷ 鳍长 ≤ 0.09353095？"
+              ],
+              "correct": 88
+            },
+            {
+              "new": [
+                "喙深 − 鳍长 ≤ -172.7？"
+              ],
+              "correct": 88
+            },
+            {
+              "new": [
+                "喙长 − 鳍长 ≤ -152.95？"
+              ],
+              "correct": 99
+            },
+            {
+              "new": [
+                "体重 ≤ 4175？"
+              ],
+              "correct": 99
+            },
+            {
+              "new": [
+                "喙深 ≤ 20.1？"
+              ],
+              "correct": 97
+            },
+            {
+              "new": [
+                "鳍长 ≤ 189.5？"
+              ],
+              "correct": 99
+            }
+          ],
+          "accepted": [
+            "喙长 ÷ 鳍长 ≤ 0.226338？"
+          ]
+        }
+      ],
+      "test": {
+        "total": 119,
+        "correct": 103,
+        "unanimous": 79,
+        "unanimous_correct": 79,
+        "unsupported": 0,
+        "questions": 238,
+        "fields": 238,
+        "accuracy": 0.865546
+      }
+    }
+  }
+}
