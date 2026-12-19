@@ -2,11 +2,51 @@
 
 **[框架设计与接入指南](FRAMEWORK.md)**　·　[统一入口](framework/engine.py)　·　[接口定义](framework/contracts.py)　·　[AI 适配器](framework/adapters.py)
 
+先登记可观察的维度和有依据的运算，再声明需要回答的问题。框架从目标反推可行路径，沿不同的维度提问，交叉核查结论。**骨架可以随着问题生长，也可以在理解加深后精简。** 核心只依赖 Python 标准库。
+
+## 框架架构
+
+[![从反推路径、按需观察、投影交叉到核查的循环，以及可选的新维度试用、精简复算和跨问题记忆](architecture.svg)](architecture.svg)
+
+| 图中位置 | 执行内容 | 实现 |
+|---|---|---|
+| 01 反推路径 | 按角色、单位和对象组合规则，找出候选路径及缺口 | [bindings.py](framework/bindings.py) · [routes.py](framework/routes.py) |
+| 02–04 单次推理 | 读取事实或原文，检查适用条件、竞争路径与来源，缺证时尝试换路 | [engine.py](framework/engine.py) · [adapters.py](framework/adapters.py) |
+| 05 审视与扩展 | 找出共同前提与缺失字段，仅用已登记的运算提出新维度 | [reflection.py](framework/reflection.py) |
+| 06 试用与取舍 | 不同版本共享原始观察和预算，各自重新推导，冲突时撤回选择 | [evolution.py](framework/evolution.py) · [joint.py](framework/joint.py) |
+| 06 重复计算 | 同一次搜索内可复用已声明的纯运算结果，各版本分别检查来源与分歧 | [bindings.py](framework/bindings.py) · [engine.py](framework/engine.py) |
+| 07 精简与复算 | 合选原始观察、折叠中间步骤，结构改变时独立复算 | [reduction.py](framework/reduction.py) |
+| 停止与追问 | 有缺口时从已试路径中找出下一步需要的观察 | [followup.py](framework/followup.py) |
+| 连续提问 | 限定同一领域版本、对象和材料修订，跨问题复用读数并重新核查 | [session.py](framework/session.py) · [distillation.py](framework/distillation.py) |
+
+### 怎样选择迭代策略
+
+`app.run` 使用当前领域。需要扩展时调用 `app.evolve(..., strategy=...)`。表中各策略共用核查规则，模型可以参与提取和排序。
+
+| 策略 | 适用问题 | 取舍方式 |
+|---|---|---|
+| `greedy`（默认） | 能否尽快补出缺失答案 | 逐步采纳能增加答案的候选 |
+| `joint` | 几项改动合用才有收益吗 | 比较初次审视得到的候选及其并集 |
+| `adaptive` | 取得新答案后，会出现哪些新路径 | 取得进展后再次审视，保留其他分支 |
+| `minimal` | 答全后能否减少最终证据 | 先估算各目标共同需要的观察，项数和成本相同时优先复用已有读数，再按实际核查结果选证 |
+
+**答案已核实，搜索仍可能没做完。** 对后三种策略，分别查看 `outcome.stop` 与 `outcome.comparison.optimal`。例如 `resolved` 与 `False` 可以同时出现。试用预算用完时，尚未核查的方案仍可能更省或暴露冲突。详见[只够试一次，先试哪一组](FRAMEWORK.md#只够试一次先试哪一组)。
+
+## 模型接入与离线回放
+
+在仓库根目录运行 `python -m lantern.agnes_experiment --mode minimal --split-rules` 可以离线比较一次试用与完整搜索，以及[复用纯运算](FRAMEWORK.md#在一次搜索中复用纯运算)前后的开销。去掉 `--split-rules` 可比较答全即停止与[答全后继续精简](FRAMEWORK.md#答全后继续精简)的区别。
+
 已接入 [Agnes 中国站](FRAMEWORK.md#agnes-模型配置)，默认模型为 `agnes-3.0-flash`。在项目根目录运行 `python -m lantern.agnes check` 可用两次短请求自检。普通框架调用仍默认离线。
 
 [查看 Agnes 实调记录与原文证据](AGNES_EXPERIMENT.md)。同一批虚构图书调拨材料分别交给模型直接作答、提取证据和排列规则优先顺序。用 `python -m lantern.agnes_experiment` 可离线回放十条实测观察，比较三种搜索策略。加 `--mode evidence` 会重新请求模型，可能产生费用。
 
-先登记可观察的维度和有依据的运算，再声明想得到什么。框架可以从目标反推中间维度，比较多条路径，共用观测，遇到缺证或核查失败时重新选路。即使已有答案，也可以检查它依赖哪些共同前提，并提出有理论依据、可以核查的新维度猜想。只依赖 Python 标准库，无需训练集。
+[补证实验](AGNES_EXPERIMENT.md#补证实验)中，多轮搜索从一条未采纳的路径找回了关键问题。模型只读取一份新模板，程序重新核查后补出了原先未知的页数。
+
+[同一份材料换问题](AGNES_EXPERIMENT.md#同一份材料换问题)展示了维度如何随问题沉睡和唤醒。运行 `python -m lantern.agnes_experiment --mode wake` 可离线观察三次连续提问。切换问题和切回原问题时，新增读取均为零。
+
+[多个问题共用一份记忆](FRAMEWORK.md#九多个问题共用一份记忆)可以从曾被搁置的读数里重新选证。运行 `python -m lantern.agnes_experiment --mode distill` 可离线复现四项减至三项的过程，逐项遮住证据检查损失，再查看材料修订后如何发现冲突。
+
+## 接口速查
 
 | 要做的事 | 程序入口 |
 |---|---|
@@ -21,13 +61,19 @@
 | 在总预算内自动试用候选，保留能增加答案的改动 | [自动试用与取舍](FRAMEWORK.md#四自动试用与取舍) · `outcome = app.evolve(task, reader=reader)` |
 | 比较不同维度数量下能回答的目标和权重 | [联合搜索与取舍](FRAMEWORK.md#联合搜索与取舍) · `outcome = app.evolve(task, reader=reader, strategy="joint")` |
 | 每次取得新答案后重新审视，同时保留其他可选路径 | [多轮审视与回溯](FRAMEWORK.md#多轮审视与回溯) · `outcome = app.evolve(task, reader=reader, strategy="adaptive")` |
+| 替换已有推导，比较最终需要的全部原始观察 | [答全后继续精简](FRAMEWORK.md#答全后继续精简) · `app.evolve(task, reader=reader, strategy="minimal")` |
+| 查看实际执行的规则核查及复用次数 | `outcome.total_checks` 包含摘要重建，`outcome.reused_checks` 单列复用次数 |
+| 查明哪个未回答目标还缺什么证据 | [选择下一步追问](FRAMEWORK.md#选择下一步追问) · `outcome.follow_up` |
+| 保留原始观察，换问题后重新选择有用的维度 | [维度的沉睡与唤醒](FRAMEWORK.md#维度的沉睡与唤醒) · `session = app.session(reader=reader)`，随后 `session.ask(task).focus` |
+| 让多道问题共享一组原始观察，切断原会话后独立复算 | `saved = session.distill()`，成功后用 `saved.replay(task)` |
+| 检验移除一项会失去答案还是失去独立核实 | `saved.without(axis)` |
 | 在已核查的组合中预览不同损失容限 | `outcome.comparison.point_for(answer_loss=1)`，无需再次读材料 |
 | 为当前任务精简推导结构，保留重新展开的能力 | [可恢复的结构精简](FRAMEWORK.md#五可恢复的结构精简) · `short = app.simplify(task, reader=reader)` |
 | 新维度解决问题后立即精简，原始材料只读一次 | `app.evolve(task, reader=reader, simplify=True).reduction` |
 | 查清哪些值被保留，哪些能重新推导 | `app.reopen(task, result.memory)` |
 | 换目标，沿用同一对象同一版本的摘要 | `app.run(next_task, memory=result.memory, reader=...)` |
 
-在项目根目录运行 `python -m unittest lantern.test_framework lantern.test_inquiry lantern.test_reflection lantern.test_evolution lantern.test_joint lantern.test_adaptive lantern.test_reduction lantern.test_agnes lantern.test_agnes_experiment` 可离线检查框架和实测记录回放，不请求真实模型。
+在项目根目录运行 `python -m unittest discover -s lantern -t . -p "test_*.py"` 可离线检查完整框架和实测记录回放，不请求真实模型。
 
 ## 历史实验与专用算法
 

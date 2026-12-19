@@ -6,23 +6,9 @@
 
 ## 结构
 
-~~~text
-    领域原理 + 字段类型 + 目标
-               ↓
-    反推所需维度，列出可行路径 ─────→ 无法组合时指出缺口
-               ↓
-    合并本轮所需的原始观察 ←────────────┐
-               ↓                       │
-    投影、交叉、生成可检验候选           │
-               ↓                       │
-    检查条件、候选值和来源 ── 缺证或被否决 ─┤
-               ↓                       │
-    精简并重建，检查竞争路径 ── 仍需追问 ───┘
-               ↓
-    停止，返回答案、缺口、摘要与审计记录
+[![灯笼运行架构。单次推理内可以重选路径，扩展领域后必须重新推导，连续提问只复用同一范围内的观察。](architecture.svg)](architecture.svg)
 
-每轮留下独立的审计记录。下一轮从摘要重建，不能回读审计记录。
-~~~
+图中 01–04 是单次运行，05–07 是可选的领域迭代与结构精简。单次运行的每轮留下独立审计记录，下一轮从摘要重建。换版本试用时可以参考上一次核查的路径状态安排顺序，结论必须用原始证据重新推导。[按图查找各模块](README.md#框架架构)。
 
 同一 `Lantern` 可以处理不同对象。每次运行限一个对象及一份材料版本，只有这一范围内的投影可以交叉。一个维度名代表一个确定语义。需要区分时间、观察对象或单位时，应使用不同的维度名和相应字段定义。
 
@@ -173,13 +159,14 @@ def adopt(app, report, new_version, selected=None, axes=None):
 
 ## 四、自动试用与取舍
 
-`app.run` 只使用现有领域。`app.evolve` 允许框架围绕本次任务自动试用新维度，原来的 `app` 始终不变。若初始领域已能回答全部目标，三种策略都不扩展。如果还想核实某项答案，在 `Task.confirm` 中明确列出该目标。
+`app.run` 只使用现有领域。`app.evolve` 允许框架围绕本次任务自动试用新维度，原来的 `app` 始终不变。若初始领域已能回答全部目标，前三种策略停止扩展。需要继续寻找更短的证明时显式选用 `minimal`。若要求某项答案有独立来源核实，在 `Task.confirm` 中明确列出该目标。
 
 | `strategy` | 如何继续 | 适用情形 |
 |---|---|---|
 | `"greedy"`（默认） | 保留第一个有效改动，从它继续审视 | 优先减少试用次数 |
 | `"joint"` | 比较初次审视给出的改动及其并集 | 需要同时采用多项改动，或多个目标可以共用维度 |
 | `"adaptive"` | 每个取得新答案的版本都可再次审视，仍可回到其他分支 | 后续问题依赖前提的核实结果，第一步的价值可能要等下一步才能判断 |
+| `"minimal"` | 从原领域同时试用替换路径及其组合，比较完成推导所需的全部原始观察 | 已有答案也值得精简，允许为此增加探索成本 |
 
 ~~~python
 from lantern.framework import Limits
@@ -200,6 +187,37 @@ def improve(app, task, reader, facts=None, proposer=None, bind=None,
 4. 保留后从新版本再次审视。没有收益时撤回这个版本，尝试其他方案。发现冲突或超出适用范围时，撤回本次自动试用的所有版本并暂缓提交答案。
 
 每次采纳都使已回答目标的集合严格扩大，所以采纳次数不会超过开始时未回答的目标数。默认策略 `strategy="greedy"` 在采纳后继续发现新的解释路径，回答全部目标时停止。它不能保证跨多次试用得到全局最少的维度。
+
+### 在一次搜索中复用纯运算
+
+同一个算式可能以中间量和目标两种名称出现，也可能在多个候选版本里反复出现。若 `applies`、`derive` 和 `verify` 都只依赖传入的值，输入相同就得到相同结果，且没有副作用，领域作者可以给对应的 `Operator` 声明 `pure=True`。默认关闭。依赖当前时间、可变状态、外部服务或人工判断的运算应保留默认值。
+
+~~~python
+from lantern import Operator, Principle
+
+def make_box_sum():
+    basis = Principle("seal", "整数加法", "两区互斥且覆盖全部签收箱",
+                      "同一批次", "两区之和等于签收总箱数",
+                      "总数与分区明细不一致", "本例仓库封签记录")
+    return Operator("sum", (("east", "箱"), ("west", "箱")), ("boxes", "箱"),
+                    "两区合计几箱？", basis, sum,
+                    lambda v, y: y - v[0] == v[1],
+                    applies=lambda v: all(type(n) is int and n >= 0 for n in v),
+                    pure=True)
+~~~
+
+将返回的运算交给 `Lantern.from_types` 的 `operators` 或 `reserve`。每次 `app.evolve` 或 `session.ask` 独立创建一次临时记录。只有登记运算、字段、输入名称和次序、值的类型及内容都一致才可复用。`True`、`1` 和 `1.0` 分开处理，浮点数还区分正负零。条件不适用、证据不足或核查被拒的结果仍保留原状态。
+
+复用一次运算不会增加证据来源。每个候选仍在自己的路径上检查冲突、确认独立性。提议器仍按原策略工作。摘要重建、精简后的独立复算、下一次提问及普通 `app.run` 都不读取这份临时记录。框架无法自动证明宿主回调满足纯运算约定。
+
+| 指标 | 含义 |
+|---|---|
+| `outcome.checks` | 实际消耗 `Limits.checks` 的核查次数，含初始版本、所有试用与最终结构复算 |
+| `outcome.restore_checks` | 各轮从摘要重建推导时另行执行的规则步骤数，包括折叠链内的步骤 |
+| `outcome.total_checks` | 上述两项之和。一次规则步骤计一次，条件、推导和核查回调不再拆开计数 |
+| `outcome.reused_checks` | 直接复用的次数，未计入上述三项。分版本可看 `history[i].reused_checks`，逐次可看 `review.reused` |
+
+核查预算用尽后，若下一组能靠已有绑定、现有观察和临时记录完成，框架仍可在本地比较。此时不会为新版本调用绑定函数、读取器或提议器。遇到必须重新核查的步骤会报告 `check_limit`。结构改变后的独立复算必须另有足够预算，不能用临时记录替代。参见[封签对照的计数](AGNES_EXPERIMENT.md#同一运算要核查几次)和[边界测试](test_check_reuse.py)。
 
 ### 联合搜索与取舍
 
@@ -251,7 +269,7 @@ def preview(outcome, answer_loss):
 | `point.path`、`comparison.selected_path` | 前者是到达该方案依次经过的试用下标，后者是最终选中的路径。保留初始领域或撤回选择时，后者为空元组 |
 | `comparison.status`、`optimal` | 搜索停止原因，以及是否在本次有限候选范围内完成取舍。任务已回答时也要单独检查这两项 |
 
-`joint` 和 `adaptive` 完整复核每个试用版本的可用路径。即使两组方案无法同时放进维度上限，只要对同一目标给出矛盾的已核查答案，就撤回整次选择。这时 `outcome.result`、`comparison.selected` 和 `point_for(...)` 都为 `None`。可用 `history[i].conflict` 定位冲突项。其他通过核查但未被选中的版本记为 `alternative`。每次试用的全部猜想可从 `history[i].hypotheses` 查看。
+`joint`、`adaptive` 和 `minimal` 完整复核每个试用版本的可用路径。即使两组方案无法同时放进维度上限，只要对同一目标给出矛盾的已核查答案，就撤回整次选择。这时 `outcome.result`、`comparison.selected` 和 `point_for(...)` 都为 `None`。可用 `history[i].conflict` 定位冲突项。其他通过核查但未被选中的版本记为 `alternative`。每次试用的全部猜想可从 `history[i].hypotheses` 查看。
 
 **最优性的范围。** 联合模式只比较初次审视列出的候选改动及其并集，遵守 `max_new_axes`。它不会继续生成依赖后续新发现的猜想。`Limits.search_limit` 限制构造并集的尝试次数，重复和超出维度上限的组合也消耗搜索工作量。`max_trials`、读取和核查预算限制实际试用。比较未完成时 `optimal=False`，即使已经找到能回答全部目标的方案也一样。可同时设置 `simplify=True`，只对最终选中且已解决全部目标的版本做结构精简。
 
@@ -283,6 +301,87 @@ def explore_dimensions(app, task, reader, bind=None, facts=None,
 **搜索边界。** `max_new_axes` 约束整条路径。所有分支共用 `max_trials`、读取预算和核查预算。`Limits.search_limit` 限制本次比较中从各父版本考察的改动总数，重复和超出维度上限的改动也计数。遇到首个完整解后，只要还有候选和预算，仍会继续寻找维度更少的方案并检查分歧。
 
 `comparison.optimal=True` 的范围是已登记原理、这份证据、维度上限和每步都有新增答案的可达路径。若两项改动合在一起才有用，分别尝试都没有收益，可用 `joint` 比较初次候选的并集。预算耗尽时，即使 `outcome.stop` 已是 `resolved`，也可能仍有更省的方案尚未尝试，此时 `comparison.optimal=False`。
+
+### 答全后继续精简
+
+`strategy="minimal"` 用于优化**当前任务最终要依赖的原始观察**。例如两项结果分别由 a+b 和 c 得出。若领域中另有经审核的备用规则允许从 c 直接得到第一项结果，框架可以试用它。只有新推导通过核查，结果一致，独立核实也保住了，才可能把 a、b 从最终证明里移出。数值偶然相同不足以支持这种替换。
+
+~~~python
+def minimize_support(app, task, reader=None, facts=None, bind=None,
+                     max_new_axes=1, max_trials=8, limits=Limits()):
+    out = app.evolve(task, facts, reader=reader, bind=bind, strategy="minimal",
+                     max_new_axes=max_new_axes, max_trials=max_trials, limits=limits)
+    before = out.history[0].retained
+    plan = out.reduction.plan if out.reduction else None
+    return out, before, plan.axes if plan else None
+~~~
+
+1. `app.reflect(task, result, alternatives=True)` 也检查已有答案的替换路径。只能使用已登记的学科原理、备用运算和它们要求的字段。已知被否决的表达式仍然排除。可以单独调用此接口查看候选，无需读取新材料。
+2. 对初次审视产生的候选及其并集逐一试用。各版本共享读数和预算。预计的覆盖和输入数量只影响试用顺序。同一次试用可以同时换掉多条路径，即使分别替换时都不会减少观察数。
+3. 保住原答案的值和类型、已有独立核实和必保项的恢复能力。按实际支持路径为各目标联合选证，共用观察只算一次。依次优先满足更多必保目标、获得更高的答案权重、在允许的 `answer_loss` 内减少总观察数。同样的观察数和覆盖得分下，优先保留重读成本更低的证明，再减少新增项和备用运算。
+4. 对最终答全的版本自动执行结构精简和复算。若确实需要复算却超出预算，或复算出现冲突，不发布未通过复核的方案。部分结果只提供已答目标的选路记录，`reduction` 为空。
+
+| 要比较什么 | 位置 |
+|---|---|
+| 搜索期间实际花了多少 | `out.spent`、`out.checks`，包括未采用的试用 |
+| 试用了哪些新观察 | `out.comparison.observed`。`max_new_axes` 约束单个候选相对原领域的新增数，试用总成本由 `limits.read_budget` 约束 |
+| 原方案和可行候选需要哪些证据 | `out.history[i].retained`、`retained_cost`。第 0 项为原方案，未进入比较的试用没有这两个数值 |
+| 最终方案及允许损失下的其他选择 | `out.comparison.frontier` 按全部保留观察数排列。`point.retained` 包括原有与新增的观察，`point.added` 只列所采用的扩展项 |
+
+`minimal` 沿用联合搜索的范围，不递归扩展每个新版本。`comparison.optimal` 仅对给定领域、可用证据、候选范围和新增上限有效。试用或选证枚举未完成会标为假。需要从中间结果递归生成下一批猜想时可用 `adaptive`。只希望从已有路径中精简时用 `app.simplify` 即可。
+
+在[封签合计实验](AGNES_EXPERIMENT.md#答全后能否换一条更短的路径)中，额外读取一项使最终证据从四项减到三项。首次搜索的读取和核查开销反而增加。已算出某个目标时，等待上游核实的竞争路径仍可能推翻它。引擎会保留这些路径所需的中间输入，直到它们可被核查或本轮停止。
+
+#### 只够试一次，先试哪一组
+
+假设 x 和 y 原来都用 a、b 推导，各有一条备用规则可以改用 c。两条备用规则需要分别启用。只看改动部分，三个方案全都只用 c。把未改动目标也算进去，试用顺序便有了依据。
+
+| 启用的备用规则 | x 可以用 | y 可以用 | 保住两个答案最少需要的观察 |
+|---|---|---|---|
+| 只改 x | a、b 或 c | a、b | a、b |
+| 只改 y | a、b | a、b 或 c | a、b |
+| 同时改 x 和 y | a、b 或 c | a、b 或 c | c |
+
+最后一列假设各条新推导核查通过且未增加独立核实要求。只改一条时，原有证明仍然可选。此时即使主动用上 c，也省不下 a、b。
+
+`minimal` 在[安排试用](framework/joint.py)时先比较预计覆盖的必保目标数和总权重，再估算全部目标合起来需要多少项原始观察。对每个目标，同时考虑原有的已核实路径和这组改动可能启用的路径。曾被舍弃的证明也参与比较。两条独立证据组成的一对证明按整对计入。观察数量相同时，再比较预计重读成本。未绑定的新观察暂按最低成本 1 估算，排序不会提前调用 `bind`、读取材料或执行领域运算。
+
+**同样精简时，哪条路先走？** 若预计保留项数及重读成本相同，优先选已知缺失项更少、可直接复用的读数更多的组合。连续提问中按字段和同类序号识别沉睡的观察。临时编号 `ask_1` 在不同问题中可能代表不同字段。已有读数省去本次读取，未来的重读成本仍按登记价格计算。复用读数后按当前任务重新核查。
+
+如果某项运算在同一已答目标上曾被否决，且没有受支持的路径用到它，换个输入再用它时，排序先不预期它能节省证据。**这个判断只影响先后。** 新组合仍会在预算允许时接受核查，可能通过，也可能引发冲突并撤回答案。
+
+估算和[跨问题精简](#九多个问题共用一份记忆)共用[证据并集搜索](framework/reduction.py)。估算阶段将 `Limits.search_limit` 按候选组合数平分，预算不足时沿用已找到的组合或逐目标选取的初始估计。构造候选、估算顺序与实际选证分别受限。估计不参与最终评分，也不能证明最优。`max_trials=1` 时可以第一步就试到联合替换，仍要查看 `comparison.status` 和 `comparison.optimal`。
+
+运行 `python -m lantern.agnes_experiment --mode minimal --split-rules` 可[复现独立登记两条备用规则的对照](AGNES_EXPERIMENT.md#只够试一次的封签对照)。[结构测试](test_minimal.py)还对三个目标、两项可替换观察、两种新增上限构成的 98 组小问题独立穷举了所有原始观察子集。
+
+### 选择下一步追问
+
+`outcome.stop` 记录搜索为什么结束。`outcome.follow_up` 单独回答下一步值得补什么证据。即使某条路径没有新增答案，它也可能发现了关键缺口。在[图书调拨实验](AGNES_EXPERIMENT.md#补证实验)中，搜索受维度上限约束，保留了第 1 次试用的答案。第 4 次试用却发现只需补问模板每页行数，就可以继续核查页数。
+
+~~~python
+def next_question(outcome):
+    plan = outcome.follow_up
+    if plan is None:
+        return None
+    first = plan.questions[0]
+    return first.key, first.question, first.status, plan.goals, plan.path
+~~~
+
+三种搜索策略都可返回追问。生成追问不调用模型、读取器、绑定函数或领域运算，不改变评分、选中版本、已核查答案或摘要。结果已解决、发生冲突、超出范围、复算失败或主动选择了允许的答案损失时，不追加追问。没有找到合适的证据路径时也返回 `None`，这时可以检查 `stop`、`result.audit` 和结构审视结果。
+
+| 字段 | 如何使用 |
+|---|---|
+| `plan.trial`、`plan.path` | 证据缺口出现在哪次试用、怎样走到那次试用。初始领域编号为 0，路径为空。可以与最终选中的 `comparison.selected_path` 不同 |
+| `plan.goals` | 补齐这组观察后有机会重新核查的目标，实际结论仍取决于新证据与原理检查 |
+| `plan.questions` | 按建议顺序排列的观察项。每项有真实绑定名 `key`、问题 `question`、读取成本 `cost` 和状态 `status` |
+| `unknown`、`unread` | 前者表示读取器已回答未知。后者表示该项尚未读取，例如同一路径中更早的输入已缺失 |
+| `plan.cost`、`plan.complete` | 按登记成本各读一次的合计，以及追问比较是否在限额内完成。模型计费和整次重新求解的开销另计 |
+
+[追问选择算法](framework/followup.py)只使用实际试过、能保住当前答案的版本。它从未取得证据的路径提取缺口，不把被否决的规则或仍在等待前提确认的路径当作问题。要求交叉核实时，只有原始字段互不重叠、已知来源也不重叠的两条路径能形成候选。未知来源在补证后仍需核实。
+
+程序在**同一个版本内**组合各个目标所缺的观察，共用字段只计一次。先比较可能覆盖的必保目标数，再比较目标权重总和，同等覆盖下优先少问、再优先低成本。选好一组后，优先问单独补齐就能让重要目标进入核查的项，再看多目标共用程度和读取成本。
+
+每个目标的证据路径或配对比较受 `Limits.route_limit` 限制。整次追问规划使用一次独立的 `Limits.search_limit` 限额，限制组合次数。比较未完成而已有建议时标记 `complete=False`。即使比较完整，范围也只包括已试用版本中记录到的路径。补证时请用新的 `Task.revision` 在原领域重新执行，以便检查竞争路径。未采纳版本的答案不会自动生效。
 
 ### 怎样让不同版本使用同一份证据
 
@@ -344,7 +443,7 @@ def grow_then_simplify(app, task, reader, limits=Limits()):
 
 换目标、对象、材料修订号或核实要求，提交停用字段，或者指定模型提议器，都会启用完整领域。存在其他竞争路径且使用读取器时，默认也会恢复全部路径。显式使用 `Limits(review="available")` 可以先走精简路径。只用手头材料就能核查的竞争路径仍会得到检查。如果精简路径缺证或无法核实，框架会在剩余预算内尝试原有路径，原始读数不重复收费。
 
-`short.spent` 和 `short.checks` 是本次精简的实际开销。接在 `evolve` 后面时，`outcome.spent` 和 `outcome.checks` 统计全程，`outcome.reduction` 只单列精简复查的增量。若初次推导完成但复查预算不足，自动试用仍保留完整领域的结果，精简方案不予发布。遇到冲突或重算值不一致时暂缓提交。
+`short.spent`、`short.checks` 和 `short.restore_checks` 分别报告本次精简的读取成本、预算内核查和摘要重建次数。接在 `evolve` 后面时，`outcome.total_checks` 统计全程，`outcome.reduction` 只单列精简复查的增量。若复查预算不足，`minimal` 撤回选择，其他策略可保留完整领域的结果，精简方案不予发布。遇到冲突或重算值不一致时暂缓提交。
 
 `plan.evaluated` 记录比较过的组合数。来源配对和路径组合分别受 `route_limit`、`search_limit` 限制。超出比较预算时，`optimal=False` 表示选中的可行方案尚未证明最优。即便搜索完整，结论也仅针对本次证据支持的推导路径。完整领域保留在内存中以便重新展开。`short.to_dict()` 只导出结构和运行统计，不含材料原文、答案、来源编号或函数，不能单独替代完整领域。
 
@@ -440,4 +539,92 @@ def rank_ready_rules(app, task, reader, call, bind=None):
 
 只加载可信宿主保存的摘要。规则、单位或解释发生变化时更换 `version`，材料变化时更换 `revision` 并重新观察。版本检查不会自动发现未声明的变化。审计记录可能含原文，保存和传递时应与摘要分开。
 
-[框架测试](test_framework.py)、[选路和自审测试](test_inquiry.py)、[结构审视测试](test_reflection.py)、[自动试用测试](test_evolution.py)、[联合搜索测试](test_joint.py)、[多轮审视测试](test_adaptive.py)、[结构精简测试](test_reduction.py)、[模型接入测试](test_agnes.py)和[实调回放测试](test_agnes_experiment.py)覆盖组合约束、交叉顺序、证据与预算、摘要重建、模型接口、新维度的试用与取舍、推导折叠和恢复。运行 `python -m unittest lantern.test_framework lantern.test_inquiry lantern.test_reflection lantern.test_evolution lantern.test_joint lantern.test_adaptive lantern.test_reduction lantern.test_agnes lantern.test_agnes_experiment` 即可离线检查。回放测试使用已保存在 Markdown 中的合成材料读数。此前的专用搜索和实验模块保留为独立能力，主循环不依赖它们的结果。
+### 维度的沉睡与唤醒
+
+**活跃与否取决于正在回答的问题。** 一个观察可以同时支持多个目标。换问题后，旧目标与这个观察的关联可以暂时退出，即使新问题仍在使用同一观察。
+
+在同一对象和材料版本上连续提问时，使用 [`app.session()`](framework/session.py)。下面的函数先问 A，再问 B，最后回到 A。第二、三问的读取预算为零，适合检查先前取得的证据是否够用。正常使用时可以按需设置每轮预算。
+
+~~~python
+def switch_goals(app, first, second, reader, bind=None):
+    session = app.session(reader=reader, bind=bind)
+    a = session.ask(first)
+    b = session.ask(second, limits=Limits(read_budget=0))
+    again = session.ask(first, limits=Limits(read_budget=0))
+    return a, b, again
+~~~
+
+每次 `session.ask` 返回一个 `Evolution`。默认使用 `adaptive` 并执行结构精简。普通 `app.evolve` 仍默认使用 `greedy`，每次独立运行。连续提问从原领域重新搜索，`max_new_axes` 相对原领域计数，`max_trials`、读取和核查预算按当轮计量。
+
+**跨问题保留什么**
+
+1. 原始观察按同一对象和修订号保存，包括未选分支中取得的读数、引文、来源和未知状态。按字段角色、单位、对象范围与同类序号保持绑定稳定。临时名称 `ask_1` 不承担跨问题识别。
+2. 已通过核查和结构精简的路径按目标记录输入与运算顺序。相同目标再出现时，`adaptive` 和 `greedy` 在预计覆盖、维度数和启用运算数相同的候选之间优先尝试先前支持该目标的路径，其次优先尝试已有读数的路径。历史记录只影响先后，不计入答案得分。
+3. 每轮从登记的领域知识重新生成可用路径，按需要取回读数，重新执行适用条件、推导、来源独立性检查与冲突检查。上一轮的结论、摘要和模型回复不能直接充当本轮证明。切换目标时只保留当前任务的推导结构，保存在会话中的原始观察仍然占用内存。
+
+**如何读取 `outcome.focus`**
+
+| 字段 | 含义 |
+|---|---|
+| `by_goal` | 每个当前目标最终保留了哪些原始观察。具体运算见 `outcome.reduction.plan.routes` |
+| `dormant_by_goal` | 曾经支持某个目标、本轮没有用于该目标的观察。它们仍可能在另一个目标中活跃 |
+| `active`、`dormant` | 当前保留的全部原始观察，以及会话已知但当前没有保留在证明中的观察 |
+| `awakened`、`slept` | 相比上一次取得有效精简方案，哪些旧读数重新活跃、哪些退出了当前证明。首次读取的维度不计为唤醒 |
+| `read`、`reused` | 当轮各次试用中新取得的观察、从先前问题复用的观察。竞争路径也会参与核查，因此复用过的观察仍可能进入 `dormant` |
+| `unknown` | 会话中已询问但尚无读数的观察。缺证与沉睡分开记录，具体追问见 `outcome.follow_up` |
+
+只有取得有效精简方案时才返回 `focus`。若某轮未解决问题，已经取得的原始读数仍可供后续问题使用。若发生冲突、超出范围或精简复算不一致，会话清空原始读数与历史关联。更换领域版本、对象或材料修订号时应创建新会话。读取器对同一原始问题的解释须在该范围内保持一致，不应随目标改变。
+
+会话仅在内存中保留信息。`outcome.to_dict()` 中的 `focus` 只导出维度名和目标关联。如果原材料不允许跨问题留存，请使用独立的 `app.run` 或 `app.evolve`。可在[同一份材料换问题](AGNES_EXPERIMENT.md#同一份材料换问题)查看实测数字、读取开销和重新核查次数。
+
+## 九、多个问题共用一份记忆
+
+**给定将来还要回答的几个问题，最少需要保留哪些原始观察？** 在连续提问后调用 [`session.distill()`](framework/distillation.py)。它会从本次会话的原始观察中重新挑选，生成可以单独复算的 `Distillation`。原会话保持原样。
+
+假设同一来源里有三项总数 a、b、c，也有两项明细 u、v。本轮的三个目标分别可以从相应总数直接读出，也都可以按领域规则用 u 和 v 合算得到。每次只问一个目标，保留一项总数更省。把三道题一起考虑，两项明细就能替代三项总数。两项明细单独拿出来都无法回答其中任何一题。这里要求各条规则独立通过核查，单凭数值相等不能互换证据。
+
+### 使用与复算
+
+~~~python
+def keep_questions(session, first, second, max_axes):
+    saved = session.distill(first, second, max_axes=max_axes)
+    if saved.status != "ready":
+        return saved.to_dict(), (), ()
+    answers = tuple(saved.replay(t) for t in saved.questions)
+    effects = tuple(saved.without(k) for k in saved.axes)
+    return saved.to_dict(), answers, effects
+~~~
+
+- `session.distill()` 默认覆盖历次取得有效精简方案的任务。相同任务只计一次。传入一个或多个 `Task` 时，改为只保障这些问题。可以加入此前没问过的目标，前提是领域已支持它，已有读数也足够。
+- `saved.replay(task)` 只接受本次核查的完整任务，目标、核实条件、对象和修订号都要相符。返回普通 `Result`，会重新执行运算和证据核查。要增加问题，回到原会话重新选证。修订过的材料需开启新会话。
+- `saved.without(axis)` 临时遮住一条保留的观察，对整组任务复算。`status == "tested"` 时，`lost` 列出已无支持路径的目标，`unconfirmed` 列出仍有路径、但失去独立核实的目标。一个目标在多题中受影响时，失去全部路径优先报告。核查中断时不发布部分判断。测试结束后原记忆不变。
+
+### 如何选择
+
+1. 合并原领域与会话中实际观察过的字段，沿用已登记的运算和在成功任务中启用的备用运算。用全部已知读数逐题复核。曾经被舍弃的分支也可以贡献读数。发现矛盾便停止生成。
+2. 每个目标列出所有已核查的支持路径。曾经取得两处独立来源支持的目标，仍须有来源互不重叠的一对路径。多个目标如果共享同一项原始观察，只计一次。
+3. 按目标逐步合并这些候选观察集合。相同的集合只保留一份。先最小化观察项数，再比较各项读取成本之和，最后用领域中的登记顺序确定平局。`cost` 表示从头重读这些项的成本。当前操作不读新材料。
+4. 切断外部读取器、模型、旧答案和原会话。仅用选出的原始观察重新推导每个任务，比较答案的值和类型，并检查独立核实是否仍成立。复算不通过就不生成可用记忆。
+
+`max_axes` 限制原始观察数。`Limits.capacity` 和 `loss` 管理普通答案摘要，联合选证时不采用它们，所有指定问题都需保住。`Limits.checks` 由本次完整复核与精简后复算共同使用。`replay` 和每次 `without` 各有一份新的核查预算。`route_limit` 限制路径与独立证据对的枚举，`search_limit` 限制候选集合合并次数。`evaluated` 记录后者实际发生了多少次。
+
+| 返回状态 | 如何理解 |
+|---|---|
+| `ready` | 每个任务都已复算通过。只有 `optimal` 为真时，才在本次可用证据和规则范围内确认最小 |
+| `capacity` | 完整比较后确认给定项数装不下满足要求的方案 |
+| `search_limit` | 搜索尚未完成，暂未找到符合项数限制的方案。不能由此断言容量不足 |
+| `empty` | 尚无可用会话，或默认列表里没有通过结构精简的问题 |
+| 其他状态 | 可能缺证、核查预算不足、规则组合超限、发现冲突或复算不一致。没有可复算的精简记忆 |
+
+`saved.axes` 和 `saved.omitted` 分别列出保留和省略的已知观察名。`to_dict()` 只导出报告，不导出可复算的数据。独立记忆在内存中持有选中的原始读数、来源和引文，还需要已登记的领域规则。复算得到的 `Result` 可含原文。原会话仍在时仍占用原有内存。最小项数不代表最少字节数，也不能保证可以回答任意新问题。
+
+[实调与移除实验](AGNES_EXPERIMENT.md#几个问题一起保留哪些证据可以省)展示了为什么“实收多少”和“签收簿上写了多少”即使答案相同，也需要不同的证据。
+
+## 离线测试
+
+从仓库根目录运行 `python -m unittest discover -s lantern -t . -p "test_*.py"`。回放测试使用保存在 Markdown 中的合成材料读数。此前的专用搜索和实验模块保留为独立能力，主循环不依赖它们的结果。
+
+- 规则与核查覆盖[框架](test_framework.py)、[选路](test_inquiry.py)、[结构审视](test_reflection.py)和[纯运算复用](test_check_reuse.py)。
+- 迭代策略覆盖[自动试用](test_evolution.py)、[联合搜索](test_joint.py)、[多轮审视](test_adaptive.py)、[路径替换](test_minimal.py)和[追问选择](test_followup.py)。
+- 记忆与复算覆盖[连续提问](test_session.py)、[跨问题精简](test_distillation.py)和[结构精简](test_reduction.py)。
+- 模型接口覆盖[接入](test_agnes.py)和[实调回放](test_agnes_experiment.py)。

@@ -117,11 +117,11 @@ def _required_slots(steps, fields, ordinal):
     return justified
 
 
-def _candidates(app, task, findings, limit):
+def _candidates(app, task, findings, limit, alternatives=False):
     domain = app.domain
     reasons = {f.goal: f.reason for f in findings}
     targets = {goal: domain.targets[goal] for goal in task.goals
-               if reasons.get(goal) in _EXPLORE and goal in domain.targets}
+               if goal in domain.targets and (alternatives or reasons.get(goal) in _EXPLORE)}
     if not targets:
         return ()
     requests = _requests(domain, targets)
@@ -147,7 +147,10 @@ def _candidates(app, task, findings, limit):
         usable = [r for r in routes if r.goal == goal
                   and all(rules[k].expression not in rejected for k in r.rules)]
         seen = set()
-        require_pair = goal in task.confirm or reasons[goal] in {"single_path", "shared_inputs"}
+        # A replacement may share an existing input. An explicit confirmation
+        # still needs two paths, and the runtime checks actual source identities.
+        require_pair = goal in task.confirm or (
+            not alternatives and reasons[goal] in {"single_path", "shared_inputs"})
         for proof in _proofs(usable, require_pair, limit):
             inputs = {k for r in proof for k in r.observations}
             added = tuple(v for k, v in requests.items() if k in inputs)
@@ -187,9 +190,9 @@ def _recommend(hypotheses, limit):
     return chosen, False
 
 
-def reflect(app, task, result, limits):
-    if not isinstance(limits, Limits):
-        raise TypeError("需要 Limits")
+def reflect(app, task, result, limits, *, alternatives=False):
+    if not isinstance(limits, Limits) or type(alternatives) is not bool:
+        raise TypeError("需要 Limits 和布尔型 alternatives")
     if result is not None and (not isinstance(result, Result)
                                or result.version != app.version or result.task != task):
         raise ValueError("只接受相同框架版本、任务、对象和材料版本的运行结果")
@@ -197,7 +200,7 @@ def reflect(app, task, result, limits):
     def halted(reason):
         findings = tuple(Finding(goal, reason) for goal in task.goals)
         return Reflection(app.version, task, findings, complete=False, optimal=False,
-                          route_limit=limits.route_limit)
+                          route_limit=limits.route_limit, alternatives=alternatives)
 
     if result is not None and result.status in _STOP:
         return halted(result.status)
@@ -208,14 +211,14 @@ def reflect(app, task, result, limits):
     try:
         findings = tuple(_diagnose(plan, goal, audits.get(goal), limits.route_limit)
                          for goal in task.goals)
-        options = _candidates(app, task, findings, limits.route_limit) if app.domain else ()
+        options = _candidates(app, task, findings, limits.route_limit, alternatives) if app.domain else ()
     except RuleLimit:
         return halted("rule_limit")
     except _RouteLimit:
         return halted("route_limit")
     chosen, optimal = _recommend(options, limits.search_limit)
     return Reflection(app.version, task, findings, options, chosen,
-                      optimal=optimal, route_limit=limits.route_limit)
+                      optimal=optimal, route_limit=limits.route_limit, alternatives=alternatives)
 
 
 def expand(app, report, version, selected, axes):
@@ -231,7 +234,7 @@ def expand(app, report, version, selected, axes):
     chosen = [report.hypotheses[i] for i in indices]
     # Recompile from this domain. Reports carry descriptions only, never callback
     # authority or permission to supply a new role outside the grammar.
-    allowed = _candidates(app, report.task, report.findings, report.route_limit)
+    allowed = _candidates(app, report.task, report.findings, report.route_limit, report.alternatives)
     if any(h not in allowed for h in chosen):
         raise ValueError("所选猜想与当前登记的字段、原理或推导路径不符")
     activate = {k for h in chosen for k in h.activate}

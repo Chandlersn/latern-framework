@@ -46,6 +46,7 @@ class Reduction:
     _source: Lantern
     _active: Lantern
     _alternatives: tuple[Route, ...] = ()
+    restore_checks: int = 0
 
     def restore(self):
         """Recover the exact original domain, including unbound operations."""
@@ -53,6 +54,7 @@ class Reduction:
 
     def to_dict(self):
         return {"status": self.status, "spent": self.spent, "checks": self.checks,
+                "restore_checks": self.restore_checks,
                 "plan": self.plan.to_dict() if self.plan is not None else None}
 
     def reopen(self, task, memory):
@@ -96,7 +98,8 @@ class Reduction:
         return replace(retried, spent=result.spent+retried.spent)
 
 
-def _options(audit, limit):
+def proof_options(audit, limit):
+    """All supported proofs, retaining independent corroboration when present."""
     paths = [p for p in audit.paths if p.status == "supported" and not p.route.seeds]
     if not audit.disjoint:
         return [(p.route,) for p in paths], True
@@ -112,10 +115,45 @@ def _options(audit, limit):
     return list(pairs), True
 
 
-def _choose(app, result, limits):
+def proof_inputs(proof):
+    return frozenset(k for r in proof for k in r.observations)
+
+
+def observation_sets(proofs):
+    """Keep each proof (including both witnesses of a pair) as one choice."""
+    return tuple(dict.fromkeys(map(proof_inputs, proofs)))
+
+
+def minimum_union(groups, rank, limit):
+    """Choose one set per group. Rank by cardinality first, then caller tie breaks."""
+    # This feasible fallback can be verified even if the search is interrupted.
+    best = frozenset().union(*(min(group, key=rank) for group in groups))
+    states = {frozenset(): None}
+    work = 0
+    for index, group in enumerate(groups):
+        following = {}
+        for chosen in states:
+            for option in group:
+                if work >= limit:
+                    return best, work, False
+                work += 1
+                union = chosen | option
+                if len(union) > len(best) or union in following:
+                    continue
+                following[union] = None
+                if index == len(groups)-1 and rank(union) < rank(best):
+                    best = union
+        states = following
+    return best, work, True
+
+
+def select_proofs(app, result, limits):
+    """Select jointly for answered goals, using the same metric as final replay."""
     groups, complete = [], True
     for audit in result.audit:
-        options, exact = _options(audit, limits.route_limit)
+        if audit.goal not in result.answers:
+            continue
+        options, exact = proof_options(audit, limits.route_limit)
         if not options:
             raise ValueError("精简需要每个目标的本次原始证据")
         groups.append(options)
@@ -180,17 +218,19 @@ def simplify(app, task, facts, reader, proposer, limits):
     baseline = _Execution(app, task, facts, reader, proposer, None, limits, evidence=evidence)
     original = baseline.run()
     if original.status != "resolved":
-        return Reduction(original.status, None, original, original.spent, baseline.checks, app, app)
+        return Reduction(original.status, None, original, original.spent, baseline.checks, app, app,
+                         restore_checks=baseline.restore_checks)
     remaining = replace(limits, checks=limits.checks-baseline.checks)
     reduction = reduce_verified(app, original, evidence, remaining)
-    return replace(reduction, spent=original.spent, checks=baseline.checks+reduction.checks)
+    return replace(reduction, spent=original.spent, checks=baseline.checks+reduction.checks,
+                   restore_checks=baseline.restore_checks+reduction.restore_checks)
 
 
 def reduce_verified(app, original, evidence, limits):
     """Use the private observation store of a completed full review in this call."""
     task = original.task
-    routes, count, optimal = _choose(app, original, limits)
-    needed_axes = {k for r in routes for k in r.observations}
+    routes, count, optimal = select_proofs(app, original, limits)
+    needed_axes = proof_inputs(routes)
     needed_rules = {k for r in routes for k in r.rules}
     axes = {k: a for k, a in app.axes.items() if k in needed_axes}
     rules = tuple(r for k, r in app.rules.items() if k in needed_rules)
@@ -216,11 +256,14 @@ def reduce_verified(app, original, evidence, limits):
     compact = replay.run()
     checks = replay.checks
     if compact.status != "resolved":
-        return Reduction(compact.status, None, None, 0, checks, app, app)
+        return Reduction(compact.status, None, None, 0, checks, app, app,
+                         restore_checks=replay.restore_checks)
     if (any(not same(original.answers[g], compact.answers[g]) for g in task.goals)
             or any(a.goal in confirmed and not a.disjoint for a in compact.audit)):
-        return Reduction("replay_failed", None, None, 0, checks, app, app)
+        return Reduction("replay_failed", None, None, 0, checks, app, app,
+                         restore_checks=replay.restore_checks)
     alternatives = tuple(p.route for audit in original.audit for p in audit.paths
                          if not needed_axes.issuperset(p.route.observations)
                          or not needed_rules.issuperset(p.route.rules))
-    return Reduction("reduced", structure, compact, 0, checks, app, active, alternatives)
+    return Reduction("reduced", structure, compact, 0, checks, app, active, alternatives,
+                     restore_checks=replay.restore_checks)

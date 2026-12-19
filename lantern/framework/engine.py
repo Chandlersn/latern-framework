@@ -129,9 +129,9 @@ class Lantern:
         gaps = tuple(g for g in self.gaps if g.goal in task.goals)
         return Plan(self.version, task, axes, tuple(layers), routes, gaps, complete)
 
-    def reflect(self, task, result=None, *, limits=Limits()):
+    def reflect(self, task, result=None, *, limits=Limits(), alternatives=False):
         """Diagnose gaps and propose grounded extensions without observing any values."""
-        return reflect(self, task, result, limits)
+        return reflect(self, task, result, limits, alternatives=alternatives)
 
     def expand(self, report, *, version, selected=None, axes=None):
         """Compile selected hypotheses into a separate domain with no inherited answers."""
@@ -153,6 +153,11 @@ class Lantern:
             raise TypeError("需要 Task 和 Limits")
         return _Execution(self, task, facts, reader, proposer, memory, limits).run()
 
+    def session(self, facts=None, *, reader=None, proposer=None, bind=None):
+        """Share raw observations across questions for one subject and revision."""
+        from .session import InquirySession
+        return InquirySession(self, facts, reader=reader, proposer=proposer, bind=bind)
+
     def evolve(self, task, facts=None, *, reader=None, proposer=None, bind=None,
                limits=Limits(), max_trials=8, max_new_axes=None, simplify=False,
                strategy="greedy", answer_loss=0):
@@ -167,11 +172,40 @@ class Lantern:
         return simplify(self, task, facts, reader, proposer, limits)
 
 
+class _TrialChecks:
+    """Local evaluations within one search. No answers, sources or route decisions."""
+
+    def __init__(self, domain):
+        # Operator names are unique in the registered domain including its
+        # reserve. Expansion only enables those same registered operators.
+        self.pure = {op.key for op in domain.operators + domain.reserve if op.pure}
+        self.entries = {}
+
+    def key(self, rule, values):
+        if rule.operator not in self.pure or len(stages(rule)) != 1:
+            return None
+        # Keep operand order and identity. Equal floats can have different
+        # signs at zero, and Python considers True, 1 and 1.0 equal.
+        arguments = []
+        for k in rule.inputs:
+            v = values[k]
+            if type(v) not in (bool, int, float, str):
+                return None
+            arguments.append((k, type(v), v.hex() if type(v) is float else v))
+        return rule.operator, rule.field, tuple(arguments)
+
+    def has_match(self, rules, values):
+        return any(self.key(rule, values) in self.entries for rule in rules)
+
+
 class _Execution:
     """The audit log is write-only during inference. Scheduling uses IDs and statuses."""
 
-    def __init__(self, app, task, facts, reader, proposer, memory, limits, *, evidence=None):
+    def __init__(self, app, task, facts, reader, proposer, memory, limits, *, evidence=None,
+                 archive=None, trial_checks=None):
         self.app, self.task, self.limits = app, task, limits
+        self.trial_checks = trial_checks if trial_checks and trial_checks.pure else None
+        self.reused_checks = self.restore_checks = 0
         self.reader, self.proposer = reader, proposer
         self.facts = {} if facts is None else dict(facts)
         if not app.axes.keys() >= self.facts.keys():
@@ -215,6 +249,9 @@ class _Execution:
         if evidence is not None:
             for axis in self.plan.observations:
                 k = axis.key
+                # Bring back only observations addressed by this question.
+                if k not in evidence and archive is not None and k in archive:
+                    evidence[k] = archive[k]
                 if k not in evidence:
                     continue
                 obs = self.reused[k] = evidence[k]
@@ -300,15 +337,29 @@ class _Execution:
 
     def verify(self, proposals, reviews):
         before = frozen(self.active)
+        cache = self.trial_checks
         for proposal in proposals:
             rule = self.app.rules[proposal.rule]
-            if self.checks + len(stages(rule)) > self.limits.checks:
-                return "check_limit"
-            for step, status, value in checked_steps(rule, before):
-                self.checks += 1
+            signature = cache.key(rule, before) if cache is not None else None
+            reused = signature is not None and signature in cache.entries
+            if reused:
+                steps = ((rule, *cache.entries[signature]),)
+                self.reused_checks += 1
+            else:
+                if self.checks + len(stages(rule)) > self.limits.checks:
+                    return "check_limit"
+                steps = checked_steps(rule, before)
+            for step, status, value in steps:
+                if not reused:
+                    self.checks += 1
+                    if signature is not None:
+                        cache.entries[signature] = status, value
                 question = proposal if step.key == rule.key else Proposal(
                     step.key, step.question, step.principle.prediction, step.principle.refutation)
-                reviews.append(Review(question, step.inputs, step.output, step.principle, status, value))
+                reviews.append(Review(question, step.inputs, step.output, step.principle, status, value,
+                                      reused))
+            # A reused local result still competes with every other producer
+            # of this output. Confirmation is rebuilt by audit() in this version.
             if status != "accepted":
                 self.blocked.add(rule.key)
                 continue
@@ -332,6 +383,9 @@ class _Execution:
         seeds = {k: self.active[k] for k in choice.keys}
         snapshot = Memory(self.app.version, self.task.subject, self.task.revision, seeds, choice.recipes)
         replayed = self.app.reopen(self.task, snapshot)
+        # Reopening succeeds only after every step, including folded ones,
+        # has run independently. These never spend the candidate check budget.
+        self.restore_checks += sum(len(stages(self.app.rules[k])) for k in snapshot.recipes)
         for k in targets:
             if k not in choice.missing and (k not in replayed or not same(self.active[k], replayed[k])):
                 raise ValueError(f"精简后无法复现 {k}，请检查规则是否依赖隐含状态")
@@ -361,7 +415,8 @@ class _Execution:
             projected = tuple(self.active)
             ready = () if stop else self.ready()
             proposals, cross_checks = (), ()
-            if ready and self.checks >= self.limits.checks:
+            if (ready and self.checks >= self.limits.checks
+                    and not (self.trial_checks and self.trial_checks.has_match(ready, self.active))):
                 stop = "check_limit"
             elif ready:
                 rank_only = self.proposer is not None and self.limits.proposal_policy == "rank"
@@ -436,7 +491,11 @@ class _Execution:
             for audit in audits:
                 for path in audit.paths:
                     waiting = path.status in ("unavailable", "awaiting_confirmation")
-                    if path not in open_paths and not (audit.goal in missing and waiting):
+                    # A competing proof can unlock after another proof has
+                    # already answered the goal. Its accepted intermediates
+                    # cannot be read or derived a second time in this run.
+                    held = path.status == "awaiting_confirmation" and stop is None
+                    if path not in open_paths and not held and not (audit.goal in missing and waiting):
                         continue
                     for k in path.route.rules:
                         if k not in self.passed and k not in self.blocked:

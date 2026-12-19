@@ -5,9 +5,10 @@ from heapq import heappop, heappush
 
 from .contracts import Comparison, FrontierPoint, Result, same
 from .engine import Lantern
+from .reduction import minimum_union, observation_sets, proof_inputs, proof_options, select_proofs
 
 
-def group_changes(report, missing):
+def group_changes(report, missing, preference=None):
     """One domain change can serve several goals. Try identical changes only once."""
     groups = {}
     for i, h in enumerate(report.hypotheses):
@@ -19,15 +20,73 @@ def group_changes(report, missing):
     def rank(indices):
         goals = {report.hypotheses[i].goal for i in indices}
         h = report.hypotheses[indices[0]]
+        recall = preference([report.hypotheses[i] for i in indices]) if preference else ()
         return (-len(goals.intersection(task.protected)), -sum(task.weights[g] for g in goals),
-                len(h.requests), len(h.activate), not any(i in report.recommended for i in indices),
+                len(h.requests), len(h.activate), recall, not any(i in report.recommended for i in indices),
                 len(h.steps), indices[0])
 
     return sorted(groups.values(), key=rank)
 
 
-def _bundles(report, groups, max_axes, limit):
+def _support_estimator(baseline, report, trials, allowance):
+    """Estimate the whole task without binding a slot, reading or running a rule."""
+    app = baseline.app
+    existing, discouraged = {}, set()
+    for audit in baseline.result.audit:
+        if audit.goal not in baseline.result.answers:
+            continue
+        # A previously unselected proof can share more with a new route.
+        proofs, _ = proof_options(audit, report.route_limit)
+        existing[audit.goal] = observation_sets(proofs)
+        failed = {app.rules[k].operator for p in audit.paths for k in p.blocked}
+        passed = {app.rules[k].operator for p in audit.paths if p.status == "supported"
+                  for k in p.route.rules}
+        discouraged.update((audit.goal, op) for op in failed - passed if op is not None)
+
+    # A different expression can invoke the same inapplicable operation.
+    # Don't predict a saving from it on this goal, but still try the bundle.
+    options = {i: (h.goal, proof_inputs(h.routes))
+               for i, h in enumerate(report.hypotheses)
+               if not any((h.goal, step.operator) in discouraged for step in h.steps)}
+
+    # A temporary ask_N can refer to different fields across questions.
+    # Translate existing bindings into this report's labels, never the reverse.
+    axes = dict(app.axes)
+    for h in report.hypotheses:
+        for q in h.requests:
+            bound = trials.bindings.bound.get((q.field, q.ordinal))
+            if bound is not None:
+                axes[q.key] = bound
+    known, unavailable = set(), set()
+    for label, axis in axes.items():
+        obs = trials.evidence.get(axis.key, trials.archive.get(axis.key))
+        if obs is not None:
+            (known if obs.status == "known" else unavailable).add(label)
+
+    def rank(inputs):
+        # Estimate unbound costs at their minimum. A cache hit can break a
+        # tie, but it never discounts future cost or provides confirmation.
+        cost = sum(axes[k].cost if k in axes else 1 for k in inputs)
+        return len(inputs), cost, len(inputs & unavailable), len(inputs - known)
+
+    def estimate(indices):
+        proposed = {}
+        for i in indices:
+            if i in options:
+                goal, inputs = options[i]
+                proposed.setdefault(goal, []).append(inputs)
+        choices = dict(existing)
+        for goal, additions in proposed.items():
+            choices[goal] = existing.get(goal, ()) + tuple(additions)
+        inputs, _, _ = minimum_union(tuple(choices.values()), rank, allowance)
+        return rank(inputs)
+
+    return estimate
+
+
+def _bundles(report, groups, trials, parent):
     """Construct each feasible union once, retaining one recipe for its expansion."""
+    max_axes, limit = trials.max_new_axes, trials.remaining.search_limit
     moves = []
     constrained = False
     for group in groups:
@@ -36,13 +95,13 @@ def _bundles(report, groups, max_axes, limit):
             constrained = True
             continue
         goals = frozenset(report.hypotheses[i].goal for i in group)
-        moves.append((group[0], frozenset(q.key for q in h.requests), frozenset(h.activate), goals))
+        moves.append((group, frozenset(q.key for q in h.requests), frozenset(h.activate), goals))
 
     empty = (frozenset(), frozenset())
     states = {empty: ()}
     work = 0
     complete = True
-    for i, requests, activate, _ in moves:
+    for group, requests, activate, _ in moves:
         # Each transition adds the next change to a subset of earlier changes.
         # Repeated unions and oversized branches also count toward the work limit.
         for (keys, ops), indices in tuple(states.items()):
@@ -56,21 +115,29 @@ def _bundles(report, groups, max_axes, limit):
                 continue
             signature = (new_keys, ops | activate)
             if signature not in states or len(indices)+1 < len(states[signature]):
-                states[signature] = indices+(i,)
+                states[signature] = indices+(group[0],)
         if not complete:
             break
     del states[empty]
     task = report.task
+    answered = parent.point.answered if trials.alternatives else ()
+    estimate = None
+    if trials.alternatives and states:
+        # Share a single planning allowance across all bundles. Truncating a
+        # scheduling hint must neither prune a trial nor certify its result.
+        estimate = _support_estimator(parent, report, trials, limit // len(states))
 
     def rank(signature):
-        # Potential coverage orders trials only. It never scores an answer.
         keys, ops = signature
-        covered = set()
-        for _, required, methods, goals in moves:
+        covered, enabled = set(answered), []
+        for group, required, methods, goals in moves:
             if required <= keys and methods <= ops:
                 covered.update(goals)
+                if estimate is not None:
+                    enabled.extend(group)
+        support = estimate(enabled) if estimate is not None else ()
         return (-len(covered.intersection(task.protected)), -sum(task.weights[g] for g in covered),
-                len(keys), len(ops), states[signature])
+                support, len(keys), len(ops), states[signature])
 
     return [states[s] for s in sorted(states, key=rank)], complete, constrained
 
@@ -100,7 +167,14 @@ def _point(task, i, trial, app, result, prior=None):
 
 
 def _rank(point):
+    if point.retained is not None:
+        return (-point.protected, -point.score, point.retained_cost, len(point.added),
+                point.cost, len(point.activate), point.trial)
     return (-point.protected, -point.score, point.cost, len(point.activate), point.trial)
+
+
+def _size(point):
+    return len(point.added if point.retained is None else point.retained)
 
 
 def _frontier(levels):
@@ -136,23 +210,25 @@ class _Agenda:
 
     def extend(self, parent):
         result = parent.result
-        if result.status == "resolved":
+        minimal = self.trials.alternatives
+        if result.status == "resolved" and not minimal:
             return
         if _abstained(result):
             self.status = "not_proposed"
             return
-        if result.status not in ("needs_evidence", "needs_confirmation", "no_candidate"):
+        if result.status not in ("resolved", "needs_evidence", "needs_confirmation", "no_candidate"):
             self.status = result.status
             return
         task, limits = self.trials.task, self.trials.remaining
-        report = parent.app.reflect(task, result, limits=limits)
+        report = parent.app.reflect(task, result, limits=limits, alternatives=minimal)
         if not report.complete:
             self.status = report.findings[0].reason
             return
-        groups = group_changes(report, result.missing)
+        groups = group_changes(report, task.goals if minimal else result.missing,
+                               self.trials.preference if self.strategy == "adaptive" else None)
         cap = self.trials.max_new_axes
-        if self.strategy == "joint":
-            plans, complete, self.constrained = _bundles(report, groups, cap, limits.search_limit)
+        if self.strategy == "joint" or minimal:
+            plans, complete, self.constrained = _bundles(report, groups, self.trials, parent)
             if not complete:
                 self.status = "search_limit"
             for indices in plans:
@@ -191,14 +267,29 @@ class _Agenda:
 def compare(trials, original, answer_loss, strategy="joint"):
     """Verify on each version's own parent, then select one cumulative plan."""
     app, task, history = trials.root, trials.task, trials.history
-    baseline = _Version(app, original, _point(task, 0, history[0], app, original))
-    levels = {0: baseline}
+    exact = True
+
+    def point_for(candidate, result, prior=None):
+        nonlocal exact
+        point = _point(task, len(history)-1, history[-1], candidate, result, prior)
+        if not trials.alternatives:
+            return point
+        routes, _, optimal = select_proofs(candidate, result, trials.remaining)
+        exact &= optimal
+        used = proof_inputs(routes)
+        retained = tuple(k for k in candidate.axes if k in used)
+        cost = sum(candidate.axes[k].cost for k in used)
+        history[-1] = replace(history[-1], retained=retained, retained_cost=cost)
+        return replace(point, retained=retained, retained_cost=cost)
+
+    baseline = _Version(app, original, point_for(app, original))
+    levels = {_size(baseline.point): baseline}
     observed_answers = dict(original.answers)
     agenda = _Agenda(trials, strategy)
     pruned = 0
 
     def summary(reason, frontier=()):
-        observed = tuple(k for k in trials.evidence if k not in app.axes)
+        observed = tuple(k for k in trials.evidence if k not in app.axes and k not in trials.archive)
         return Comparison(reason, agenda.candidates, len(history)-1, pruned, answer_loss,
                           None, frontier, reason == "complete", observed, strategy, agenda.duplicates)
 
@@ -212,18 +303,19 @@ def compare(trials, original, answer_loss, strategy="joint"):
     for parent, report, indices, signature in agenda:
         requests = dict.fromkeys(q for i in indices for q in report.hypotheses[i].requests)
         if any(trials.bindings.unknown(q, trials.evidence) for q in requests):
-            # Every added input must support a gained answer; an already
-            # unavailable mandatory observation makes this union ineligible.
+            # Every added input must support an answer. An already unavailable
+            # mandatory observation makes this union ineligible.
             pruned += 1
             continue
-        limit = trials.limit()
+        limit = trials.limit(requests)
         if limit:
             agenda.status = limit
             break
         budget = trials.remaining.read_budget
         if budget is not None:
             axes = [trials.bindings.axis(q) for q in requests]
-            if sum(a.cost for a in axes if a.key not in trials.evidence) > budget:
+            if sum(a.cost for a in axes
+                   if a.key not in trials.evidence and a.key not in trials.archive) > budget:
                 # Even before allowing for other premises, this whole bundle
                 # cannot be justified. Save the reads for smaller alternatives.
                 pruned += 1
@@ -253,9 +345,9 @@ def compare(trials, original, answer_loss, strategy="joint"):
         if trial.decision != "accepted":
             continue
         history[-1] = replace(trial, decision="alternative")
-        point = _point(task, len(history)-1, trial, candidate, result, parent.point)
+        point = point_for(candidate, result, parent.point)
         child = _Version(candidate, result, point, signature[0] if signature else frozenset())
-        size = len(point.added)
+        size = _size(point)
         if size not in levels or _rank(point) < _rank(levels[size].point):
             levels[size] = child
         if strategy == "adaptive":
@@ -263,11 +355,11 @@ def compare(trials, original, answer_loss, strategy="joint"):
             agenda.accepted.add(signature)
             agenda.extend(child)
 
-    status = agenda.status
+    status = "search_limit" if not exact and agenda.status == "complete" else agenda.status
     comparison = summary(status, _frontier(levels))
     peak = comparison.frontier[-1]
     selected = comparison.point_for(answer_loss)
-    winner = levels[len(selected.added)]
+    winner = levels[_size(selected)]
     result = winner.result
     comparison = replace(comparison, selected=selected.trial)
     if result.status == "resolved":

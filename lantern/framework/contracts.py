@@ -244,6 +244,7 @@ class Review:
     principle: Principle
     status: str
     candidate: Value | None
+    reused: bool = False
 
 
 @dataclass(frozen=True)
@@ -344,6 +345,7 @@ class Reflection(Exportable):
     complete: bool = True
     optimal: bool = True
     route_limit: int = 4096
+    alternatives: bool = False
 
 
 @dataclass(frozen=True)
@@ -363,10 +365,48 @@ class Trial(Exportable):
     reused: tuple[str, ...]
     conflict: tuple[str, ...]
     additional: tuple[DimensionHypothesis, ...] = ()
+    retained: tuple[str, ...] | None = None
+    retained_cost: int | None = None
+    reused_checks: int = 0
+    restore_checks: int = 0
 
     @property
     def hypotheses(self):
         return () if self.hypothesis is None else (self.hypothesis, *self.additional)
+
+
+@dataclass(frozen=True)
+class EvidenceQuestion:
+    """A bound observation that is unknown or has not yet been read."""
+    key: str
+    question: str
+    cost: int
+    status: str
+
+
+@dataclass(frozen=True)
+class FollowUp(Exportable):
+    """Conditional coverage in a single attempted version, never verified answers."""
+    trial: int
+    path: tuple[int, ...]
+    goals: tuple[str, ...]
+    questions: tuple[EvidenceQuestion, ...]
+    cost: int
+    complete: bool
+
+
+@dataclass(frozen=True)
+class Focus(Exportable):
+    """Verified support for a question and changes since the last verified plan."""
+    by_goal: Mapping[str, tuple[str, ...]]
+    dormant_by_goal: Mapping[str, tuple[str, ...]]
+    active: tuple[str, ...]
+    dormant: tuple[str, ...]
+    awakened: tuple[str, ...]
+    slept: tuple[str, ...]
+    read: tuple[str, ...]
+    reused: tuple[str, ...]
+    unknown: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -380,6 +420,8 @@ class FrontierPoint:
     cost: int
     activate: tuple[str, ...]
     path: tuple[int, ...] = ()
+    retained: tuple[str, ...] | None = None
+    retained_cost: int | None = None
 
 
 @dataclass(frozen=True)

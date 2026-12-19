@@ -17,7 +17,7 @@ class RuleLimit(ValueError):
 
 @dataclass(frozen=True)
 class Operator:
-    """Input and output types are pairs of semantic role and measurement unit."""
+    """A pure operator promises input-only, deterministic, side-effect-free callbacks."""
     key: str
     inputs: tuple[tuple[str, str], ...]
     output: tuple[str, str]
@@ -26,6 +26,7 @@ class Operator:
     derive: Callable[[tuple[Value, ...]], Value | None]
     verify: Callable[[tuple[Value, ...], Value], bool | None]
     applies: Callable[[tuple[Value, ...]], bool] = lambda _: True
+    pure: bool = False
 
     def __post_init__(self):
         name(self.key)
@@ -39,6 +40,8 @@ class Operator:
             name(item[1])
         if not all(callable(f) for f in (self.derive, self.verify, self.applies)):
             raise ValueError("运算需要可执行的推导和核查方法")
+        if type(self.pure) is not bool:
+            raise TypeError("pure 必须为布尔值")
 
     def bind(self, keys, *, scope=None):
         label = f"{self.key}({','.join(keys)})"

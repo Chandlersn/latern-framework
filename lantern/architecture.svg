@@ -1,0 +1,164 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="946" viewBox="0 0 1080 946" role="img" aria-labelledby="title description" lang="zh-CN">
+  <title id="title">灯笼认知框架的推理、迭代与记忆</title>
+  <desc id="description">任务、领域规则和原始材料进入单次推理。反推路径、按需观察、投影交叉并核查证据。可以直接返回，也可以审视新维度、试用新版本，再回到起点复核。精简后检查能否复算。回答状态和搜索是否完成分别报告。同一对象与修订下可以跨问题复用观察。</desc>
+  <defs>
+    <style>
+      text { font-family: "Noto Sans SC","Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif; font-size: 19px; fill: #344e5e }
+      .title { font-size: 31px; font-weight: 700; fill: #fff }
+      .section { font-weight: 700; font-size: 24px; fill: #153648 }
+      .label { font-weight: 700; font-size: 22px; fill: #153648 }
+      .small { font-size: 17px }
+      .code { font-family: Consolas,"Liberation Mono",monospace; font-size: 19px }
+      .light { fill: #d4e6e9 }
+      .teal { fill: #066b66 }
+      .gold { fill: #93500d }
+      .number { text-anchor: middle; fill: white; font-size: 17px; font-weight: 700 }
+      .card { fill: #fff; stroke: #bdced6; stroke-width: 1.5 }
+      .flow { fill: none; stroke: #39586a; stroke-width: 2.5; marker-end: url(#arrow); stroke-linejoin: round }
+      .loop { fill: none; stroke: #087b72; stroke-width: 2.5; stroke-dasharray: 7 5; marker-end: url(#again) }
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4.4" markerHeight="4.4" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#39586a"/>
+    </marker>
+    <marker id="again" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4.4" markerHeight="4.4" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#087b72"/>
+    </marker>
+    <g id="node">
+      <rect class="card" width="220" height="128" rx="14"/>
+      <circle cx="32" cy="33" r="17" fill="#08766d"/>
+    </g>
+    <g id="trial">
+      <rect width="302" height="142" rx="14" fill="#fffbf2" stroke="#dbc69e" stroke-width="1.5"/>
+      <circle cx="34" cy="35" r="17" fill="#a65c13"/>
+    </g>
+  </defs>
+  <rect width="1080" height="946" rx="20" fill="#f1f6f7"/>
+  <path d="M0 20Q0 0 20 0H1060Q1080 0 1080 20V89H0Z" fill="#123345"/>
+  <g transform="translate(70 42)" fill="none" stroke="#ffd083" stroke-width="2.3" stroke-linecap="round">
+    <path d="M-10-21C-31-15-31 14-10 20H10C31 14 31-15 10-21Z" fill="#ffbf5b" fill-opacity=".13"/>
+    <path d="M-6-21Q-21-1-6 20M6-21Q21-1 6 20M0-20V20M-11-25H11M-11 24H11M0 25V32"/>
+    <circle r="4" fill="#fff3ce" stroke="none"/>
+  </g>
+  <text class="title" x="116" y="56">灯笼认知框架</text>
+  <text class="light" x="335" y="54">从一个问题到可复算的答案</text>
+  <path d="M738 45h43" stroke="#d4e6e9" stroke-width="2.5"/>
+  <text class="small light" x="794" y="51">运行流程</text>
+  <path d="M898 45h43" stroke="#76d8c6" stroke-width="2.5" stroke-dasharray="7 5"/>
+  <text class="small light" x="954" y="51">重新核查</text>
+
+  <g id="inputs">
+    <rect x="48" y="112" width="982" height="92" rx="14" fill="#e0eeef"/>
+    <path stroke="#abc5cb" d="M358 129v58M701 129v58"/>
+    <text class="label" x="70" y="148">任务与预算</text>
+    <text x="70" y="181">目标、权重、必保项、上限</text>
+    <text class="label" x="384" y="148">领域知识</text>
+    <text x="384" y="181">字段、单位、学科原理与运算</text>
+    <text class="label" x="728" y="148">材料与适配器</text>
+    <text x="728" y="181">直接输入或按需提取，可接模型</text>
+    <path class="flow" d="M158 204v62"/>
+  </g>
+
+  <g id="execution">
+    <text class="section" x="186" y="245">单次推理</text>
+    <text class="code teal" x="302" y="244">app.run()</text>
+    <text x="1029" y="243" text-anchor="end">限定同一对象与材料版本</text>
+    <g transform="translate(48 270)">
+      <use href="#node"/>
+      <text class="number" x="32" y="39">01</text>
+      <text class="label" x="60" y="41">反推路径</text>
+      <text x="18" y="81">从目标追溯前提</text>
+      <text x="18" y="109">列出依赖和缺口</text>
+    </g>
+    <path class="flow" d="M268 334h30"/>
+    <g transform="translate(302 270)">
+      <use href="#node"/>
+      <text class="number" x="32" y="39">02</text>
+      <text class="label" x="60" y="41">按需观察</text>
+      <text x="18" y="81">合并重复的提问</text>
+      <text x="18" y="109">记录原文与来源</text>
+    </g>
+    <path class="flow" d="M522 334h30"/>
+    <g transform="translate(556 270)">
+      <use href="#node"/>
+      <text class="number" x="32" y="39">03</text>
+      <text class="label" x="60" y="41">投影与交叉</text>
+      <text x="18" y="81">按登记的原理组合</text>
+      <text x="18" y="109">推导中间量与候选值</text>
+    </g>
+    <path class="flow" d="M776 334h30"/>
+    <g transform="translate(810 270)">
+      <use href="#node"/>
+      <text class="number" x="32" y="39">04</text>
+      <text class="label" x="60" y="41">核查证据</text>
+      <text x="18" y="81">检查条件与来源</text>
+      <text x="18" y="109">比对竞争路径的答案</text>
+    </g>
+    <path class="loop" d="M848 398v21q0 12-12 12H424q-12 0-12-12v-17"/>
+    <rect x="497" y="416" width="266" height="29" fill="#f1f6f7"/>
+    <text class="small teal" x="630" y="437" text-anchor="middle">缺证或核查失败时重新选路</text>
+    <path class="flow" d="M1030 334h12q14 0 14 14v332q0 14-14 14H624"/>
+    <rect x="1040" y="407" width="32" height="97" rx="8" fill="#f1f6f7"/>
+    <text class="small" x="1056" y="428" text-anchor="middle">直<tspan x="1056" dy="21">接</tspan><tspan x="1056" dy="21">返</tspan><tspan x="1056" dy="21">回</tspan></text>
+  </g>
+
+  <g id="evolution">
+    <path class="flow" d="M955 398v115"/>
+    <text class="section" x="48" y="493">框架迭代</text>
+    <text class="code gold" x="164" y="492">app.evolve()</text>
+    <text class="gold" x="931" y="492" text-anchor="end">可选，受试用、读取和核查预算约束</text>
+    <g transform="translate(728 517)">
+      <use href="#trial"/>
+      <text class="number" x="34" y="41">05</text>
+      <text class="label" x="64" y="43">审视与扩展</text>
+      <text x="20" y="84">从缺口或已有答案出发</text>
+      <text x="20" y="115">按已登记的运算提出新维度</text>
+    </g>
+    <path class="flow" d="M728 588h-34"/>
+    <g transform="translate(388 517)">
+      <use href="#trial"/>
+      <text class="number" x="34" y="41">06</text>
+      <text class="label" x="64" y="43">试用与取舍</text>
+      <text x="20" y="84">候选共享读数，逐个核查</text>
+      <text x="20" y="115">比较目标覆盖与维度成本</text>
+    </g>
+    <path class="loop" d="M427 517v-59q0-13-13-13H37q-13 0-13-13v-85q0-13 13-13h8"/>
+    <rect x="93" y="430" width="260" height="29" fill="#f1f6f7"/>
+    <text class="small teal" x="223" y="451" text-anchor="middle">新版本从原始观察重新推导</text>
+    <path class="flow" d="M388 588h-34"/>
+    <g transform="translate(48 517)">
+      <use href="#trial"/>
+      <text class="number" x="34" y="41">07</text>
+      <text class="label" x="64" y="43">按需精简与复算</text>
+      <text x="20" y="84">联合选择各目标所需的证据</text>
+      <text x="20" y="115">复核答案与独立来源</text>
+    </g>
+    <path class="flow" d="M158 659v60"/>
+  </g>
+
+  <g id="results">
+    <text class="section" x="186" y="701">运行结果</text>
+    <text x="315" y="700">分别报告答案状态与搜索完成度</text>
+    <rect class="card" x="48" y="723" width="982" height="106" rx="14"/>
+    <path stroke="#d4e1e5" d="M358 741v70M701 741v70"/>
+    <circle cx="84" cy="759" r="13" fill="#08766d"/>
+    <path d="m78 759 4 4 8-9" stroke="#fff" stroke-width="2.6" fill="none"/>
+    <text x="109" y="767" class="label">已核实</text>
+    <text x="70" y="803">返回答案、摘要与审计记录</text>
+    <circle cx="396" cy="759" r="13" fill="#a65c13"/>
+    <path d="M396 750v9l6 3" stroke="#fff" stroke-width="2.6" fill="none"/>
+    <text x="421" y="767" class="label">缺证或预算耗尽</text>
+    <text x="383" y="803">标明缺口、停止原因或追问</text>
+    <circle cx="741" cy="759" r="13" fill="#ad4541"/>
+    <path d="m736 754 10 10m0-10-10 10" stroke="#fff" stroke-width="2.6"/>
+    <text x="766" y="767" class="label">冲突或越界</text>
+    <text x="728" y="803">撤回选择，保留核查记录</text>
+  </g>
+  <g id="session">
+    <path d="M0 852H1080V926Q1080 946 1060 946H20Q0 946 0 926Z" fill="#123345"/>
+    <text class="label" x="48" y="892" style="fill:#ffda94">连续提问</text>
+    <text class="code light" x="48" y="920">app.session()</text>
+    <path d="M238 872v54" stroke="#527082"/>
+    <text class="light" x="270" y="890">换题时唤醒已有观察，重新核查答案。未用的维度仍可沉睡。</text>
+    <text class="small light" x="270" y="919">session.ask()  逐题选择证据　　　　 session.distill()  为多道已核实的问题联合精简</text>
+  </g>
+</svg>
