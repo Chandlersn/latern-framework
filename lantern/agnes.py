@@ -4,7 +4,8 @@ import argparse
 from getpass import getpass
 import sys
 
-from .framework import AgnesClient, AgnesError, Axis, Lantern, Principle, Rule, Task
+from .framework import (AgnesClient, AgnesError, AgentRuntime, AgentTask, Axis, Lantern,
+                        Limits, Principle, ReadOnlyToolRegistry, Rule, Task)
 from .framework.agnes import BASE_URL, save_key
 
 
@@ -17,11 +18,16 @@ def check(client):
                 lambda v: v["marker"], lambda v, y: v["marker"] == y)
     app = Lantern([Axis("marker", "仅提取等号右边的标记。")], [rule], version="probe")
     try:
-        result = app.run(task, **client.adapters(task, {"probe": "标记=K7"}))
+        adapters = client.adapters(task, {"probe": "标记=K7"})
+        runtime = AgentRuntime(AgentTask("model-probe", "验证模型适配器", revision="probe"),
+                               ReadOnlyToolRegistry())
+        result = runtime.project(task, domain=app, reader=adapters["reader"],
+                                 proposer=adapters["proposer"], limits=Limits(rounds=3))
     except (ValueError, TypeError):
         raise AgnesError("模型输出未通过灯笼接口的字段或引文核查。") from None
-    if result.status != "resolved" or result.answers.get("copy") != "K7":
-        raise AgnesError("模型未完成观察和规则提议自检。")
+    if (result.status != "resolved" or result.answers.get("copy") != "K7"
+            or runtime.state.phase != "verify"):
+        raise AgnesError("模型未完成 AgentRuntime 投影、观察和规则提议自检。")
 
 
 def main():
@@ -42,7 +48,7 @@ def main():
             client = AgnesClient(model=args.model)
             if args.action == "check":
                 check(client)
-                print(f"{BASE_URL}  {client.model}  观察、引文核查、规则提议与本地验证通过。")
+                print(f"{BASE_URL}  {client.model}  AgentRuntime 投影、观察、引文核查、规则提议与本地验证通过。")
                 return 0
             models = client.models()
         print(f"{BASE_URL}  可见模型数 {len(models)}")

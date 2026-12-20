@@ -1,6 +1,6 @@
 # 灯笼认知框架
 
-**[框架设计与接入指南](FRAMEWORK.md)**　·　[统一入口](framework/engine.py)　·　[接口定义](framework/contracts.py)　·　[AI 适配器](framework/adapters.py)　·　[Agent 知识库架构](AGENT_KNOWLEDGE_ARCHITECTURE.md)　·　[通用 Agent 路线](GENERAL_AGENT_ROADMAP.md)　·　[DSH 自动插拔接入](DSH_INTEGRATION.md)　·　[系统自审](SYSTEM_AUDIT.md)
+**[框架设计与接入指南](FRAMEWORK.md)**　·　[统一入口](framework/engine.py)　·　[接口定义](framework/contracts.py)　·　[AI 适配器](framework/adapters.py)　·　[Agent 知识库架构](AGENT_KNOWLEDGE_ARCHITECTURE.md)　·　[Agent 投影桥](AGENT_PROJECTION_BRIDGE.md)　·　[通用 Agent 路线](GENERAL_AGENT_ROADMAP.md)　·　[DSH 自动插拔接入](DSH_INTEGRATION.md)　·　[系统自审](SYSTEM_AUDIT.md)
 
 先登记可观察的维度和有依据的运算，再声明需要回答的问题。框架从目标反推可行路径，沿不同的维度提问，交叉核查结论。**骨架可以随着问题生长，也可以在理解加深后精简。** 核心只依赖 Python 标准库。
 
@@ -44,7 +44,7 @@
 
 在仓库根目录运行 `python -m lantern.agnes_experiment --mode minimal --split-rules` 可以离线比较一次试用与完整搜索，以及[复用纯运算](FRAMEWORK.md#在一次搜索中复用纯运算)前后的开销。去掉 `--split-rules` 可比较答全即停止与[答全后继续精简](FRAMEWORK.md#答全后继续精简)的区别。
 
-已接入 [Agnes 中国站](FRAMEWORK.md#agnes-模型配置)，默认模型为 `agnes-3.0-flash`。在项目根目录运行 `python -m lantern.agnes check` 可用两次短请求自检。普通框架调用仍默认离线。
+已接入 [Agnes 中国站](FRAMEWORK.md#agnes-模型配置)，默认模型为 `agnes-3.0-flash`。在项目根目录运行 `python -m lantern.agnes check` 可用两次短请求通过 `AgentRuntime.project()` 自检。普通框架调用仍默认离线。
 
 [查看 Agnes 实调记录与原文证据](AGNES_EXPERIMENT.md)。同一批虚构图书调拨材料分别交给模型直接作答、提取证据和排列规则优先顺序。用 `python -m lantern.agnes_experiment` 可离线回放十条实测观察，比较三种搜索策略。加 `--mode evidence` 会重新请求模型，可能产生费用。
 
@@ -85,9 +85,36 @@
 | 换目标，沿用同一对象同一版本的摘要 | `app.run(next_task, memory=result.memory, reader=...)` |
 | 创建通用 Agent 任务和只读工具运行时 | `AgentTask`、`ToolSpec`、`ActionProposal`、`AgentRuntime` |
 | 回放相同工具调用并检查权限与预算 | `ReadOnlyToolRegistry.execute(proposal, permissions=...)` |
+| 导出和恢复可回放的 Agent 状态 | `AgentRuntime.export_state()`、`restore_state()` |
+| 联合恢复 Agent 与动态模块状态 | `AgentRuntime.export_bundle()`、`restore_bundle()` |
+| 通过状态存储保存和恢复运行时 bundle | `AgentRuntime.save_bundle()`、`restore_stored_bundle()` |
+| 保存公开的投影回放轨迹和结果指纹 | `ProjectionRecord`、`projection_completed` 事件 |
+| 校验工具输入和输出契约 | `ToolSpec.input_schema`、`ToolSpec.output_schema` |
 | 按需插入、休眠、卸载和热替换只读能力 | `DynamicModuleSpec`、`DynamicModuleManager` |
+| 按需登记和撤销动态 Lantern 规则 | `DynamicRuleCatalog`、`DynamicModuleSpec.rules` |
+| 导出并重新校验动态模块生命周期 | `DynamicModuleManager.export_state()`、`restore_state()` |
+| 原子保存公开运行时状态并校验摘要 | `JsonStateStore` |
+| 在动态能力上执行一次有版本的灯笼投影 | `AgentRuntime.project(Task(...), capabilities=...)` |
 
 在项目根目录运行 `python -m unittest discover -s lantern -t . -p "test_*.py"` 可离线检查完整框架和实测记录回放，不请求真实模型。
+
+`AgentRuntime.project()` 是通用 Agent 与灯笼内核之间的运行时桥。它先按需唤醒能力或轴提供模块，再把当前轴和规则集合编译成不可变领域快照，最后执行 `Lantern.run()`。投影期间若动态模块发生插拔、休眠或热替换，结果事件会标记为 `stale`，Agent 进入暂停状态，等待重新投影。
+
+## Agent 代码分层
+
+Agent 运行时按职责拆分为几个模块，`framework/agent.py` 保留为兼容入口。
+
+| 文件 | 职责 |
+|---|---|
+| `agent_contracts.py` | 任务、工具、模块、事件和可回放状态的数据契约 |
+| `tool_schema.py` | 受限 JSON-like 输入输出 schema 定义与值校验 |
+| `tool_runtime.py` | 只读工具注册、权限检查、预算检查和确定性回放 |
+| `dynamic_modules.py` | DSH 生命周期、轴目录、规则目录和领域快照编译 |
+| `runtime.py` | Agent 状态机、行动执行、状态恢复、bundle 恢复和 `project()` 投影桥 |
+| `state_store.py` | 公开 JSON 状态的原子落盘和摘要校验 |
+| `agent.py` | 旧导入路径的兼容门面 |
+
+上层通过 `framework` 包导出稳定接口。下层模块之间沿单向依赖连接，数据契约不依赖运行时，兼容门面也不承载业务逻辑。
 
 ## 历史实验与专用算法
 

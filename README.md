@@ -2,13 +2,13 @@
 
 **给定一个问题，哪些原始观察足以让我们重新得到答案？** 灯笼把同一份材料放在灯芯，沿不同的维度提问。框架用已登记的学科原理连接各次观察，检查推导和来源，再尝试用更少的证据保住答案。换个问题，原先沉睡的维度可以再次被选中。
 
-[框架与接口](lantern/README.md) · [设计与接入指南](lantern/FRAMEWORK.md) · [模型实调与离线回放](lantern/AGNES_EXPERIMENT.md) · [Agent 知识库架构](lantern/AGENT_KNOWLEDGE_ARCHITECTURE.md) · [通用 Agent 路线](lantern/GENERAL_AGENT_ROADMAP.md) · [DSH 自动插拔接入](lantern/DSH_INTEGRATION.md) · [系统自审与迭代计划](lantern/SYSTEM_AUDIT.md) · [下一步推理路线](lantern/ROADMAP.md)
+[框架与接口](lantern/README.md) · [设计与接入指南](lantern/FRAMEWORK.md) · [模型实调与离线回放](lantern/AGNES_EXPERIMENT.md) · [Agent 知识库架构](lantern/AGENT_KNOWLEDGE_ARCHITECTURE.md) · [Agent 投影桥](lantern/AGENT_PROJECTION_BRIDGE.md) · [通用 Agent 路线](lantern/GENERAL_AGENT_ROADMAP.md) · [DSH 自动插拔接入](lantern/DSH_INTEGRATION.md) · [系统自审与迭代计划](lantern/SYSTEM_AUDIT.md) · [下一步推理路线](lantern/ROADMAP.md)
 
 ## 运行架构
 
 [![灯笼架构图。单次推理从目标反推到证据核查，可选的框架迭代会试用新维度并重新核查。连续提问可以复用原始观察。](lantern/architecture.svg)](lantern/architecture.svg)
 
-从 [`app.run`](lantern/framework/engine.py) 开始，沿上方四步核查已有路径。需要补充观察或尝试其他推导时，使用 [`app.evolve`](lantern/framework/evolution.py)。模型可以[从原文提取证据或给候选规则排序](lantern/framework/adapters.py)，每个候选仍要通过领域规则的核查。
+从 [`app.run`](lantern/framework/engine.py) 开始，沿上方四步核查已有路径。需要补充观察或尝试其他推导时，使用 [`app.evolve`](lantern/framework/evolution.py)。模型可以[从原文提取证据或给候选规则排序](lantern/framework/adapters.py)，每个候选仍要通过领域规则的核查。通用 Agent 通过 [`AgentRuntime.project`](lantern/framework/runtime.py) 把动态能力唤醒、轴与规则快照和一次投影接成运行时闭环，能力在投影中发生变化时会暂停并要求重新核查。
 
 ## 读到不同的回答，下一问会变吗
 

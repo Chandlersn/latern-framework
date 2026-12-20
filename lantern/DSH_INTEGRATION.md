@@ -24,6 +24,7 @@ DSH 的自动插拔并非简单地把模块从列表中删除。它会保存配�
 | `inject` 依赖 | `DynamicModuleSpec.requires` |
 | service 提供能力 | `DynamicModuleSpec.provides` |
 | 工具注册表 effect | `ReadOnlyToolRegistry.register(..., owner=module_id)` |
+| Lantern 规则注册 | `DynamicRuleCatalog.register(..., owner=module_id)` |
 | disposer | `DynamicModuleManager` 的 `cleanup` 回调和 owner 校验卸载 |
 | PENDING | `pending` 状态和依赖恢复后的唤醒 |
 | ACTIVE | `active` 状态与可用工具绑定 |
@@ -44,20 +45,31 @@ discovered → staged → plugged → loading → active
 
 ## 3. 已落地的运行时契约
 
-`lantern/framework/agent.py` 现在提供以下对象。
+`lantern/framework/dynamic_modules.py` 现在提供动态模块和目录对象，`lantern/framework/agent.py` 保留兼容门面。
 
-- `DynamicModuleSpec` 声明版本、依赖、能力、权限、只读工具、轴贡献和自动插入策略
+- `DynamicModuleSpec` 声明版本、依赖、能力、权限、只读工具、轴贡献、规则贡献和自动插入策略
 - `DynamicModuleManager.discover()` 登记候选模块，不立即执行模块代码
 - `plug()` 自动加载依赖，缺依赖时保留 `pending`
 - `ensure_tool()` 在 Agent 提案引用未知工具时按需唤醒能够提供该工具的模块
+- `ensure_axis()` 在投影选择某根轴时按需唤醒能够提供该轴的模块
 - `unplug()` 先挂起依赖方，再撤销工具绑定并运行清理回调
 - `sleep()` 保留模块记录和历史，暂时停止当前贡献
 - `quarantine()` 阻止自动选择，`recover()` 通过新的加载尝试恢复
 - `reload()` 以事务方式替换版本，激活失败时恢复旧实现
 - `ModuleEvent` 记录模块版本、状态、原因和能力代次
-- `DynamicModuleSnapshot` 提供当前活跃能力集合
+- `DynamicModuleSnapshot` 提供当前活跃能力、轴和规则集合及其代次
 - `DynamicAxisCatalog` 让模块拥有的轴随模块一起登记和撤销
-- `compile_lantern()` 把当前活跃轴编译成带代数版本的不可变 Lantern 领域快照
+- `DynamicRuleCatalog` 让模块拥有的 Lantern 规则随模块一起登记和撤销
+- `compile_lantern()` 把当前活跃轴和规则编译成带代数版本的不可变 Lantern 领域快照
+- `export_state()` 只导出模块生命周期、版本、请求状态和隔离原因，不导出处理器或可执行规则
+- `restore_state()` 要求同版本模块已重新发现，并通过正常生命周期重新校验后才恢复活动状态
+- `restore_state()` 校验模块事件序号、代次单调性、生命周期前后状态和热替换版本边界
+- `JsonStateStore` 以原子替换和 SHA-256 摘要保存公开状态，检测文件损坏后拒绝回读
+- `AgentRuntime.export_bundle()` 与 `restore_bundle()` 把 Agent 状态和动态模块状态作为一个恢复单元校验
+- `AgentRuntime.project()` 在能力唤醒后编译领域快照并运行一次投影，把状态和结果写入 Agent 事件流
+- `ProjectionRecord` 保存投影的公开核查轮次、版本代次和结果指纹，便于恢复后审计与离线回放
+- `AgentRuntime.save_bundle()` 和 `restore_stored_bundle()` 通过 `JsonStateStore` 保存与恢复统一运行时 bundle
+- 投影开始后比较动态模块快照，运行中发生插拔、休眠或热替换时把结果标记为 `stale` 并暂停 Agent
 
 工具注册表为每个工具维护 binding generation。Agent 在提案阶段冻结工具代次，执行前发现代次变化会返回 `capability_snapshot_stale` 或 `capability_unavailable`。这对应 DSH 在执行边界上避免继续使用已卸载 fiber 的约束。
 
@@ -80,7 +92,7 @@ modules.discover(
 runtime = AgentRuntime(task, registry, permissions=("workspace.read",), modules=modules)
 ```
 
-Agent 第一次提出 `time.read` 时，模块才会被插入。调用 `modules.sleep("time-module")` 会撤销轴和工具，后续提案再次命中时会重新唤醒模块。调用 `modules.compile_lantern(version="knowledge")` 会得到当前活跃轴的领域快照。模块后续变化不会修改已经编译的领域对象。
+Agent 第一次提出 `time.read` 时，模块才会被插入。调用 `modules.sleep("time-module")` 会撤销轴、规则和工具，后续提案再次命中时会重新唤醒模块。调用 `modules.compile_lantern(version="knowledge")` 会得到当前活跃轴和规则的领域快照。模块后续变化不会修改已经编译的领域对象。使用 `runtime.project(Task(...), capabilities=("time",))` 时，运行时会先唤醒能力，再冻结轴快照并完成一次 Lantern 投影。若读取器在投影中触发模块变化，结果事件会带有 `stale=True`，Agent 进入 `pause`。
 
 ## 4. 当前安全边界
 
@@ -93,7 +105,7 @@ Agent 第一次提出 `time.read` 时，模块才会被插入。调用 `modules.
 ## 5. 后续迭代
 
 1. 让任务权限和用户审批参与模块 stage，覆盖成本和来源检查。
-2. 为模块状态增加持久化恢复，重启后保留 `requested`、版本和隔离原因。
+2. 为统一恢复入口增加用户审批、来源和成本检查。
 3. 添加真正的异步 disposer 适配层，保持卸载顺序和当前 Agent 轮次的安全边界。
 4. 在固定数据集上比较静态轴库、按需插拔和休眠唤醒三种路由成本。
 

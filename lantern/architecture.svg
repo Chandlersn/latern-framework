@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1080" height="946" viewBox="0 0 1080 946" role="img" aria-labelledby="title description" lang="zh-CN">
   <title id="title">灯笼认知框架的推理、迭代与记忆</title>
-  <desc id="description">任务、领域规则和原始材料进入单次推理。反推路径、按需观察、投影交叉并核查证据。可以直接返回，也可以审视新维度、试用新版本，再回到起点复核。精简后检查能否复算。回答状态和搜索是否完成分别报告。同一对象与修订下可以跨问题复用观察。</desc>
+  <desc id="description">任务、领域规则和原始材料进入单次推理。反推路径、按需观察、投影交叉并核查证据。通用 Agent 可以在投影前唤醒动态能力并冻结轴快照，运行中能力变化会暂停并要求重新核查。可以直接返回，也可以审视新维度、试用新版本，再回到起点复核。精简后检查能否复算。回答状态和搜索是否完成分别报告。同一对象与修订下可以跨问题复用观察。</desc>
   <defs>
     <style>
       text { font-family: "Noto Sans SC","Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif; font-size: 19px; fill: #344e5e }

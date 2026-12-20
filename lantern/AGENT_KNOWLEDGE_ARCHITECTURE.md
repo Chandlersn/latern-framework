@@ -258,22 +258,24 @@ ProjectionResult
 | 思想 | 当前实现 | 还缺什么 |
 |---|---|---|
 | 信息点和证据链 | `Record`、`Observation`、`Review`、`Memory` | 跨模块统一的知识点身份 |
-| 一次投影 | `Lantern.run`、`RelationAxis`、`reduce_conditions` | 统一投影契约 |
+| 一次投影 | `Lantern.run`、`RelationAxis`、`reduce_conditions`、`ProjectionRecord` | 统一恢复入口 |
 | 二次投影 | `InteractionFit`、关系递归、条件树 | 统一的元投影输入和结果协议 |
-| 轴库 | `Axis`、`Rule`、`Principle`、`Operator` | 领域标签、角度标签和版本指纹 |
+| 轴库 | `Axis`、`Rule`、`Principle`、`Operator`、`DynamicAxisCatalog`、`DynamicRuleCatalog` | 领域标签、角度标签和版本指纹 |
 | 预算 | `ReviewBatch`、`plan_conditions` | 条件成本与读取成本的双资源记账 |
 | 反馈 | 复查、验证表、用户判断 | 可审计的轴质量更新器 |
 | 多 Agent | 适配器和候选提议接口 | 调度器、结果信封和冲突合并器 |
 | 沉睡与唤醒 | `InquirySession` | 轴级生命周期和跨任务唤醒记录 |
+| 动态知识包 | `DynamicModuleSpec`、`DynamicModuleManager.compile_lantern()`、`export_state()`、`restore_state()`、`JsonStateStore` | 规则包审批、质量反馈和统一恢复入口 |
 
 ## 十一、后续实现顺序
 
 1. 先建立 `AxisSpec` 和轴指纹，把领域、观察角度、适用条件、证据政策和版本写入注册表。
 2. 给 `ConditionCandidate` 和 `ConditionReviewLink` 增加候选来源、批次来源和路径来源，回退结果公开原因。
-3. 增加轴质量记录和生命周期状态，先支持人工反馈与独立验证两种来源。
-4. 建立统一的 `ProjectionResult`，让关系、条件、交互和复查都能输出同一层的证据与状态字段。
-5. 在统一结果协议上实现多 Agent 调度，先做单机并行和确定性合并，再考虑分布式执行。
-6. 固定训练、校准、验证和测试分区，在多个数据集上比较原策略、轴选择策略和回退策略。
-7. 最后再优化轴数量、token、读取成本和核查成本。完整轴集合始终保留为对照。
+3. 为动态规则包增加审批、规则来源校验和质量反馈。
+4. 增加轴质量记录和生命周期状态，先支持人工反馈与独立验证两种来源。
+5. 建立统一的 `ProjectionResult`，让关系、条件、交互和复查都能输出同一层的证据与状态字段。
+6. 在统一结果协议上实现多 Agent 调度，先做单机并行和确定性合并，再考虑分布式执行。
+7. 固定训练、校准、验证和测试分区，在多个数据集上比较原策略、轴选择策略和回退策略。
+8. 最后再优化轴数量、token、读取成本和核查成本。完整轴集合始终保留为对照。
 
 下一轮最适合实现第 1 和第 2 步。它们能直接解决当前审查报告中候选身份、回退可见性和轴库可管理性的问题，暂时不需要引入新的学科维度或真实模型调用。通用 Agent 的运行时、工具、记忆和权限路线见[通用 Agent 路线](GENERAL_AGENT_ROADMAP.md)。

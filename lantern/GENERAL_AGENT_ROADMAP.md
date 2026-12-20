@@ -113,10 +113,10 @@ ToolSpec
 | 通用 Agent 模块 | 当前基础 | 需要补充 |
 |---|---|---|
 | 任务理解 | `Task`、`Reflection`、`FollowUp` | 任务意图、约束和风险结构化提取 |
-| 推理内核 | `Lantern`、`Rule`、`Principle` | 统一 `ProjectionResult` |
+| 推理内核 | `Lantern`、`Rule`、`Principle`、`AgentRuntime.project()` | 统一投影事件和跨模块结果合并 |
 | 会话状态 | `InquirySession`、`Memory`、`AgentState` | 通用 Agent 状态和任务恢复 |
 | 轴库 | `Axis`、`Operator`、条件树、关系轴 | `AxisSpec`、版本指纹、质量生命周期 |
-| 工具适配 | `adapters.py`、`agnes.py`、`framework/agent.py` | 写工具、权限、执行器、回滚 |
+| 工具适配 | `adapters.py`、`agnes.py`、`framework/tool_runtime.py`、`framework/runtime.py` | 写工具、权限、执行器、回滚 |
 | 复查和预算 | `ReviewBatch`、`plan_conditions` | 多资源预算和行动预算 |
 | 证据审计 | `Review`、`GoalAudit`、`PremiseReport` | 工具结果、文件变更和外部响应的来源链 |
 | 多 Agent | 候选提议接口 | 调度器、结果合并器和冲突仲裁 |
@@ -182,7 +182,9 @@ ActionResult
 
 ### 阶段 A  运行时契约
 
-`framework/agent.py` 已经提供 `AgentState`、`AgentTask`、`ToolSpec`、`ActionProposal`、`ActionResult`、`AgentEvent`、`ReadOnlyToolRegistry` 和 `AgentRuntime`。当前实现只允许只读工具，具备权限检查、预算检查、工具版本检查、失败封装和相同调用的确定性回放。下一步仍需补充输入 schema 校验、持久化回放和用户审批事件。验收标准是同一输入、同一工具结果和同一轴版本能够得到相同状态轨迹。
+`framework/agent_contracts.py`、`tool_runtime.py`、`dynamic_modules.py` 和 `runtime.py` 共同提供 `AgentState`、`AgentTask`、`ToolSpec`、`ActionProposal`、`ActionResult`、`AgentEvent`、`ReadOnlyToolRegistry` 和 `AgentRuntime`。`framework/agent.py` 保留兼容导入。当前实现只允许只读工具，具备权限检查、预算检查、工具版本检查、失败封装和相同调用的确定性回放。`AgentRuntime.project()` 已把动态能力唤醒、轴快照编译、Lantern 投影和 Agent 事件流接成一条路径。验收标准是同一输入、同一工具结果和同一轴版本能够得到相同状态轨迹，投影期间的能力变化必须被标记为过期。
+
+投影桥遵循一条固定边界。Agent 负责任务状态和能力生命周期，动态模块负责提供轴、规则与工具，Lantern 负责在不可变快照上完成投影。模块在投影开始前可以被唤醒，投影开始后快照冻结。运行中若模块集合、轴集合、规则集合或能力代次发生变化，结果可以保留为观测记录，但 Agent 必须暂停并要求重新投影。
 
 ### 阶段 B  轴库和任务路由
 
@@ -206,20 +208,19 @@ ActionResult
 
 ## 七、第一阶段的具体任务
 
-下一轮建议只实现阶段 A 的基础契约。
+下一轮建议继续补齐阶段 A 的审批和来源边界。
 
-1. 新建 `lantern/framework/agent.py`
-2. 定义任务状态、工具声明、行动提案、行动结果和事件记录
-3. 实现只读工具注册表和确定性执行器
-4. 将灯笼的推理结果封装成一种 `AgentEvent`
-5. 增加暂停、预算耗尽、权限不足、工具失败和核查通过的测试
-6. 保持现有 `Lantern.run`、`ReviewBatch.plan` 和条件精简接口不变
+1. 为动态模块 stage 接入用户审批、权限、来源和成本检查
+2. 增加模块异步 disposer 与 Agent 轮次边界的适配
+3. 在固定数据集上比较静态轴库、按需插拔和休眠唤醒三种路由成本
+4. 将真实模型请求纳入固定评估矩阵，记录引文通过率、回退和 token 成本
+5. 保持现有 `Lantern.run`、`ReviewBatch.plan` 和条件精简接口不变
 
-完成阶段 A 后，系统才开始具备通用 Agent 的运行时骨架。随后再接入文件写入和 Git 操作，最后接入多 Agent 调度与真实模型。
+阶段 A 的运行时骨架、输入 schema、状态回读、投影桥、原子状态存储、Agent 与模块 bundle 恢复、动态模块事件完整性、公开投影回放记录和统一状态存储入口已经具备。Agnes 已通过 `AgentRuntime.project()` 完成最小真实模型接入，用户审批、文件写入和 Git 操作仍待接入，随后再接入多 Agent 调度和固定数据集评估。
 
 ## 八、DSH 自动插拔接入
 
-DSH 作为动态能力的控制层接入。审查的源码位于 `D:\dsh\tools\dsh-source-0.2.2-rc.5`。Cordis 的 fiber、effect、依赖注入和 HMR 恢复语义已经映射到 `lantern/framework/agent.py` 的 `DynamicModuleManager`。详细映射见 [`DSH_INTEGRATION.md`](DSH_INTEGRATION.md)。
+DSH 作为动态能力的控制层接入。审查的源码位于 `D:\dsh\tools\dsh-source-0.2.2-rc.5`。Cordis 的 fiber、effect、依赖注入和 HMR 恢复语义已经映射到 `lantern/framework/dynamic_modules.py` 的 `DynamicModuleManager`。详细映射见 [`DSH_INTEGRATION.md`](DSH_INTEGRATION.md)。
 
 ### 动态能力的生命周期
 
@@ -271,7 +272,10 @@ Agent 执行和核查
 - `DynamicModuleSpec` 声明模块版本、依赖、能力、权限和只读工具
 - `DynamicModuleManager` 提供 discover、plug、ensure_tool、unplug、sleep、quarantine、recover 和 reload
 - `DynamicAxisCatalog` 让模块拥有的灯笼轴随模块一起登记、休眠和撤销
-- `DynamicModuleManager.compile_lantern()` 将当前活跃轴编译为带代数版本的不可变 Lantern 领域快照
+- `DynamicRuleCatalog` 让模块拥有的 Lantern 规则随模块一起登记、休眠和撤销
+- `DynamicModuleManager.ensure_axis()` 允许投影按选中的轴自动唤醒对应模块
+- `DynamicModuleManager.compile_lantern()` 将当前活跃轴和规则编译为带代数版本的不可变 Lantern 领域快照
+- `AgentRuntime.project()` 将能力唤醒、领域快照、Lantern 运行和过期检测接成一个 Agent 事务
 - `pending` 模块在依赖恢复后自动唤醒，依赖方在提供方卸载时先挂起
 - 工具注册拥有 owner 和 binding generation，待执行行动发现代次改变会停止
 - 模块事件进入 Agent 事件流，清理回调失败也会留下可回放诊断
@@ -282,5 +286,5 @@ Agent 执行和核查
 ### 下一步实现
 
 1. 将用户审批接入模块 stage，覆盖权限、依赖、成本和来源检查。
-2. 持久化 `requested`、版本、能力代次和隔离原因，支持重启后的恢复。
+2. 在统一 bundle 恢复入口增加用户审批、来源和成本检查。
 3. 增加异步 disposer 适配层，保持卸载顺序和 Agent 轮次边界。
