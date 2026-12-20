@@ -213,6 +213,7 @@ DynamicModuleManager 实现 DSH 风格的能力生命周期。
     python -m compileall -q lantern
 
 - [从哲学到工程应用](PHILOSOPHY_TO_ENGINEERING.md)
+- [Projection Plugin 接入](PLUGIN.md)
 - [理论实验与交叉关系](THEORY.md)
 - [设计与接入指南](FRAMEWORK.md)
 - [Agent 知识库架构](AGENT_KNOWLEDGE_ARCHITECTURE.md)

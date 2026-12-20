@@ -10,7 +10,8 @@ import sys
 from .core import Axis
 from .framework import (ActionProposal, AgnesClient, AgentRuntime, AgentTask,
                         DynamicModuleManager, DynamicModuleSpec, JsonStateStore,
-                        Lantern, Limits, ReadOnlyToolRegistry, Task, ToolSpec)
+                        Limits, PluginManifest, ProjectionPlugin, ProjectionRequest,
+                        ReadOnlyToolRegistry, ToolSpec)
 
 
 TOOL_ID = "workspace.list"
@@ -176,7 +177,7 @@ def _assignment(value, label):
 
 
 def command_project(args):
-    """Run a deterministic local projection without a model or network call."""
+    """Run a deterministic local projection through the plugin boundary."""
     axes = tuple(Axis(*_assignment(item, "--axis")) for item in args.axis)
     if len({axis.key for axis in axes}) != len(axes):
         raise ValueError("--axis keys must be unique")
@@ -188,10 +189,12 @@ def command_project(args):
     facts = dict(_assignment(item, "--fact") for item in args.fact)
     if len(facts) != len(args.fact):
         raise ValueError("--fact keys must be unique")
-    app = Lantern(axes, version=args.version)
-    result = app.run(Task(args.subject, goals), facts)
-    _print_json({"domain_version": app.version, "projection": result.to_dict()})
-    return 0 if result.status == "resolved" else 1
+    response = ProjectionPlugin().project(ProjectionRequest(
+        subject=args.subject, goals=goals, axes=axes, version=args.version, facts=facts,
+    ))
+    _print_json({"domain_version": response.result.version,
+                 "projection": response.result.to_dict()})
+    return 0 if response.status == "resolved" else 1
 
 
 def _documents(root, values):
@@ -215,7 +218,7 @@ def _documents(root, values):
 
 
 def command_model_project(args):
-    """Run one projection through the configured Agnes structured adapter."""
+    """Run one projection through the plugin and configured Agnes provider."""
     root = Path(args.workspace).expanduser().resolve()
     if not root.is_dir():
         raise ValueError("workspace must be an existing directory")
@@ -228,23 +231,18 @@ def command_model_project(args):
     if len(set(goals)) != len(goals):
         raise ValueError("--goal names must be unique")
     documents = _documents(root, args.document)
-    task = Task(args.subject, goals, revision=args.revision)
-    app = Lantern(axes, version=args.version)
     client = AgnesClient(model=args.model, timeout=args.timeout,
                          max_tokens=args.max_tokens)
-    adapters = client.adapters(task, documents)
-    runtime = AgentRuntime(
-        AgentTask("lantern-model", f"model projection for {args.subject}",
-                  workspace=str(root), revision=args.revision),
-        ReadOnlyToolRegistry(),
-    )
-    result = runtime.project(
-        task, domain=app, reader=adapters["reader"], proposer=adapters["proposer"],
+    response = ProjectionPlugin(manifest=PluginManifest(
+        metadata={"provider": "agnes", "model": client.model},
+    )).project(ProjectionRequest(
+        subject=args.subject, goals=goals, revision=args.revision, task_id="lantern-model",
+        workspace=str(root), axes=axes, version=args.version, documents=documents,
         limits=Limits(rounds=args.rounds, read_budget=args.read_budget),
-    )
-    _print_json({"model": client.model, "projection": result.to_dict(),
-                 "agent": runtime.export_state()})
-    return 0 if result.status == "resolved" else 1
+    ), model=client)
+    _print_json({"model": client.model, "projection": response.result.to_dict(),
+                 "agent": response.bundle["agent"]})
+    return 0 if response.status == "resolved" else 1
 
 
 def build_parser():

@@ -32,6 +32,7 @@ from .axis_quality import AxisFeedback, AxisQuality, AxisQualityPolicy, AxisQual
 from .runtime import AgentRuntime
 from .state_store import JsonStateStore
 from .tool_runtime import ReadOnlyToolRegistry
+from .plugin import PluginManifest, ProjectionPlugin, ProjectionRequest, ProjectionResponse
 from .conditions import (ConditionCandidate, ConditionGroup, ConditionOutcome,
                          ConditionPlan, ConditionReduction, ConditionTree,
                          condition_candidate, plan_conditions, reduce_conditions)
@@ -56,6 +57,7 @@ __all__ = ["Axis", "Field", "Principle", "Schema", "Lantern", "Task", "Rule",
            "ConditionOutcome", "ConditionGroup", "ConditionTree", "ConditionReduction",
            "ConditionCandidate", "ConditionPlan", "condition_candidate", "plan_conditions",
            "reduce_conditions",
+           "PluginManifest", "ProjectionRequest", "ProjectionResponse", "ProjectionPlugin",
            "RouteReview", "synthesize", "DimensionHypothesis", "DimensionRequest",
            "Finding", "Reflection", "Trial", "Evolution", "Block", "Reduction", "Structure",
            "Comparison", "FrontierPoint", "EvidenceQuestion", "FollowUp", "Focus", "InquirySession",

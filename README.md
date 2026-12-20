@@ -213,6 +213,8 @@ Lantern 不取代行动 loop。它提供的是行动 loop 通常没有显式表�
 
 CLI 提供只读 workspace 工具、本地确定性投影和 Agnes 结构化模型投影。模型调用前需要设置 `AGNES_API_KEY`，或者在 Windows 终端运行 `python -m lantern.agnes configure`。模型只读取显式文档并返回结构化观察，结果仍经过 Lantern 核查。审批记录会保存供审计，跨进程恢复默认重新授权。保存 bundle 的命令会在安全边界卸载活动模块。
 
+Lantern 也可以作为投影插件装载到现有 Agent。宿主 Agent 提供任务、材料、模型和权限，插件返回带证据链、核查结果和可回放 bundle 的结构化响应。详见 [Projection Plugin 接入文档](lantern/PLUGIN.md)。
+
 ## 模型在框架中的位置
 
 模型可以提取证据、排序候选规则和提出追问。模型输出先进入候选层，再经过 schema、原则、来源、适用条件和结果验证。它不能直接写入正式 Rule、Axis 评分或 Agent 状态。

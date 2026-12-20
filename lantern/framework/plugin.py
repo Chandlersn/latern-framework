@@ -1,0 +1,242 @@
+"""Host-neutral facade for loading Lantern into an existing Agent.
+
+The host Agent owns conversation, tools, model selection and final actions.
+This module owns one bounded projection, its evidence contract and the public
+runtime bundle.  It deliberately accepts a callable model provider instead of
+requiring a particular model vendor.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
+
+from ..core import Axis
+from .adapters import ModelProposer, TextReader
+from .agent_contracts import AgentTask
+from .contracts import Exportable, Limits, Result, Task, frozen, name, names, scalar
+from .dynamic_modules import DynamicModuleManager
+from .engine import Lantern
+from .runtime import AgentRuntime
+from .tool_runtime import ReadOnlyToolRegistry
+
+
+def _text_mapping(values, label, *, private=False):
+    if not isinstance(values, Mapping):
+        raise TypeError(f"{label} must be a mapping")
+    normalized = {}
+    for key, value in values.items():
+        normalized[name(key)] = value if label == "documents" else scalar(value)
+        if label == "documents" and not isinstance(value, str):
+            raise TypeError("document values must be text")
+    return frozen(normalized)
+
+
+@dataclass(frozen=True)
+class PluginManifest(Exportable):
+    """Public identity and capability description for a host plugin."""
+
+    plugin_id: str = "lantern.projection"
+    version: str = "1"
+    protocol: str = "lantern-projection"
+    capabilities: tuple[str, ...] = (
+        "multi_axis_projection", "evidence_trace", "claim_verification")
+    permissions: tuple[str, ...] = ()
+    side_effects: bool = False
+    metadata: Mapping = field(default_factory=dict)
+
+    def __post_init__(self):
+        name(self.plugin_id)
+        name(self.version)
+        name(self.protocol)
+        object.__setattr__(self, "capabilities", names(self.capabilities))
+        object.__setattr__(self, "permissions", names(self.permissions))
+        if type(self.side_effects) is not bool:
+            raise TypeError("plugin side_effects must be a boolean")
+        if not isinstance(self.metadata, Mapping):
+            raise TypeError("plugin metadata must be a mapping")
+        object.__setattr__(self, "metadata", frozen(self.metadata))
+
+
+@dataclass(frozen=True)
+class ProjectionRequest(Exportable):
+    """Serializable task boundary accepted by :class:`ProjectionPlugin`.
+
+    ``documents`` and ``facts`` are execution inputs.  They are deliberately
+    private in ``to_dict`` so a host can log the request contract without
+    accidentally exporting source material.
+    """
+
+    subject: str
+    goals: tuple[str, ...]
+    revision: str = "1"
+    task_id: str = "lantern-projection"
+    workspace: str = "."
+    axes: tuple[Axis, ...] = ()
+    axis_keys: tuple[str, ...] = ()
+    capabilities: tuple[str, ...] = ()
+    version: str = "plugin-v1"
+    permissions: tuple[str, ...] = ()
+    budget: int | None = None
+    facts: Mapping = field(default_factory=dict, metadata={"private": True})
+    documents: Mapping[str, str] = field(default_factory=dict, metadata={"private": True})
+    limits: Limits = field(default_factory=Limits, metadata={"private": True})
+
+    def __post_init__(self):
+        name(self.subject)
+        name(self.revision)
+        name(self.task_id)
+        name(self.workspace)
+        name(self.version)
+        goals = names(self.goals)
+        axes = tuple(self.axes)
+        if any(not isinstance(axis, Axis) for axis in axes):
+            raise TypeError("projection axes must contain Axis values")
+        if len({axis.key for axis in axes}) != len(axes):
+            raise ValueError("projection axis keys must be unique")
+        axis_keys = names(self.axis_keys)
+        if len(set(axis_keys)) != len(axis_keys):
+            raise ValueError("projection axis keys must be unique")
+        capabilities = names(self.capabilities)
+        permissions = names(self.permissions)
+        if self.budget is not None and (type(self.budget) is not int or self.budget < 0):
+            raise ValueError("projection budget must be a non-negative integer or None")
+        if not isinstance(self.limits, Limits):
+            raise TypeError("projection limits must be a Limits value")
+        if not isinstance(self.facts, Mapping):
+            raise TypeError("projection facts must be a mapping")
+        facts = {name(key): scalar(value) for key, value in self.facts.items()}
+        documents = _text_mapping(self.documents, "documents")
+        object.__setattr__(self, "goals", goals)
+        object.__setattr__(self, "axes", axes)
+        object.__setattr__(self, "axis_keys", axis_keys)
+        object.__setattr__(self, "capabilities", capabilities)
+        object.__setattr__(self, "permissions", permissions)
+        object.__setattr__(self, "facts", frozen(facts))
+        object.__setattr__(self, "documents", documents)
+
+    def task(self):
+        """Build the core projection task without exposing execution callbacks."""
+        return Task(self.subject, self.goals, revision=self.revision)
+
+    def agent_task(self, plugin_id):
+        """Build the host-runtime task used for evidence and lifecycle events."""
+        return AgentTask(
+            self.task_id,
+            f"projection through {plugin_id}",
+            workspace=self.workspace,
+            revision=self.revision,
+            permissions=self.permissions,
+            budget=self.budget,
+        )
+
+
+@dataclass(frozen=True)
+class ProjectionResponse(Exportable):
+    """Stable plugin output containing result, evidence state and replay data."""
+
+    manifest: PluginManifest
+    result: Result
+    bundle: Mapping
+
+    def __post_init__(self):
+        if not isinstance(self.manifest, PluginManifest):
+            raise TypeError("projection response manifest must be a PluginManifest")
+        if not isinstance(self.result, Result):
+            raise TypeError("projection response result must be a Result")
+        if not isinstance(self.bundle, Mapping):
+            raise TypeError("projection response bundle must be a mapping")
+        object.__setattr__(self, "bundle", frozen(self.bundle))
+
+    @property
+    def status(self):
+        return self.result.status
+
+
+class ProjectionPlugin:
+    """Load Lantern as a projection capability inside an existing Agent.
+
+    The plugin uses an explicit domain when ``ProjectionRequest.axes`` is
+    populated.  A caller can instead provide a DSH-compatible
+    ``DynamicModuleManager`` and select active capabilities or axis keys in the
+    request.  Model providers are callables with the structured adapter
+    contract used by :class:`TextReader` and :class:`ModelProposer`.
+    """
+
+    def __init__(self, *, manifest=None, modules=None, registry=None):
+        self.manifest = manifest if manifest is not None else PluginManifest()
+        if not isinstance(self.manifest, PluginManifest):
+            raise TypeError("manifest must be a PluginManifest")
+        if modules is not None and not isinstance(modules, DynamicModuleManager):
+            raise TypeError("modules must be a DynamicModuleManager or None")
+        if registry is None:
+            registry = modules.registry if modules is not None else None
+        if registry is None:
+            registry = ReadOnlyToolRegistry()
+        if not isinstance(registry, ReadOnlyToolRegistry):
+            raise TypeError("registry must be a ReadOnlyToolRegistry")
+        if modules is not None:
+            modules.bind_registry(registry)
+        self.modules = modules
+        self.registry = registry
+
+    def describe(self):
+        """Return the manifest as JSON-compatible public data."""
+        return self.manifest.to_dict()
+
+    @staticmethod
+    def _adapters(model, task, documents):
+        if model is None:
+            return {}
+        if hasattr(model, "adapters"):
+            adapters = model.adapters(task, documents)
+            if not isinstance(adapters, Mapping):
+                raise TypeError("model adapters must return a mapping")
+            reader, proposer = adapters.get("reader"), adapters.get("proposer")
+            if reader is not None and not callable(reader):
+                raise TypeError("model reader adapter must be callable")
+            if proposer is not None and not callable(proposer):
+                raise TypeError("model proposer adapter must be callable")
+            return {"reader": reader, "proposer": proposer}
+        if not callable(model):
+            raise TypeError("model provider must be callable or expose adapters()")
+        return {"reader": TextReader(task, documents, model),
+                "proposer": ModelProposer(model)}
+
+    def project(self, request, *, model=None, reader=None, proposer=None, memory=None):
+        """Execute one bounded projection and return a replayable response."""
+        if not isinstance(request, ProjectionRequest):
+            raise TypeError("request must be a ProjectionRequest")
+        task = request.task()
+        adapters = self._adapters(model, task, request.documents)
+        reader = adapters.get("reader", reader) if reader is None else reader
+        proposer = adapters.get("proposer", proposer) if proposer is None else proposer
+        if reader is not None and not callable(reader):
+            raise TypeError("reader must be callable or None")
+        if proposer is not None and not callable(proposer):
+            raise TypeError("proposer must be callable or None")
+        if model is not None and reader is None and not request.documents:
+            raise ValueError("a model reader requires at least one document")
+        if request.axes and (request.axis_keys or request.capabilities):
+            raise ValueError("explicit axes cannot be combined with dynamic module selectors")
+        domain = Lantern(request.axes, version=request.version) if request.axes else None
+        runtime = AgentRuntime(
+            request.agent_task(self.manifest.plugin_id), self.registry,
+            permissions=request.permissions, modules=self.modules,
+        )
+        result = runtime.project(
+            task,
+            domain=domain,
+            capabilities=request.capabilities,
+            axis_keys=request.axis_keys or None,
+            facts=request.facts or None,
+            reader=reader,
+            proposer=proposer,
+            memory=memory,
+            limits=request.limits,
+            version=request.version,
+        )
+        return ProjectionResponse(self.manifest, result, runtime.export_bundle())
+
+
+__all__ = ["PluginManifest", "ProjectionRequest", "ProjectionResponse", "ProjectionPlugin"]

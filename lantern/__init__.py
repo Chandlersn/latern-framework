@@ -17,7 +17,8 @@ from .framework import (Challenge, Contrast, Lantern, Task, Rule, Limits, Operat
                         AgentTask, AxisFeedback, AxisQuality, AxisQualityPolicy, AxisQualityStore, AxisSpec, DynamicAxisCatalog, DynamicModuleInfo, DynamicModuleManager, DynamicModuleSnapshot,
                         DerivedClaim, DynamicModuleSpec, DynamicRuleCatalog, EvidenceIndex, EvidenceRecord, ModuleEvent, ProjectionRecord,
                         RuleSpec,
-                        ReadOnlyToolRegistry, ToolSpec)
+                        ReadOnlyToolRegistry, ToolSpec, PluginManifest, ProjectionRequest,
+                        ProjectionResponse, ProjectionPlugin)
 from .framework import JsonStateStore
 
 __all__ = ["Axis", "Case", "Decision", "Space", "Model", "Projection", "Record",
@@ -31,4 +32,5 @@ __all__ = ["Axis", "Case", "Decision", "Space", "Model", "Projection", "Record",
            "EvidenceRecord", "DerivedClaim", "RuleSpec", "EvidenceIndex",
            "ReadOnlyToolRegistry", "AgentRuntime", "DynamicModuleSpec", "DynamicModuleManager",
            "DynamicModuleInfo", "DynamicModuleSnapshot", "ModuleEvent", "DynamicAxisCatalog",
-           "DynamicRuleCatalog", "JsonStateStore", "ProjectionRecord"]
+           "DynamicRuleCatalog", "JsonStateStore", "ProjectionRecord", "PluginManifest",
+           "ProjectionRequest", "ProjectionResponse", "ProjectionPlugin"]
