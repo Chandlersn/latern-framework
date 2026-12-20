@@ -1,13 +1,15 @@
 """Reversible selection and folding of fully audited, task-specific proofs."""
 
 from collections import defaultdict
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from itertools import combinations, islice, product
 from math import prod
 from uuid import uuid4
 
-from .contracts import Exportable, Limits, Memory, Result, Route, Step, Task, same
+from .contracts import Exportable, GoalAudit, Limits, Memory, Result, Route, Step, Task, same
 from .engine import Lantern, _Execution
+from .premises import diagnose, unknown_observations
+from .preservation import Preservation, gaps, select_observations
 from .retention import _Chain
 
 
@@ -47,15 +49,30 @@ class Reduction:
     _active: Lantern
     _alternatives: tuple[Route, ...] = ()
     restore_checks: int = 0
+    _full_audit: tuple[GoalAudit, ...] = field(default=(), repr=False, compare=False)
+    _unknown: tuple[str, ...] = field(default=(), repr=False, compare=False)
+    preservation: Preservation | None = None
+
+    def diagnose(self, premise, *, origins=None):
+        """Compare the full review to the actual audited replay, including folded steps."""
+        if self.plan is None or self.result is None:
+            raise ValueError("需要已复算通过的精简方案")
+        unknown = self._unknown if self._full_audit else unknown_observations(self.result)
+        return diagnose(self._source, self.plan.task, self._full_audit or self.result.audit,
+                        premise, origins, unknown, compact=(self._active, self.result),
+                        dormant=self.plan.dormant_axes)
 
     def restore(self):
         """Recover the exact original domain, including unbound operations."""
         return self._source
 
     def to_dict(self):
-        return {"status": self.status, "spent": self.spent, "checks": self.checks,
-                "restore_checks": self.restore_checks,
-                "plan": self.plan.to_dict() if self.plan is not None else None}
+        report = {"status": self.status, "spent": self.spent, "checks": self.checks,
+                  "restore_checks": self.restore_checks,
+                  "plan": self.plan.to_dict() if self.plan is not None else None}
+        if self.preservation is not None:
+            report["preservation"] = self.preservation.to_dict()
+        return report
 
     def reopen(self, task, memory):
         if not isinstance(memory, Memory):
@@ -173,6 +190,30 @@ def select_proofs(app, result, limits):
     return routes, count, complete and count == total
 
 
+@dataclass(frozen=True)
+class ProofChoice:
+    routes: tuple[Route, ...]
+    evaluated: int
+    optimal: bool
+    preservation: Preservation | None = None
+
+
+def choose_proofs(app, result, limits):
+    routes, count, optimal = select_proofs(app, result, limits)
+    if not result.task.preserve:
+        return ProofChoice(routes, count, optimal)
+    comparison = select_observations(app, (result,), proof_inputs(routes), optimal, limits.search_limit)
+    if comparison.gaps:
+        return ProofChoice((), comparison.evaluated, False, comparison)
+    keys = frozenset(comparison.axes)
+    # Keep every supported route over these inputs. A third method can be
+    # essential to another premise even when it contributes no new value.
+    routes = tuple(p.route for a in result.audit if a.goal in result.answers for p in a.paths
+                   if p.status == "supported" and not p.route.seeds
+                   and keys.issuperset(p.route.observations))
+    return ProofChoice(routes, comparison.evaluated, comparison.optimal, comparison)
+
+
 def _fold(app, task, axes, rules):
     producers, consumers = defaultdict(list), defaultdict(list)
     protected = set(axes).union(task.goals)
@@ -226,10 +267,15 @@ def simplify(app, task, facts, reader, proposer, limits):
                    restore_checks=baseline.restore_checks+reduction.restore_checks)
 
 
-def reduce_verified(app, original, evidence, limits):
+def reduce_verified(app, original, evidence, limits, choice=None):
     """Use the private observation store of a completed full review in this call."""
     task = original.task
-    routes, count, optimal = select_proofs(app, original, limits)
+    choice = choice or choose_proofs(app, original, limits)
+    preservation = choice.preservation
+    if preservation is not None and preservation.gaps:
+        return Reduction("needs_premise_check", None, original, 0, 0, app, app,
+                         preservation=preservation)
+    routes = choice.routes
     needed_axes = proof_inputs(routes)
     needed_rules = {k for r in routes for k in r.rules}
     axes = {k: a for k, a in app.axes.items() if k in needed_axes}
@@ -245,8 +291,8 @@ def reduce_verified(app, original, evidence, limits):
         active._aliases = app._aliases
     structure = Structure(app.version, active.version, task, tuple(axes), dormant_axes,
                           dormant_rules, folded, blocks, routes, confirmed,
-                          sum(a.cost for a in axes.values()), count, optimal)
-    if active is app:
+                          sum(a.cost for a in axes.values()), choice.evaluated, choice.optimal)
+    if active is app and preservation is None:
         return Reduction("unchanged", structure, original, 0, 0, app, app)
 
     # No model, previous answers, summary or audit log participates in the replay.
@@ -259,11 +305,14 @@ def reduce_verified(app, original, evidence, limits):
         return Reduction(compact.status, None, None, 0, checks, app, app,
                          restore_checks=replay.restore_checks)
     if (any(not same(original.answers[g], compact.answers[g]) for g in task.goals)
-            or any(a.goal in confirmed and not a.disjoint for a in compact.audit)):
+            or any(a.goal in confirmed and not a.disjoint for a in compact.audit)
+            or gaps(active, compact)):
         return Reduction("replay_failed", None, None, 0, checks, app, app,
                          restore_checks=replay.restore_checks)
     alternatives = tuple(p.route for audit in original.audit for p in audit.paths
                          if not needed_axes.issuperset(p.route.observations)
                          or not needed_rules.issuperset(p.route.rules))
-    return Reduction("reduced", structure, compact, 0, checks, app, active, alternatives,
-                     restore_checks=replay.restore_checks)
+    return Reduction("unchanged" if active is app else "reduced",
+                     structure, compact, 0, checks, app, active, alternatives,
+                     restore_checks=replay.restore_checks, _full_audit=original.audit,
+                     _unknown=unknown_observations(original), preservation=preservation)

@@ -9,9 +9,21 @@ from .field_plan import FieldPlan
 from .reprojection import Question, Reprojection, Summary
 from .future import ThresholdBook, ThresholdSpace
 from .separation import QuestionBank
-from .framework import Lantern, Task, Rule, Limits, Operator, Principle, compose, synthesize
+from .framework import (Challenge, Contrast, Lantern, Task, Rule, Limits, Operator, Premise, PremiseRequirement,
+                        Principle, ReviewPolicy, ConditionCandidate, ConditionGroup, ConditionOutcome,
+                        ConditionPlan, ConditionReduction, ConditionTree, condition_candidate,
+                        ConditionReviewLink, plan_conditions, reduce_conditions, compose, synthesize,
+                        ActionProposal, ActionResult, AgentEvent, AgentRuntime, AgentState,
+                        AgentTask, DynamicAxisCatalog, DynamicModuleInfo, DynamicModuleManager, DynamicModuleSnapshot,
+                        DynamicModuleSpec, ModuleEvent, ReadOnlyToolRegistry, ToolSpec)
 
 __all__ = ["Axis", "Case", "Decision", "Space", "Model", "Projection", "Record",
            "balance", "discover", "distinguish", "refine", "Field", "FieldPlan", "Schema", "hypotheses",
            "Question", "Reprojection", "Summary", "QuestionBank", "ThresholdBook", "ThresholdSpace",
-           "Lantern", "Task", "Rule", "Limits", "Operator", "Principle", "compose", "synthesize"]
+           "Challenge", "Contrast", "Lantern", "Task", "Rule", "Limits", "Operator", "Premise", "PremiseRequirement",
+           "Principle", "ReviewPolicy", "ConditionReviewLink", "ConditionOutcome", "ConditionGroup", "ConditionTree",
+           "ConditionReduction", "ConditionCandidate", "ConditionPlan", "condition_candidate",
+           "plan_conditions", "reduce_conditions", "compose", "synthesize", "AgentTask",
+           "ToolSpec", "ActionProposal", "ActionResult", "AgentEvent", "AgentState",
+           "ReadOnlyToolRegistry", "AgentRuntime", "DynamicModuleSpec", "DynamicModuleManager",
+           "DynamicModuleInfo", "DynamicModuleSnapshot", "ModuleEvent", "DynamicAxisCatalog"]

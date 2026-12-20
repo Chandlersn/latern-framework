@@ -5,7 +5,7 @@ from heapq import heappop, heappush
 
 from .contracts import Comparison, FrontierPoint, Result, same
 from .engine import Lantern
-from .reduction import minimum_union, observation_sets, proof_inputs, proof_options, select_proofs
+from .reduction import ProofChoice, choose_proofs, minimum_union, observation_sets, proof_inputs, proof_options
 
 
 def group_changes(report, missing, preference=None):
@@ -148,6 +148,7 @@ class _Version:
     result: Result
     point: FrontierPoint
     slots: frozenset = frozenset()
+    choice: ProofChoice | None = None
 
 
 def _point(task, i, trial, app, result, prior=None):
@@ -269,21 +270,37 @@ def compare(trials, original, answer_loss, strategy="joint"):
     app, task, history = trials.root, trials.task, trials.history
     exact = True
 
-    def point_for(candidate, result, prior=None):
-        nonlocal exact
-        point = _point(task, len(history)-1, history[-1], candidate, result, prior)
-        if not trials.alternatives:
-            return point
-        routes, _, optimal = select_proofs(candidate, result, trials.remaining)
-        exact &= optimal
-        used = proof_inputs(routes)
-        retained = tuple(k for k in candidate.axes if k in used)
-        cost = sum(candidate.axes[k].cost for k in used)
-        history[-1] = replace(history[-1], retained=retained, retained_cost=cost)
-        return replace(point, retained=retained, retained_cost=cost)
+    levels, reference, blocked = {}, (), None
 
-    baseline = _Version(app, original, point_for(app, original))
-    levels = {_size(baseline.point): baseline}
+    def consider(candidate, result, prior=None, slots=frozenset()):
+        nonlocal exact, reference, blocked
+        point = _point(task, len(history)-1, history[-1], candidate, result, prior)
+        choice = None
+        if trials.alternatives or task.preserve:
+            choice = choose_proofs(candidate, result, trials.remaining)
+            if task.preserve:
+                reference = max(reference, (point.protected, point.score))
+            if choice.preservation is not None and choice.preservation.gaps:
+                # This version can still be explored or expose a conflict.
+                # It cannot compete for a place on the certified frontier.
+                rejected = _Version(candidate, result, point, slots, choice)
+                if blocked is None or _rank(point) < _rank(blocked.point):
+                    blocked = rejected
+                return rejected
+            exact &= choice.optimal
+            if trials.alternatives:
+                used = proof_inputs(choice.routes)
+                retained = tuple(k for k in candidate.axes if k in used)
+                cost = sum(candidate.axes[k].cost for k in used)
+                history[-1] = replace(history[-1], retained=retained, retained_cost=cost)
+                point = replace(point, retained=retained, retained_cost=cost)
+        child = _Version(candidate, result, point, slots, choice)
+        size = _size(point)
+        if size not in levels or _rank(point) < _rank(levels[size].point):
+            levels[size] = child
+        return child
+
+    baseline = consider(app, original)
     observed_answers = dict(original.answers)
     agenda = _Agenda(trials, strategy)
     pruned = 0
@@ -291,7 +308,8 @@ def compare(trials, original, answer_loss, strategy="joint"):
     def summary(reason, frontier=()):
         observed = tuple(k for k in trials.evidence if k not in app.axes and k not in trials.archive)
         return Comparison(reason, agenda.candidates, len(history)-1, pruned, answer_loss,
-                          None, frontier, reason == "complete", observed, strategy, agenda.duplicates)
+                          None, frontier, reason == "complete", observed, strategy, agenda.duplicates,
+                          reference)
 
     def abort(reason):
         return trials.finish(app, original, reason, summary(reason))
@@ -345,11 +363,7 @@ def compare(trials, original, answer_loss, strategy="joint"):
         if trial.decision != "accepted":
             continue
         history[-1] = replace(trial, decision="alternative")
-        point = point_for(candidate, result, parent.point)
-        child = _Version(candidate, result, point, signature[0] if signature else frozenset())
-        size = _size(point)
-        if size not in levels or _rank(point) < _rank(levels[size].point):
-            levels[size] = child
+        child = consider(candidate, result, parent.point, signature[0] if signature else frozenset())
         if strategy == "adaptive":
             # Dominance in the output table says nothing about future reuse.
             agenda.accepted.add(signature)
@@ -357,14 +371,21 @@ def compare(trials, original, answer_loss, strategy="joint"):
 
     status = "search_limit" if not exact and agenda.status == "complete" else agenda.status
     comparison = summary(status, _frontier(levels))
-    peak = comparison.frontier[-1]
     selected = comparison.point_for(answer_loss)
+    if selected is None:
+        reason = status if status != "complete" else "needs_premise_check"
+        if agenda.constrained and status == "complete":
+            reason = "axis_limit"
+        if blocked.result.status != "resolved":
+            return trials.finish(app, original, reason if status != "complete" else original.status,
+                                 replace(comparison, status=reason, optimal=False))
+        return trials.unmet(original, blocked, replace(comparison, status=reason, optimal=False), reason)
     winner = levels[_size(selected)]
     result = winner.result
     comparison = replace(comparison, selected=selected.trial)
     if result.status == "resolved":
         reason = "resolved"
-    elif selected.score < peak.score:
+    elif selected.score < (reference[1] if reference else comparison.frontier[-1].score):
         reason = "within_loss"
     elif status != "complete":
         reason = status
@@ -374,4 +395,4 @@ def compare(trials, original, answer_loss, strategy="joint"):
         reason = "no_gain"
     else:
         reason = result.status
-    return trials.finish(winner.app, result, reason, comparison)
+    return trials.finish(winner.app, result, reason, comparison, winner.choice)

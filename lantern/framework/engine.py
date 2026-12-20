@@ -133,6 +133,16 @@ class Lantern:
         """Diagnose gaps and propose grounded extensions without observing any values."""
         return reflect(self, task, result, limits, alternatives=alternatives)
 
+    def diagnose(self, result, premise, *, origins=None):
+        """Withhold one premise from an existing audit without executing the domain."""
+        from .premises import diagnose, unknown_observations
+        if (not isinstance(result, Result) or result.version != self.version
+                or result.task is None or result.conflict or result.status not in
+                ("resolved", "needs_confirmation", "needs_evidence", "no_candidate")):
+            raise ValueError("需要当前领域版本的无冲突核查结果")
+        return diagnose(self, result.task, result.audit, premise, origins,
+                        unknown_observations(result))
+
     def expand(self, report, *, version, selected=None, axes=None):
         """Compile selected hypotheses into a separate domain with no inherited answers."""
         return expand(self, report, version, selected, axes)

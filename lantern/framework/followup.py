@@ -34,6 +34,18 @@ def _path(history, index):
     return tuple(reversed(path))
 
 
+def premise_questions(history, trial, gaps):
+    """Missing inputs are leads, not a promise of sufficient corroboration."""
+    questions, goals = {}, {}
+    for gap in gaps:
+        for q in gap.questions:
+            questions[q.key] = q
+            goals[gap.goal] = None
+    if questions:
+        return FollowUp(trial, _path(history, trial), tuple(goals), tuple(questions.values()),
+                        sum(q.cost for q in questions.values()), False)
+
+
 def _proofs(routes, confirm, sources):
     if not confirm:
         yield from routes

@@ -7,6 +7,7 @@ from uuid import uuid4
 from .bindings import RuleLimit
 from .contracts import Exportable, Limits, Observation, Task, frozen, same
 from .engine import Lantern, _Execution
+from .preservation import PremiseGap, Preservation, gaps, select_observations
 from .reduction import minimum_union, observation_sets, proof_options
 
 
@@ -31,6 +32,7 @@ class Omission(Exportable):
     checks: int
     lost: tuple[str, ...] = ()
     unconfirmed: tuple[str, ...] = ()
+    premise_gaps: tuple[PremiseGap, ...] = field(default=(), metadata={"optional": True})
 
 
 @dataclass(frozen=True)
@@ -48,12 +50,16 @@ class Distillation:
     confirmed: tuple[tuple[str, ...], ...] = ()
     _app: Lantern | None = field(default=None, repr=False)
     _evidence: Mapping[str, Observation] = field(default_factory=dict, repr=False)
+    preservation: Preservation | None = None
 
     def to_dict(self):
-        return dict(status=self.status, checks=self.checks, evaluated=self.evaluated,
-                    optimal=self.optimal, axes=list(self.axes), omitted=list(self.omitted),
-                    cost=self.cost, questions=[list(t.goals) for t in self.questions],
-                    confirmed=[list(group) for group in self.confirmed])
+        report = dict(status=self.status, checks=self.checks, evaluated=self.evaluated,
+                      optimal=self.optimal, axes=list(self.axes), omitted=list(self.omitted),
+                      cost=self.cost, questions=[list(t.goals) for t in self.questions],
+                      confirmed=[list(group) for group in self.confirmed])
+        if self.preservation is not None:
+            report["preservation"] = self.preservation.to_dict()
+        return report
 
     def replay(self, task, *, limits=Limits()):
         """Re-derive one certified question, including its exact confirmation policy."""
@@ -66,6 +72,9 @@ class Distillation:
         if set(expected).intersection(result.answers).difference(_confirmed(result)):
             return replace(result, status="needs_confirmation", answers=frozen({}),
                            memory=None, missing=task.goals)
+        if result.status == "resolved" and gaps(self._app, result):
+            return replace(result, status="needs_premise_check", answers=frozen({}),
+                           memory=None, missing=task.goals)
         return result
 
     def without(self, axis, *, limits=Limits()):
@@ -76,6 +85,7 @@ class Distillation:
             raise ValueError("只能移除当前记忆实际保留的观察")
         subset = {k: v for k, v in self._evidence.items() if k != axis}
         lost, weaker, checks = {}, {}, 0
+        missing_checks = []
         for task, confirmed in zip(self.questions, self.confirmed):
             result, spent = _run(self._app, task, subset,
                                  replace(limits, checks=limits.checks-checks))
@@ -83,12 +93,14 @@ class Distillation:
             if result.status not in ("resolved", "needs_confirmation", "needs_evidence",
                                       "no_candidate"):
                 return Omission(axis, result.status, checks)
+            missing_checks.extend(gaps(self._app, result))
             for audit in result.audit:
                 if not any(p.status == "supported" for p in audit.paths):
                     lost[audit.goal] = None
                 elif audit.goal in confirmed and not audit.disjoint:
                     weaker[audit.goal] = None
-        return Omission(axis, "tested", checks, tuple(lost), tuple(g for g in weaker if g not in lost))
+        return Omission(axis, "tested", checks, tuple(lost), tuple(g for g in weaker if g not in lost),
+                        tuple(missing_checks))
 
 
 def _pool(app, evidence, bound, enabled):
@@ -134,7 +146,10 @@ def distill(app, scope, archive, bound, enabled, confirmed, questions, max_axes,
     groups, originals = {}, []
     exact = True
     for task in tasks:
-        result, spent = _run(domain, task, evidence, replace(limits, checks=limits.checks-checks))
+        # An unknown reading is useful for explaining a gap but can never
+        # enter the retained observations or support a proof.
+        available = archive if task.preserve else evidence
+        result, spent = _run(domain, task, available, replace(limits, checks=limits.checks-checks))
         checks += spent
         if result.status != "resolved":
             return Distillation(result.status, checks, 0, False)
@@ -156,8 +171,16 @@ def distill(app, scope, archive, bound, enabled, confirmed, questions, max_axes,
 
     chosen, work, complete = minimum_union(tuple(groups.values()), rank, limits.search_limit)
     exact &= complete
+    preservation = None
+    if any(t.preserve for t in tasks):
+        preservation = select_observations(domain, originals, chosen, exact, limits.search_limit)
+        work, exact = preservation.evaluated, preservation.optimal
+        if preservation.gaps:
+            return Distillation("needs_premise_check", checks, work, False, preservation=preservation)
+        chosen = frozenset(preservation.axes)
     if max_axes is not None and len(chosen) > max_axes:
-        return Distillation("capacity" if exact else "search_limit", checks, work, exact)
+        return Distillation("capacity" if exact else "search_limit", checks, work, exact,
+                            preservation=preservation)
 
     retained = frozen({k: evidence[k] for k in domain.axes if k in chosen})
     for task, original in zip(tasks, originals):
@@ -166,10 +189,11 @@ def distill(app, scope, archive, bound, enabled, confirmed, questions, max_axes,
         if replay.status != "resolved":
             return Distillation(replay.status, checks, work, False)
         if (any(not same(replay.answers[g], original.answers[g]) for g in task.goals)
-                or not set(_confirmed(original)).issubset(_confirmed(replay))):
+                or not set(_confirmed(original)).issubset(_confirmed(replay))
+                or gaps(domain, replay)):
             return Distillation("replay_failed", checks, work, False)
 
     return Distillation("ready", checks, work, exact, tuple(retained),
                         tuple(k for k in evidence if k not in chosen),
                         sum(domain.axes[k].cost for k in chosen), tuple(tasks),
-                        tuple(map(_confirmed, originals)), domain, retained)
+                        tuple(map(_confirmed, originals)), domain, retained, preservation)

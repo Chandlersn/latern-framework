@@ -7,18 +7,48 @@ from .agnes import AgnesClient, AgnesError
 from .bindings import Operator, compose, schema_rules, synthesize
 from .contracts import (Comparison, Cycle, DimensionHypothesis, DimensionRequest, EvidenceQuestion,
                         Finding, Focus, FollowUp, FrontierPoint, Gap, GoalAudit, Limits, Memory, Observation,
-                        Plan, Proposal, Reflection, Result, Review, Route, RouteReview, Rule,
+                        Plan, Premise, PremiseFinding, PremisePath, PremiseReport, PremiseRequirement, Proposal,
+                        Reflection, Result, Review, Route, RouteReview, Rule,
                         Selection, Step, Task, Trial)
 from .engine import Lantern
+from .challenge import Challenge, Exclusion, Withdrawal
+from .contrast import Contrast, ContrastStep, InquiryGap, Investigation
 from .distillation import Distillation, Omission
 from .evolution import Evolution
+from .preservation import PremiseGap, Preservation
 from .reduction import Block, Reduction, Structure
 from .session import InquirySession
+from .budget import (ConditionReviewLink, ReviewBatch, ReviewHistory, ReviewOffer,
+                     ReviewPlan, ReviewPolicy, ReviewRun)
+from .interaction import InteractionReport, Recut, RiskTable
+from .relations import OrderCheck, RelationAxis
+from .agent import (ActionProposal, ActionResult, AgentEvent, AgentRuntime, AgentState,
+                    AgentTask, DynamicAxisCatalog, DynamicModuleInfo, DynamicModuleManager,
+                    DynamicModuleSnapshot, DynamicModuleSpec, ModuleEvent, ReadOnlyToolRegistry,
+                    ToolSpec)
+from .conditions import (ConditionCandidate, ConditionGroup, ConditionOutcome,
+                         ConditionPlan, ConditionReduction, ConditionTree,
+                         condition_candidate, plan_conditions, reduce_conditions)
 
 __all__ = ["Axis", "Field", "Principle", "Schema", "Lantern", "Task", "Rule",
            "Limits", "Operator", "compose", "schema_rules", "Observation",
            "Proposal", "Review", "Cycle", "Result", "Memory", "Selection",
            "Plan", "Step", "TextReader", "ModelProposer", "Gap", "GoalAudit", "Route",
+           "Premise", "PremiseFinding", "PremisePath", "PremiseReport",
+           "PremiseRequirement", "PremiseGap", "Preservation",
+           "Contrast", "ContrastStep", "InquiryGap", "Investigation",
+           "Challenge", "Exclusion", "Withdrawal",
+           "ReviewBatch", "ReviewHistory", "ReviewOffer", "ReviewPlan", "ReviewPolicy", "ReviewRun",
+           "ConditionReviewLink",
+           "InteractionReport", "Recut", "RiskTable",
+           "RelationAxis", "OrderCheck",
+           "AgentTask", "ToolSpec", "ActionProposal", "ActionResult", "AgentEvent",
+           "AgentState", "ReadOnlyToolRegistry", "AgentRuntime", "DynamicModuleSpec",
+           "DynamicModuleManager", "DynamicModuleInfo", "DynamicModuleSnapshot", "ModuleEvent",
+           "DynamicAxisCatalog",
+           "ConditionOutcome", "ConditionGroup", "ConditionTree", "ConditionReduction",
+           "ConditionCandidate", "ConditionPlan", "condition_candidate", "plan_conditions",
+           "reduce_conditions",
            "RouteReview", "synthesize", "DimensionHypothesis", "DimensionRequest",
            "Finding", "Reflection", "Trial", "Evolution", "Block", "Reduction", "Structure",
            "Comparison", "FrontierPoint", "EvidenceQuestion", "FollowUp", "Focus", "InquirySession",

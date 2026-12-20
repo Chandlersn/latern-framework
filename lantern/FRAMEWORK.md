@@ -21,7 +21,7 @@
 | `Principle` | 学科、原理、条件、预期、反驳条件、可追溯出处 |
 | `Operator` | 可作用于哪些角色和单位，产出何种类型，怎样推导与核查 |
 | `Rule` | 绑定到具体输入和输出名的规则，可手工登记，也可自动组合 |
-| `Task` | 对象、材料版本、目标、权重、必保项和需要不同来源交叉核实的目标 |
+| `Task` | 对象、材料版本、目标、权重、必保项、交叉核实项、精简时需保留的前提核对能力与原始出处 |
 | `Limits` | 轮数、读取成本、候选核查次数、最终容量、允许损失、路径与精简搜索上限、复核范围 |
 
 以下函数是组装入口。定义领域时无需提供样本、标签或模型密钥。
@@ -446,6 +446,358 @@ def grow_then_simplify(app, task, reader, limits=Limits()):
 `short.spent`、`short.checks` 和 `short.restore_checks` 分别报告本次精简的读取成本、预算内核查和摘要重建次数。接在 `evolve` 后面时，`outcome.total_checks` 统计全程，`outcome.reduction` 只单列精简复查的增量。若复查预算不足，`minimal` 撤回选择，其他策略可保留完整领域的结果，精简方案不予发布。遇到冲突或重算值不一致时暂缓提交。
 
 `plan.evaluated` 记录比较过的组合数。来源配对和路径组合分别受 `route_limit`、`search_limit` 限制。超出比较预算时，`optimal=False` 表示选中的可行方案尚未证明最优。即便搜索完整，结论也仅针对本次证据支持的推导路径。完整领域保留在内存中以便重新展开。`short.to_dict()` 只导出结构和运行统计，不含材料原文、答案、来源编号或函数，不能单独替代完整领域。
+
+### 共同前提诊断
+
+甲和乙各自数到 11 箱，两人都按每箱 12 册换算。两份记录可以互相核对箱数。要检查“每箱装满”这个前提，还需要一条能绕开它的路径，例如丙的逐册清点。在仓库根目录运行 `python -m lantern.premise_demo` 可以查看以下三种情况。表中只在诊断时停用装箱前提，原任务仍要求双来源核实。
+
+| 丙的记录 | 原任务 | 停用前提后，精简前 | 停用前提后，精简后 |
+|---|---|---|---|
+| 132 册 | 132 册，精简保留甲乙 | 丙仍有支持，未达到双来源要求 | 无支持，失去核对机会 |
+| 读数未知 | 132 册，精简保留甲乙 | 无支持 | 无支持，未丢失已有核对机会 |
+| 130 册 | 冲突，撤回答案 | 不作诊断 | 不作诊断 |
+
+~~~python
+from lantern import Premise
+from lantern.premise_demo import build as build_shipment, reader_for
+
+shipment, shipment_task = build_shipment()
+selected = shipment.evolve(shipment_task, reader=reader_for(132), strategy="minimal")
+full_box = Premise("full_box", "每箱恰好 12 册且没有散册",
+                   uses=("pack",), bypasses=("count",), scope=shipment_task.subject)
+originals = {"desk_a": "A", "desk_b": "B", "inventory_c": "C"}
+diagnosis = selected.diagnose(full_box, origins=originals)
+assert diagnosis.before["books"].status == "unconfirmed"
+assert diagnosis.after["books"].status == "unsupported"
+assert diagnosis.lost_checks == diagnosis.lost_bypasses == ("books",)
+assert diagnosis.dormant == ("c",)
+assert selected.result.answers["books"] == 132
+~~~
+
+**登记边界**　每次检查一条前提。`uses` 和 `bypasses` 填写领域中已有的 `Principle.key`，允许多个原理依赖同一个前提。若指定 `scope`，只认可输出 `Field.scope` 与之相同的步骤。诊断展开折叠的规则链，只要一步明确使用前提，就标为 `uses`。每一步都明确绕开时才标为 `bypasses`。缺少登记、适用范围不符或只有旧摘要时，保留不确定性。登记时也要检查规则的适用条件，例如 R17 详表用“箱数乘 12 超过 60”判断能否启用，因此也依赖装箱前提。
+
+`origins` 将材料编号直接映射到最终原件编号。转抄件填同一原件，多份原件合成的材料填元组，出处未知时省略该项。只有材料和已登记原件都不重叠，才能确认一对独立来源。若仅靠缺失的登记才能判定，结果为未知。框架不会从文字相似度、规则名或不同材料编号猜测独立性。诊断的结论以登记准确为条件。
+
+**读取报告**　`app.diagnose(result, full_box, origins=originals)` 只检查该版本的 `run` 记录，`after` 为空。`evolve`、`session.ask` 的返回值可直接调用 `.diagnose(...)`。有成功精简方案时，它和 `short.diagnose(...)` 都比较选中版本的原始核查与精简后的实际复算。比较范围限本题，不跨候选拼接路径。冲突、超限或缺少所需核查记录时拒绝诊断。
+
+| 字段 | 含义 |
+|---|---|
+| `before[目标]`、`after[目标]` | `paths` 按各自审计顺序列出观察、规则、原理、材料编号、原件、未登记来源、缺失项和上游核实要求。其余路径索引均指向同一侧的 `paths` |
+| `common` | 已支持路径是否全用到指定前提。存在明确绕开路径时为假，证据不足时为 `None` |
+| `surviving`、`gated` | 停用前提后仍可用的路径，以及虽绕开前提却缺少上游核实的路径。上游目标重新满足要求后，才允许下游继续使用它 |
+| `status`、`disjoint` | `satisfied` 满足原任务要求，`unconfirmed` 有支持但缺双来源，`unsupported` 无可用支持，`unknown` 登记或推导信息不足。`disjoint` 给出剩余路径中一对来源不重叠的见证 |
+| `cross_check`、`cross_pair` | 能否找出来源不重叠的一对路径，其中一条依赖前提，另一条在停用前提后仍可用。能找到时给出一对索引，无法判定时 `cross_check` 为 `None` |
+| `lost_checks`、`lost_bypasses`、`lost_confirmations` | 分别列出精简后失去上述配对、失去最后一条可用绕开路径、停用前提后失去双来源核实的目标。只报告已确认的损失 |
+| `dormant`、`unavailable`、`unread` | 原核查中有读数但精简时搁置的观察、记录为未知的观察、未读的缺失项 |
+
+[R17 离线回放测试](test_premises.py)预先登记四个观察，复用[此前模型摘录](AGNES_EXPERIMENT.md)的完整材料读数。精简后签收簿还可核对按箱换算，`lost_checks` 为空。但扫描记录已搁置，停用装箱前提后无法再由签收簿与扫描记录互证，`lost_confirmations` 包含 `books`。此时原结果仍是 132 册、3 页。
+
+[诊断实现](framework/premises.py)只读核查记录，不调用读取器、模型或领域计算，不改答案、选路或预算。精简对象在内存中额外保留原核查的路径信息和未知项编号，默认导出不变。单独调用 `diagnosis.to_dict()` 会包含任务、前提声明和来源标识，不附带读数、引文或答案。停用前提只能说明路径依赖，不能证明前提为假。
+
+### 精简时保留指定的核对能力
+
+同样是两份来源，分别数两次箱子和数一次箱子、数一次书能发现的分歧不同。`Task.preserve` 接收一组 `PremiseRequirement(目标, 前提, 种类)`。每项单独检查，保留的同一组观察必须满足全部要求。前提与适用范围的登记方法见[共同前提诊断](#共同前提诊断)。
+
+| 种类 | 要求 | 最少需要的路径 |
+|---|---|---|
+| `cross_check`（默认） | 一条路径使用前提，另一条绕开它，后者在停用前提后仍能工作 | 两条，材料与原件均不重叠 |
+| `confirmation` | 停用前提后仍有两条互相独立的支持，即使目标平时只需一条支持 | 两条都绕开该前提，材料与原件均不重叠 |
+| 同时指定两项 | 能把依赖该前提的结果与其他方法对照，也能脱离该前提重新核实 | 至少三条。不同要求可以共用见证 |
+
+下面先用现有读数比较两种成本，再在同一会话中改变核对要求。`session.distill(新任务)` 独立复算，返回一份可另行使用的记忆，原会话的活跃观察不变。
+
+~~~python
+from dataclasses import replace
+from lantern import Limits, PremiseRequirement
+from lantern.premise_demo import ORIGINS, build as build_boxes, full_box, reader_for
+
+boxes_app, ordinary = build_boxes()
+check = PremiseRequirement("books", full_box(ordinary))
+guarded = replace(ordinary, preserve=(check,), origins=ORIGINS)
+inquiry = boxes_app.session(reader=reader_for(132))
+assert inquiry.ask(ordinary).focus.active == ("a", "b")
+box_preview = inquiry.distill(guarded)
+assert box_preview.status == "ready"
+assert (box_preview.preservation.baseline_cost, box_preview.cost) == (2, 3)
+assert box_preview.axes == ("a", "c")
+
+adopted = inquiry.ask(guarded, strategy="minimal", limits=Limits(read_budget=0))
+assert adopted.stop == "resolved" and adopted.spent == 0
+assert adopted.focus.awakened == ("c",)
+assert adopted.diagnose(check.premise).after["books"].cross_check
+
+double = replace(guarded, preserve=(check, replace(check, kind="confirmation")))
+gap = inquiry.distill(double)
+assert gap.status == "needs_premise_check" and not gap.axes
+assert gap.preservation.gaps[0].kind == "confirmation"
+~~~
+
+**怎样选证**　保留原任务的答案、必保项、损失容限和原有来源核实。`origins` 为额外核对指定原件，转抄件合并到同一原件，未知出处不能充当独立见证。每项要求分别暂停一条前提，不假设所有前提同时失效。`app.run` 仍负责原始答题与核查，单次运行的摘要不保证保留这些证据。`app.simplify`、`app.evolve`、`session.ask` 和 `session.distill` 负责选证。带要求的 `evolve` 自动启用精简，`minimal` 还会为已回答目标试用其他路径。
+
+1. 先按原策略得到同一版本的参考组合。若它已满足要求且已证明最优，则无需再搜索。否则，从完整支持集合中每次单独移除一项。连其余观察全部保留都不能满足要求的那一项必须留下。
+2. 对其余观察按集合大小递增比较，同样大小优先选重读成本低的组合。每次都检查原始来源核实、全部前提要求和上游依赖。多道问题共同选一组观察，允许换掉任一问题单独精简时选中的路径。某些前提合在一起需要三条以上的路径。[实现](framework/preservation.py)不会截成固定两条。
+3. 仅用选中观察复算，不读新材料，不借用旧答案。单题将选中范围内已有支持的路径一起保留。即使结构未变，有前提要求时仍独立复算，并从实际审计记录重新检查核对能力。复算超限、核对能力消失或出现矛盾时不发布方案。
+
+**怎样读结果**　`short.preservation`、`outcome.preservation`、`saved.preservation` 比较同一领域版本的选证成本。`baseline_axes` 和 `baseline_cost` 是不加要求的参考组合与重读成本，`axes` 和 `cost` 对应加上要求后的组合。两侧各有最优性标记 `baseline_optimal` 和 `optimal`。实际本轮已付的读取成本见 `outcome.spent`。默认不指定 `preserve` 时沿用原流程，报告中没有新增的选证字段。默认导出不包含 `Task.origins`。
+
+原策略与附加约束搜索各自受 `Limits.search_limit` 限制，后者的 `evaluated` 记录实际比较次数。中断时可保留已确认可行且复算成功的组合，`optimal=False`。即使选中版本内比较完整，领域试用仍可能受限，另查 `outcome.comparison.optimal`。启用要求后，`comparison.point_for(...)` 仍以全部已核查候选的最高必保项覆盖和权重为参照，无法同时满足时返回 `None`。
+
+**有答案但缺核对**　先看 `outcome.stop` 和 `outcome.reduction.plan`。出现 `needs_premise_check` 时，完整核查可能依然有答案，精简方案未获通过。`preservation.gaps` 区分 `missing` 和 `unknown`，列出目标、前提、要求种类及可补的原始观察。`follow_up` 只提示实际尝试过的路径中缺失的观察，`complete=False` 表示补读后仍须核实。若只缺原件登记，重读数值无助于判断，不生成虚构的追问。搜索预算中断或新增观察上限生效时，停止原因会保留相应限制。
+
+`session.distill()` 默认保留所有已通过精简的问题及其要求。`saved.replay(task)` 重新核查这些要求，`saved.without(axis).premise_gaps` 列出遮住该项后丢失的核对能力。[R17 回放](test_premises.py)中，签收簿、箱数和模板行数足以回答两题并核对换算。要脱离装箱前提再用两份记录互证，必须唤醒第 4 项扫描数。移除它仍能回答两题，但失去了脱离换算后的双来源核实。
+
+### 按实际核查缺口追问
+
+`session.ask(task)` 后，`session.inquiry_gaps` 给出当次核查暴露的问题。两条路径都用了同一个 `Principle.key`，会标出共同使用的原理，不必事先指定 `Task.preserve`。单一路径、材料同源、目标缺乏支持和明确的前提核对缺口也会被记录。这里识别的是推导结构，不能仅凭一个共用的原理名判定哪条前提有错。
+
+要启用反馈选问，提供 `Contrast(schema, records, support=4)` 并显式调用 `session.investigate`。其中 `schema.goal` 必须对应上一轮的目标，字段必须属于原领域已登记的观察。使用类型领域时还要核对单位、角色和范围。参考记录的 `uid` 不得重复，也不能含当前对象。调用方负责保证参考资料独立、口径可比，剔除目标、标识以及事后才可见的字段。
+
+~~~python
+from lantern import Axis, Contrast, Field, Lantern, Limits, Record, Schema, Task
+from lantern.framework import Observation
+
+sample_fields = {k: Field("unit", "observed_number", "sample") for k in "abc"}
+sample_schema = Schema("group", "用于展示分叉的构造记录", sample_fields,
+                       {"observed": "三个字段均在分类前可读"})
+reference_rows = [
+    Record(str(i), {"a": i//16, "b": i//8 % 2, "c": i//4 % 2},
+           str(2*(i//16) + (i//8 % 2 if i < 16 else i//4 % 2)))
+    for i in range(32)
+]
+contrast = Contrast(sample_schema, reference_rows)
+measurement_app = Lantern.from_types(
+    [Axis(k, f"{k} 的读数是多少？") for k in sample_fields], sample_fields, (),
+    {"group": Field("category", "group", "sample")}, version="example")
+measurements = {"a": 1, "b": 1, "c": 0}
+
+def read_one_measurement(task, axis):
+    return Observation("known", measurements[axis.key], "measurement_sheet")
+
+measurement_session = measurement_app.session(reader=read_one_measurement)
+initial_review = measurement_session.ask(Task("new_sample", (sample_schema.goal,)))
+assert initial_review.stop == "no_candidate"
+assert measurement_session.inquiry_gaps[0].goal == sample_schema.goal
+investigation = measurement_session.investigate(contrast, limits=Limits(rounds=3, read_budget=3))
+assert [s.requested for s in investigation.steps] == [("a",), ("c",)]
+assert not initial_review.result.answers
+~~~
+
+`Schema` 限定可使用的投影形式。`Contrast` 对每个候选统计不同回答下的标签计数，排除分支样本不足或不改变条件分布的问题。每次优先使用无需新读数的可区分问题，其他问题按单位新增读取成本带来的基尼不纯度下降排序。得到实际回答后只保留与该回答相符的参考记录，重新生成候选。每条轨迹对同一表达式至多问一次。`adaptive=False` 用作固定组对照，选问始终参考原始全集。
+
+| 接口或状态 | 含义 |
+|---|---|
+| `investigation.trigger` | 从上次核查取得的目标、原因和相关原理或前提 |
+| `steps` | 每次的投影、原理与来源、分支计数、当前分布下降量、请求字段、预计和实际成本、复用项与回答 |
+| `votes`、`majority` | 剩余记录的票数和经验多数类别。没有匹配记录时无多数票。不会写入当前任务答案、规则或摘要 |
+| `not_needed`、`needs_registration` | 没有适用的缺口，或缺少原件与依赖登记，不消耗新读数 |
+| `needs_evidence`、`unknown` | 无读取器时可先查看要问的问题。读取结果为未知时仍计费，尝试其他候选，不把未知当作否定 |
+| `reference_agreement`、`no_contrast` | 剩余参考标签一致，或已没有能单独区分的合格投影。都不能证明现实中只有一种可能 |
+| `read_limit`、`round_limit`、`search_limit` | 本次独立的读取预算、投影轮数或搜索上限生效。拟合前以参考条数乘以表达式数作为候选数上界 |
+| `outside_reference` | 参考表无法解释读数，停止经验判断，原核查仍保留 |
+| `conflict`、`outside` | 读取器明确报告证据冲突或适用范围不符，清空本会话中可复用的证据与历史认证 |
+
+每次 `investigate` 使用明确传入的预算或 `Limits` 默认值。缺少可用材料时先给出问题，无须预先取得整条记录。原始观察保留在同一会话，下一次正式推导仍由登记的运算核查。新问题只从已授权的观测和关系生成。参考标签间的差异不能替代因果检验，也不能证明两份来源独立。详见[盲测及 43 票一致仍误判的案例](FEEDBACK.md)。
+
+### 复查一致票
+
+沿用上例的会话。`session.challenge()` 读取最近一次 `investigate` 的真实轨迹，默认新增读取预算为 0。调用方不能提交一份预设的投票结果让会话复查。再次 `ask` 或 `investigate` 会更新复查对象。默认只处理 `reference_agreement`，其余返回 `not_applicable`。
+
+~~~python
+check = measurement_session.challenge()
+assert check.exclusions[-1].kept == investigation.votes
+assert check.without["a"].questions == (1,)
+assert check.without["a"].votes == {"0": 4, "1": 4, "2": 8}
+assert check.outside_span is False
+assert check.spent == 0
+check = measurement_session.challenge(limits=Limits(read_budget=1))
+assert check.status == "no_contrast"
+assert check.warning is None
+~~~
+
+这组构造材料中，暂时去掉 `a` 后，剩下没用过的 `b` 能区分类别 0 和 1，但无法区分类别 2 与其余类别合计。复查没有为了花完预算而提问。见[有新增读数的完整示例](REVIEW.md)。
+
+| 接口 | 含义 |
+|---|---|
+| `exclusions` | 按原来顺序列出每次有效回答后留下和排除的票数、完全消失的类别。序号从 1 开始，读数未知的步骤保留原编号空位 |
+| `exclusions[i].position` | 把该步数值与最后留下的参考记录在同一投影下的取值范围比较。`below`、`within`、`above` 分别表示偏低、闭区间内、偏高。非数值为 `None` |
+| `outside_span` | 已比较数值中是否有任一超出范围，无可比数值时为 `None`。此信息不参与选问或改判 |
+| `without[k]` | 暂时遮住一个原始字段，撤掉所有依赖它的条件。`questions` 给出撤掉的题号，`votes` 给出其余原条件下的参考票。保留原切分和顺序，不重走自适应路径 |
+| `pivot` | 暂时撤去哪个字段时，其余类别合计占比最高。相同则看其余类别的总条数，再按首次使用次序 |
+| `step` | 在上述集合上把原类别与其余类别合为两组，最多另选一个不使用原轨迹任何字段的投影。`gain` 对应这两组，`predictions` 与 `votes` 仍按原类别分别计数。`scope="all"` 在完整参考表上选问并计票，供对照 |
+| `spent` | 本次复查的新增读取成本。多字段关系按实际读取项计费。复用已有观察时可为 0。`limits.search_limit` 分别限制回看时记录数乘有效题数和拟合时记录数乘表达式数 |
+| `warning` | `opposed` 或 `tie` 表示其他类别合计占优或打平，返回 `True`。`favours_original` 返回 `False`。其他情况均为 `None`，包括没有其他类别、无法区分、预算不足、材料未知或没有匹配分支 |
+
+复查沿用证据冲突或适用范围不符时清空会话的规则。参考投票相左只产生提示。新读到的原始观察可供同一会话复用，参考结论不会写进规则、正式答案或精简记忆。两种复查若用于公平比较，需在独立会话复现相同起点，避免共用新读数。
+
+### 跨对象分配复查预算
+
+可选的 `session.challenge(scope="auto", limits=Limits(read_budget=1))` 会多处理一种情况。原调查因 `round_limit` 或 `read_limit` 停下，原类别超过半数、又仍有其他类别时，保留全部已回答条件，在相符的记录中选一个没用过的投影。返回的 `scope` 为 `remaining`，没有撤去字段。没有绝对多数返回 `no_majority`，无有效回答返回 `no_observation` 或 `no_majority`。已经一致时仍用 `without_one`。
+
+多个会话共享读取预算时，用 `ReviewPolicy.fit` 在另一份有标签的材料上重放选问和复查。校准不会修改原参考表。以下例子中两个对象都只读了 `a`，下一问都将读 `b`，但历史记录表明这一次读取对它们的作用不同。
+
+~~~python
+from lantern import ReviewPolicy
+
+budget_fields = {k: Field("unit", "observed_number", "sample") for k in "ab"}
+budget_schema = Schema("group", "构造分组记录", budget_fields, {"observed": "事前测量"})
+budget_app = Lantern.from_types(
+    [Axis(k, f"{k} 的读数是多少？") for k in budget_fields], budget_fields, (),
+    {"group": Field("category", "group", "sample")}, version="budget")
+raw_pairs = [(0, 0)]*6 + [(0, 1)]*2 + [(1, 0)] + [(1, 1)]*7
+budget_ref = Contrast(budget_schema, [
+    Record(f"ref{i}", dict(a=a, b=b), "AB"[a]) for i, (a, b) in enumerate(raw_pairs)])
+previous_b = (.1, .2, .3, .9, .11, .12, .8, .9)
+calibration = [Record(f"prior{i}", dict(a=i//4, b=b), "BBBAAABB"[i])
+               for i, b in enumerate(previous_b)]
+policy = ReviewPolicy.fit(budget_app, budget_ref, calibration, scope="auto")
+sessions = []
+for i in range(2):
+    case = budget_app.session({"a": i, "b": .23})
+    case.ask(Task(f"trial{i}", ("group",)))
+    case.investigate(budget_ref, limits=Limits(rounds=3, read_budget=3))
+    sessions.append(case)
+batch = policy.prepare(sessions)
+assert batch.offers[0].history.errors == 3
+assert batch.offers[0].history.detected == 0
+assert batch.plan(1, objective="errors").selected == (0,)
+allocation = batch.plan(1)
+assert allocation.selected == (1,)
+checked = allocation.execute()
+assert checked.spent == 1 and checked.checks[1].warning
+assert allocation.execute().stale == (1,)
+~~~
+
+`fit` 用同一领域和参考表，以单目标任务、零初始读取的正式核查开始。`initial` 默认最多三问、三点读取成本。`review` 默认最多再读一点，`scope` 默认 `without_one`。校准行的编号和向量须与参考行分开，校准行之间也不得重复。对待测对象只能核对编号。调用方应事先按输入和来源隔离测试数据，避免拿未授权字段做查重。
+
+`prepare` 在各会话中预告下一问、预计成本和校准依据。它不会调取下一项值。分组用实际触发原因、已问投影及回答、原类别、复查范围、拟问投影、待取字段与价格。先找 `outside_span` 状态相同的小组。可判断复查不到 `Contrast.support` 条时退回同路径的全部校准记录。仍不足时返回 `insufficient_support`。没有按题目猜测缺失的收益。
+
+`batch.plan(budget, reward=1, false_cost=0, read_cost=0)` 只分配本轮复查预算。三种代价使用同一单位，收益取正整数，其余为非负整数。对一组可判断记录，记总数为 N，提示出的原误判为 D，误报为 F，预计新增读取成本为 C。默认优先发现错误，单项估计收益为
+
+~~~text
+(reward × D − false_cost × F) / N − read_cost × C
+~~~
+
+`objective="errors"` 用原误判数代替 D，供对照。收益非正的付费项记为 `no_gain`。这只说明当前校准记录与给定代价没有支持投入。已在会话中的读数可零成本复用。等价项目按输入顺序决胜。价格相同时按收益排序，不同价格时用整数预算的动态规划最大化总估计收益。达到 `review.search_limit` 的状态扩展上限又无法完成搜索时，相关付费项标记 `search_limit`，不执行部分搜索的猜测。
+
+`selected` 和 `checks` 使用从零开始的会话序号。`reasons` 区分入选、因总预算暂缓的 `deferred`、缺少校准、没有可问投影和其他停止原因。`execute()` 会先核对调查是否仍有效，且问题、价格与预计分支未变。已用过或失效的预约列入 `stale`，不会自动改派。未触及和无法判断的对象均不能算复查通过。
+
+保持同一组对象、参考表和价格，才可以比较不同预算的结果。`prepare` 和 `plan` 可多次使用，实际执行只应选择一份计划。[预算检验与结果](BUDGET.md)给出了在独立材料上区分错误、误报和无法检验情形的办法。
+
+### 不增加读取的重新投影
+
+`ReviewPolicy.fit(..., reproject=True)` 在原校准重放中另存分组统计和通过筛选的切分。`policy.reproject(session)` 只用当前路径已回答的问题和这些统计。它不接受待测对象的整行或标签，不调用读取器。未显式开启时返回 `disabled`。
+
+以下沿用上例的领域与参考表。历史材料按固定编号分为拟合和验证两组。每项单独看，原判断的误判比例均为一半。两项高低不同的格子里，拟合样本全部误判。两个待测值没有在校准表中出现。
+
+~~~python
+from itertools import count
+from lantern.framework.interaction import partition
+
+prior = []
+identifiers = count()
+for part in (0, 1):
+    for i in range(8):
+        for j in range(8):
+            while partition(uid := f"cal{next(identifiers)}") != part:
+                pass
+            x = (10 + 2*i + part + 20*(i >= 4))/100
+            y = (10 + 2*j + part + 20*(j >= 4))/100
+            label = "B" if (i >= 4) != (j >= 4) else "A"
+            prior.append(Record(uid, {"a": x, "b": y}, label))
+
+relations = ReviewPolicy.fit(budget_app, budget_ref, prior, scope="auto", reproject=True)
+for i, second in enumerate((.155, .415)):
+    trial = budget_app.session({"a": .155, "b": second})
+    trial.ask(Task(f"probe{i}", ("group",)))
+    original = trial.investigate(budget_ref)
+    first_view = relations.reproject(trial)
+    assert first_view.risk == .5 and first_view.phase == "before"
+    review = trial.challenge(limits=Limits(read_budget=1), scope="auto")
+    assert review.warning is False and review.spent == 1
+    new_view = relations.reproject(trial)
+    assert new_view.selected == "joint" and new_view.scores["matched"] == .5
+    assert new_view.risk == i and new_view.spent == 0
+    assert original.majority == "A"
+~~~
+
+原调查与复查的读取分别计费。重新投影只在同一领域、参考表和当前记录上工作。`before` 使用原调查已回答的投影，`after` 另含已完成且支持原判断的复查。已提示分歧时保留 `already_flagged`，不会利用重新估计消除警示。复查失败时不补值。另一次正式提问或调查会更新当前路径。
+
+| 属性 | 含义 |
+|---|---|
+| `risk` | 原经验判断出错的估计值。来自固定校准模型。没有对应路径或记录不足时为 `None` |
+| `scores` | `path` 用整条问答路径的历史误判率。`single` 再切分一项。`additive` 用拟合组最好的两项相加模型。`joint` 分别估计四格。`matched` 与 `joint` 使用相同的两项和切分点，限制两项作用只能相加 |
+| `control`、`selected` | 在验证集上不允许交互和允许交互时分别选中的模型。与原票数、正式答案和预算计划分开 |
+| `tables`、`cells` | 各模型的切分依据、拟合和验证计数、拟合误判比例或相加估计、验证均方误差和当前格号。小于等于切分值记 0，大于记 1，两项按 00、01、10、11 排列。题号从 1 开始，复查题排在最后 |
+| `status` | `validated` 表示交互在校准集内部验证通过。`inconsistent` 表示方向不一致或为零。`no_gain`、`no_pair`、`sparse_validation` 分别表示没有严格改善、没有合格组合、验证格样本不足。均保留可用的简单模型 |
+| `candidates`、`spent` | 拟合该路径已比较的切分数和本次额外读取成本。每条路径最多检查 `review.search_limit` 个候选，超限标记 `search_limit` 并只用路径基准。计算与存储仍有开销 |
+
+交互只表示两个测量与原误判频率之间的条件关联。来自同一材料的多次计算不增加独立来源。详细检验见[已有读数能否带来新区分](INTERACTION.md)。
+
+### 让关系继续投影
+
+对同一张分格表，`relation("fit")` 用拟合组的原始计数，`relation("validation")` 用验证组的原始计数。两者都按原题号取“高组减低组”。每次返回一条新关系，尚未比较的条件仍随结果保留。下面接着用上面的两项构造例子。
+
+~~~python
+root = new_view.tables["joint"].relation("fit")
+first = root.project(1)
+last = first.project(2)
+assert first.remaining == (2,) and first.values == (1., -1.)
+assert last.values == (-2.,) and last.remaining == ()
+assert last.trace() == (root, first, last)
+assert last.trace()[0].project(2).project(1).values == last.values
+assert last.counts == (16,)*4 and last.errors == (0, 16, 16, 0)
+
+deeper = ReviewPolicy.fit(budget_app, budget_ref, prior, scope="auto",
+                          reproject=True, max_order=4)
+same = deeper.reproject(trial)
+assert same.levels == () and same.risk == new_view.risk  # 这里只有两项可用
+~~~
+
+`projected` 记录实际顺序，`remaining` 记录剩余题号。格表按 `cuts` 中的原题号排列，最后一项变化最快。`values` 按剩余题号排列。相同题号不能再投影一次。`trace()` 依靠保存的计数、切分和中间结果回看全程。`to_dict()` 只输出当前一步和重算所需的汇总数据。所有原始输入仍在 `inputs` 中可查。
+
+`max_order` 默认为 2。显式开启 `reproject=True` 才能提高上限。三阶以上只使用同一范围、原始输入互不重叠的已读数值。每个候选需要覆盖所有格子，受已读题数、证据量和每条路径共用的 `review.search_limit` 约束。某阶搜索未完成会保留前面已选的方案。未启用低阶关系不会阻止继续检查其他阶。
+
+| 高阶报告 | 解读 |
+|---|---|
+| `base`、`selected` | 前者记录进入高阶比较时的原方案。后者为最终采用的模型。`status="recursive"` 表示高阶方案通过内部检验。回退时保留原状态，逐阶原因见 `levels` |
+| `order_3`、`lower_3`、`matched_3` | 三项完整分格、全体切分中拟合最好的去三阶对照、同切分去三阶对照。其他阶采用对应数字。对照表的 `probabilities` 是受约束预测，`relation()` 始终比较实际误判比例 |
+| `levels` | 依次列出阶数、状态、候选数、两组差值、删一条记录后最小方向余量与最小验证优势。未进行的检查留空。见[逐阶规则和状态解释](RECURSION.md) |
+
+### 哪些条件可以暂时不问
+
+关系已经放回灯芯后，仍要区分两个问题。数值完全相同才可以合并，符号相同可以只保留方向。验证组再检查一次符号时，拟合与验证方向不一致的组合会被单列。`reduce_conditions` 不读取新证据，它只使用冻结的 `RiskTable`。
+
+~~~python
+from lantern import reduce_conditions
+
+table = new_view.tables["joint"]
+exact = reduce_conditions(table, projected=(1,), objective="exact")
+direction = reduce_conditions(table, projected=(1,), objective="sign")
+checked = reduce_conditions(table, projected=(1,), objective="validated")
+assert exact.outcomes and direction.outcomes and checked.outcomes
+assert set(direction.retained) | set(direction.omitted) == set(direction.all_conditions)
+assert direction.adaptive_average <= direction.fixed_average
+assert checked.status in ("validated", "validation_conflict", "insufficient_support")
+~~~
+
+`retained` 是固定每次都要查看的题号。`omitted` 在目标关系的条件下不会改变该目标。`groups` 记录被合并的格，零、正、负是不同结果。`tree` 是允许按前一项回答决定下一项时的最小加权查询树。调用 `reduction.next_condition({})` 可以得到树的第一项，把已经得到的 0、1 回答传入后会沿分支继续，`reduction.label_for(answers)` 在分支完成时返回结果。它可以在某个分支提前停止，所以平均查看数可能低于固定子集。平均值只表示已有记录上的计算成本，不会抵扣原调查已经花费的读取。
+
+`objective="exact"` 保留拟合组的精确差值。`objective="sign"` 只保留正、零、负。`objective="validated"` 要求拟合组和验证组的符号相同，并在各个合并组内保持一致。支持不足、方向翻转和搜索未完成都会保留完整条件，报告中明确标记。最终测试组只用于评价，不能改选切分、题号或树。完整规则见[条件精简检验约定](CONDITIONS_PROTOCOL.md)。
+
+要把多个关系树放进有限条件预算，可用 `reduction.candidate(key, value, cost)` 登记候选，再交给 `plan_conditions(candidates, budget)`。`value` 必须来自冻结的拟合或验证材料，`cost` 由调用者明确给出。未验证、搜索未完成或方向冲突的候选会被暂缓。预算搜索未完成时不返回部分最优解，计划标记为不完整并保持空选择。规则见[条件预算约定](CONDITION_BUDGET_PROTOCOL.md)。
+
+条件预算也可以选择性接入已经准备好的复查报价。`ConditionReviewLink(offer, candidate, question=None)` 用报价在 `ReviewBatch.offers` 中的索引建立唯一映射，`question` 若给出则必须与报价问题完全一致。`batch.plan_conditions(budget, links)` 只用候选的 `value` 排列已映射的报价，实际读取成本仍由 `ReviewOffer.cost` 决定。它不调用读取器，也不修改调查答案。已缓存的报价继续零成本入选，未映射的付费报价不会混入条件排序。映射错误或精确分配超过搜索上限时默认返回 `batch.plan(budget)`，传入 `fallback=False` 才会返回严格的空付费选择并保留失败原因。
+
+~~~python
+from lantern import ConditionReviewLink
+
+links = tuple(
+    ConditionReviewLink(i, reduction.candidate(key, value))
+    for i, (key, value) in enumerate((('near', 3), ('far', 2)))
+)
+plan = batch.plan_conditions(1, links)
+assert plan.objective == "conditions"
+~~~
 
 ## 六、摘要精简与停止条件
 

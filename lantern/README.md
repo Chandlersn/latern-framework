@@ -1,6 +1,6 @@
 # 灯笼认知框架
 
-**[框架设计与接入指南](FRAMEWORK.md)**　·　[统一入口](framework/engine.py)　·　[接口定义](framework/contracts.py)　·　[AI 适配器](framework/adapters.py)
+**[框架设计与接入指南](FRAMEWORK.md)**　·　[统一入口](framework/engine.py)　·　[接口定义](framework/contracts.py)　·　[AI 适配器](framework/adapters.py)　·　[Agent 知识库架构](AGENT_KNOWLEDGE_ARCHITECTURE.md)　·　[通用 Agent 路线](GENERAL_AGENT_ROADMAP.md)　·　[DSH 自动插拔接入](DSH_INTEGRATION.md)　·　[系统自审](SYSTEM_AUDIT.md)
 
 先登记可观察的维度和有依据的运算，再声明需要回答的问题。框架从目标反推可行路径，沿不同的维度提问，交叉核查结论。**骨架可以随着问题生长，也可以在理解加深后精简。** 核心只依赖 Python 标准库。
 
@@ -16,7 +16,15 @@
 | 06 试用与取舍 | 不同版本共享原始观察和预算，各自重新推导，冲突时撤回选择 | [evolution.py](framework/evolution.py) · [joint.py](framework/joint.py) |
 | 06 重复计算 | 同一次搜索内可复用已声明的纯运算结果，各版本分别检查来源与分歧 | [bindings.py](framework/bindings.py) · [engine.py](framework/engine.py) |
 | 07 精简与复算 | 合选原始观察、折叠中间步骤，结构改变时独立复算 | [reduction.py](framework/reduction.py) |
+| 07 保留指定核对能力 | 检查共同前提和出处，比较满足要求的观察集合，复算后再查一遍 | [premises.py](framework/premises.py) · [preservation.py](framework/preservation.py) |
 | 停止与追问 | 有缺口时从已试路径中找出下一步需要的观察 | [followup.py](framework/followup.py) |
+| 反馈选问 | 从核查缺口出发，在有依据的候选中选择能改变参考分布的问题 | [contrast.py](framework/contrast.py) · [三组盲测与反例](FEEDBACK.md) |
+| 一致票复查 | 追溯每类在哪一步消失，暂时撤去一个原始字段，再用其他字段检验原判断 | [challenge.py](framework/challenge.py) · [接入指南](FRAMEWORK.md#复查一致票) · [图块与雷达检验](REVIEW.md) |
+| 复查预算 | 用单独校准的历史记录比较潜在收益和代价，先安排各对象的复查，再读取新材料 | [budget.py](framework/budget.py) · [接入指南](FRAMEWORK.md#跨对象分配复查预算) · [三组检验](BUDGET.md) |
+| 重新投影 | 在已读数值上比较单项切分、两项相加和交互，保留原判断及证据来源 | [interaction.py](framework/interaction.py) · [接入指南](FRAMEWORK.md#不增加读取的重新投影) · [交互检验](INTERACTION.md) |
+| 关系的递归投影 | 保留尚未比较的条件，逐次取差，按原计数展开。每一阶与去掉该阶的对照比较 | [relations.py](framework/relations.py) · [接口](FRAMEWORK.md#让关系继续投影) · [七份资料与边界](RECURSION.md) |
+| 条件精简 | 区分精确差值、方向和经过验证的方向，找出固定子集与自适应查询树 | [conditions.py](framework/conditions.py) · [接口](FRAMEWORK.md#哪些条件可以暂时不问) · [精简研究](CONDITIONS.md) |
+| 条件候选接入复查预算 | 把已验证的条件候选显式映射到复查报价，只改变候选排序，不读取新事实。映射失效或搜索未完成时默认回到原复查计划 | [budget.py](framework/budget.py) · [接入约定](CONDITION_BUDGET_PROTOCOL.md) · [复查预算研究](BUDGET.md) |
 | 连续提问 | 限定同一领域版本、对象和材料修订，跨问题复用读数并重新核查 | [session.py](framework/session.py) · [distillation.py](framework/distillation.py) |
 
 ### 怎样选择迭代策略
@@ -56,6 +64,8 @@
 | 不读材料，查看依赖、备选路径和缺失的前提 | `app.plan(task)` 的 `layers`、`routes` 和 `gaps` |
 | 执行观察、投影、交叉、生成、核查、精简、再投影和停止 | `app.run(task, facts, limits=...)` |
 | 追溯每个结论的推导和证据来源 | `result.audit`，按需用 `Task(..., confirm=...)` 指定交叉核实项 |
+| 检查不同来源是否依赖[共同前提](FRAMEWORK.md#共同前提诊断)，比较精简损失 | `app.diagnose(result, premise, origins=...)` 或 `outcome.diagnose(premise, origins=...)` |
+| [保留指定核对能力](FRAMEWORK.md#精简时保留指定的核对能力)并查看代价 | `Task(..., preserve=(PremiseRequirement(goal, premise),), origins=...)`，查看 `outcome.preservation` 或 `session.distill(task).preservation` |
 | 检查现有结构缺少哪些解释角度 | [结构审视与新维度猜想](FRAMEWORK.md#三结构审视与新维度猜想) · `app.reflect(task)` 或 `app.reflect(task, result)` |
 | 采用候选维度并保留旧框架 | `app.expand(report, version=...)` 返回新领域，随后调用新领域的 `run` |
 | 在总预算内自动试用候选，保留能增加答案的改动 | [自动试用与取舍](FRAMEWORK.md#四自动试用与取舍) · `outcome = app.evolve(task, reader=reader)` |
@@ -64,6 +74,7 @@
 | 替换已有推导，比较最终需要的全部原始观察 | [答全后继续精简](FRAMEWORK.md#答全后继续精简) · `app.evolve(task, reader=reader, strategy="minimal")` |
 | 查看实际执行的规则核查及复用次数 | `outcome.total_checks` 包含摘要重建，`outcome.reused_checks` 单列复用次数 |
 | 查明哪个未回答目标还缺什么证据 | [选择下一步追问](FRAMEWORK.md#选择下一步追问) · `outcome.follow_up` |
+| 从核查反馈生成区分不同解释的投影 | [按实际核查缺口追问](FRAMEWORK.md#按实际核查缺口追问) · `session.inquiry_gaps` 与 `session.investigate(contrast)` |
 | 保留原始观察，换问题后重新选择有用的维度 | [维度的沉睡与唤醒](FRAMEWORK.md#维度的沉睡与唤醒) · `session = app.session(reader=reader)`，随后 `session.ask(task).focus` |
 | 让多道问题共享一组原始观察，切断原会话后独立复算 | `saved = session.distill()`，成功后用 `saved.replay(task)` |
 | 检验移除一项会失去答案还是失去独立核实 | `saved.without(axis)` |
@@ -72,6 +83,9 @@
 | 新维度解决问题后立即精简，原始材料只读一次 | `app.evolve(task, reader=reader, simplify=True).reduction` |
 | 查清哪些值被保留，哪些能重新推导 | `app.reopen(task, result.memory)` |
 | 换目标，沿用同一对象同一版本的摘要 | `app.run(next_task, memory=result.memory, reader=...)` |
+| 创建通用 Agent 任务和只读工具运行时 | `AgentTask`、`ToolSpec`、`ActionProposal`、`AgentRuntime` |
+| 回放相同工具调用并检查权限与预算 | `ReadOnlyToolRegistry.execute(proposal, permissions=...)` |
+| 按需插入、休眠、卸载和热替换只读能力 | `DynamicModuleSpec`、`DynamicModuleManager` |
 
 在项目根目录运行 `python -m unittest discover -s lantern -t . -p "test_*.py"` 可离线检查完整框架和实测记录回放，不请求真实模型。
 

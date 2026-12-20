@@ -7,8 +7,9 @@ from ..core import Axis
 from .bindings import RuleLimit
 from .contracts import Comparison, Focus, FollowUp, Limits, Result, Task, Trial, same
 from .engine import Lantern, _Execution, _TrialChecks
-from .followup import capture, recommend
+from .followup import capture, premise_questions, recommend
 from .joint import compare, group_changes
+from .preservation import gaps
 from .reduction import Reduction, reduce_verified
 
 
@@ -44,6 +45,16 @@ class Evolution:
     @property
     def total_checks(self):
         return self.checks + self.restore_checks
+
+    @property
+    def preservation(self):
+        return self.reduction.preservation if self.reduction is not None else None
+
+    def diagnose(self, premise, *, origins=None):
+        """Inspect the selected version, comparing its reduction when available."""
+        if self.reduction is not None and self.reduction.plan is not None:
+            return self.reduction.diagnose(premise, origins=origins)
+        return self.app.diagnose(self.result, premise, origins=origins)
 
     def to_dict(self):
         """Export decisions separately from potentially sensitive source material."""
@@ -164,6 +175,7 @@ class _Trials:
         self.simplify = simplify
         self.alternatives = alternatives
         self.evidence, self.history, self.branches = {}, [], []
+        self.premise_branches = []
         self.trial_checks = _TrialChecks(app.domain) if app.domain is not None else None
         self.archive = {}
         self.supports = {}
@@ -225,6 +237,10 @@ class _Trials:
             branch = capture(len(self.history), result)
             if branch is not None:
                 self.branches.append(branch)
+        if self.task.preserve and result.status == "resolved" and decision in ("unused", "no_gain"):
+            # An attempted extension can fail solely because a potential
+            # witness had no reading. Keep its questions, never its answers.
+            self.premise_branches.append((len(self.history), gaps(candidate, result)))
         score = sum(self.task.weights[k] for k in result.answers)
         self.history.append(Trial(candidate.version, parent.version if parent else None,
                                   hypotheses[0] if hypotheses else None, added, result.status,
@@ -248,14 +264,35 @@ class _Trials:
             return None, None
         return new, self.run(new, parent, previous, batch, added)
 
-    def finish(self, current, result, reason, comparison=None):
+    def unmet(self, original, blocked, comparison, reason):
+        """Keep the root review, without adopting an ineligible alternative."""
+        report = blocked.choice.preservation
+        follow_up = premise_questions(self.history, blocked.point.trial, report.gaps)
+        if follow_up is None:
+            wanted = {(g.goal, g.premise, g.kind) for g in report.gaps}
+            for trial, branch in self.premise_branches:
+                relevant = (g for g in branch if (g.goal, g.premise, g.kind) in wanted)
+                lead = premise_questions(self.history, trial, relevant)
+                if lead and (follow_up is None or lead.cost < follow_up.cost):
+                    follow_up = lead
+        rejected = Reduction("needs_premise_check", None, None, 0, 0,
+                             self.root, self.root, preservation=report)
+        return Evolution(self.root, original, reason, tuple(self.history),
+                         rejected, comparison, follow_up)
+
+    def finish(self, current, result, reason, comparison=None, choice=None):
         if reason in ("conflict", "outside"):
             return Evolution(self.root, None, reason, tuple(self.history), comparison=comparison)
         reduction = None
         if self.simplify and reason == "resolved":
-            reduction = reduce_verified(current, result, self.evidence, self.remaining)
+            reduction = reduce_verified(current, result, self.evidence, self.remaining, choice)
+            if reduction.status == "needs_premise_check":
+                trial = next(i for i, t in enumerate(self.history) if t.version == current.version)
+                follow_up = premise_questions(self.history, trial, reduction.preservation.gaps)
+                return Evolution(current, result, reduction.status, tuple(self.history),
+                                 reduction, comparison, follow_up)
             if (reduction.status in ("conflict", "outside", "replay_failed")
-                    or (self.alternatives and reduction.plan is None)):
+                    or ((self.alternatives or self.task.preserve) and reduction.plan is None)):
                 if comparison is not None:
                     comparison = replace(comparison, status=reduction.status, optimal=False,
                                          selected=None, frontier=())
@@ -323,6 +360,7 @@ def _prepare(app, task, facts, reader, proposer, bind, limits, max_trials, max_n
         raise ValueError("试用策略应为 greedy、joint、adaptive 或 minimal")
     if type(answer_loss) is not int or answer_loss < 0 or (answer_loss and strategy == "greedy"):
         raise ValueError("允许的答案权重损失必须是非负整数，greedy 只接受零损失")
+    simplify = simplify or bool(task.preserve)
     if simplify or strategy != "greedy":
         limits = replace(limits, review="all")
     return _Trials(app, task, facts, reader, proposer, bind, limits, max_trials, max_new_axes,

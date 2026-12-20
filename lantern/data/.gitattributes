@@ -1,0 +1,17 @@
+wine.data -text
+glass.data -text
+zoo.data -text
+segmentation.data -text
+segmentation.test -text
+ionosphere.data -text
+sensor_readings_24.data -text
+sat.trn -text
+sat.tst -text
+data_banknote_authentication.txt -text
+magic04.data -text
+pendigits.tra -text
+pendigits.tes -text
+HTRU_2.csv -text
+Rice_Cammeo_Osmancik.arff -text
+Dry_Bean_Dataset.arff -text
+winequality-white.csv -text

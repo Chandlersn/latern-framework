@@ -40,13 +40,32 @@ def frozen(mapping):
     return MappingProxyType(dict(mapping))
 
 
+def origin_map(mapping):
+    """Normalize document IDs to their ultimate originals, including composite sources."""
+    if not isinstance(mapping, Mapping):
+        raise TypeError("origins 需要从材料编号映射到原始出处")
+    roots = {}
+    for source, values in mapping.items():
+        ids = names((values,) if isinstance(values, str) else values)
+        if not ids:
+            raise ValueError("出处不明时请省略该材料编号")
+        roots[name(source)] = ids
+    for ids in tuple(roots.values()):
+        for root in ids:
+            if roots.setdefault(root, (root,)) != (root,):
+                raise ValueError("请将转抄关系直接映射到最终原件")
+    return frozen(roots)
+
+
 def same(a, b):
     return type(a) is type(b) and a == b
 
 
 def _plain(value):
     if is_dataclass(value):
-        return {f.name: _plain(getattr(value, f.name)) for f in fields(value)}
+        return {f.name: _plain(getattr(value, f.name)) for f in fields(value)
+                if not f.metadata.get("private")
+                and (not f.metadata.get("optional") or getattr(value, f.name))}
     if isinstance(value, Mapping):
         return {k: _plain(v) for k, v in value.items()}
     if isinstance(value, tuple):
@@ -68,6 +87,9 @@ class Task:
     weights: Mapping[str, int] = field(default_factory=dict)
     protected: tuple[str, ...] = ()
     confirm: tuple[str, ...] = ()
+    preserve: tuple["PremiseRequirement", ...] = field(default=(), metadata={"optional": True})
+    origins: Mapping[str, str | tuple[str, ...]] = field(default_factory=dict, repr=False,
+                                                         metadata={"private": True})
 
     def __post_init__(self):
         name(self.subject)
@@ -79,6 +101,15 @@ class Task:
             raise ValueError("权重、必保项和交叉核实项都必须指向已指定的目标")
         if any(type(v) is not int or v < 1 for v in self.weights.values()):
             raise ValueError("目标权重应为正整数")
+        preserve = tuple(self.preserve)
+        definitions = {}
+        for req in preserve:
+            if not isinstance(req, PremiseRequirement) or req.goal not in goals:
+                raise ValueError("前提核对要求必须指向任务目标")
+            if definitions.setdefault(req.premise.key, req.premise) != req.premise:
+                raise ValueError("同一任务内的前提标识只能有一种定义")
+        object.__setattr__(self, "preserve", tuple(dict.fromkeys(preserve)))
+        object.__setattr__(self, "origins", origin_map(self.origins))
         object.__setattr__(self, "goals", goals)
         object.__setattr__(self, "protected", protected)
         object.__setattr__(self, "confirm", confirm)
@@ -191,6 +222,86 @@ class GoalAudit:
     status: str
     paths: tuple[RouteReview, ...]
     disjoint: tuple[int, ...] = ()
+
+
+@dataclass(frozen=True)
+class Premise(Exportable):
+    """Explicit classifications by Principle.key, optionally limited to a field scope."""
+    key: str
+    statement: str
+    uses: tuple[str, ...]
+    bypasses: tuple[str, ...] = ()
+    scope: str | None = None
+
+    def __post_init__(self):
+        name(self.key)
+        name(self.statement)
+        if self.scope is not None:
+            name(self.scope)
+        uses, bypasses = names(self.uses), names(self.bypasses)
+        if not uses or not set(uses).isdisjoint(bypasses):
+            raise ValueError("需登记依赖该前提的原理，且不能同时标为绕开")
+        object.__setattr__(self, "uses", uses)
+        object.__setattr__(self, "bypasses", bypasses)
+
+
+@dataclass(frozen=True)
+class PremiseRequirement:
+    """Keep a cross-check, or two independent proofs after withholding the premise."""
+    goal: str
+    premise: Premise
+    kind: str = "cross_check"
+
+    def __post_init__(self):
+        name(self.goal)
+        if not isinstance(self.premise, Premise):
+            raise TypeError("核对要求需要 Premise 声明")
+        if self.kind not in ("cross_check", "confirmation"):
+            raise ValueError("核对要求应为 cross_check 或 confirmation")
+
+
+@dataclass(frozen=True)
+class PremisePath:
+    """One path in the original audit order, with folded steps expanded."""
+    status: str
+    observations: tuple[str, ...]
+    rules: tuple[str, ...]
+    principles: tuple[str, ...]
+    sources: tuple[str, ...]
+    origins: tuple[str, ...]
+    unmapped: tuple[str, ...]
+    relation: str
+    gates: tuple[str, ...]
+    missing: tuple[str, ...]
+    seeds: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class PremiseFinding:
+    """Structural support after withholding one premise, never a new answer."""
+    status: str
+    common: bool | None
+    paths: tuple[PremisePath, ...]
+    surviving: tuple[int, ...]
+    disjoint: tuple[int, ...]
+    cross_pair: tuple[int, ...]
+    cross_check: bool | None
+    gated: tuple[int, ...]
+
+
+@dataclass(frozen=True)
+class PremiseReport(Exportable):
+    premise: Premise
+    version: str
+    task: Task
+    before: Mapping[str, PremiseFinding]
+    after: Mapping[str, PremiseFinding] | None = None
+    lost_checks: tuple[str, ...] = ()
+    lost_bypasses: tuple[str, ...] = ()
+    lost_confirmations: tuple[str, ...] = ()
+    dormant: tuple[str, ...] = ()
+    unavailable: tuple[str, ...] = ()
+    unread: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -437,6 +548,8 @@ class Comparison(Exportable):
     observed: tuple[str, ...] = ()
     strategy: str = "joint"
     duplicates: int = 0
+    # The best answer coverage, including versions that failed a premise check.
+    reference: tuple[int, ...] = field(default=(), metadata={"optional": True})
 
     @property
     def selected_path(self):
@@ -450,5 +563,6 @@ class Comparison(Exportable):
         if not self.frontier:
             return None
         peak = self.frontier[-1]
-        return next(p for p in self.frontier if p.protected == peak.protected
-                    and p.score >= peak.score-answer_loss)
+        protected, score = self.reference or (peak.protected, peak.score)
+        return next((p for p in self.frontier if p.protected == protected
+                     and p.score >= score-answer_loss), None)

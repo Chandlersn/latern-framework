@@ -267,14 +267,14 @@ class Candidate:
     basis: Hypothesis
 
 
-def propose(train, current, schema, *, relations=True, support=4, max_depth=None):
+def propose(train, current, schema, *, relations=True, support=4, max_depth=None, all_cuts=False):
     """Only fit thresholds for forms licensed by the domain description."""
     forms = hypotheses(schema, relations=relations, max_depth=max_depth)
     groups = _groups(train, current)
-    return _fit_forms(train, current, groups, forms, support)
+    return _fit_forms(train, current, groups, forms, support, all_cuts=all_cuts)
 
 
-def _fit_forms(train, current, groups, forms, support):
+def _fit_forms(train, current, groups, forms, support, *, all_cuts=False):
     if not groups:
         return []
     proposals = []
@@ -299,7 +299,7 @@ def _fit_forms(train, current, groups, forms, support):
             if not lo <= t < hi:
                 t = lo
             offer(h, Projection(op, a, b, t), [x <= t for x in values])
-        if len(proposals) > mark:
+        if not all_cuts and len(proposals) > mark:
             best = max(proposals[mark:], key=lambda c: (c.errors_removed, c.pairs_split))
             proposals[mark:] = [best]
 

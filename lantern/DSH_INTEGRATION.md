@@ -1,0 +1,100 @@
+# DSH 自动插拔与 Lantern Agent
+
+## 1. 源码审查结论
+
+本轮审查的 DSH 源码位于 `D:\dsh\tools\dsh-source-0.2.2-rc.5`。项目的正式名称是 DeepSeek Harness，底层插件运行时是 Cordis。
+
+与 Lantern 运行时最相关的实现位置如下。
+
+| DSH 位置 | 观察到的机制 |
+| --- | --- |
+| `vendor/cordis/src/fiber.ts` | Fiber 状态、插件依赖、effect 收集、异步 disposer 和卸载等待 |
+| `vendor/cordis/src/registry.ts` | 插件注册、fiber 创建、运行时查找和按插件删除 |
+| `vendor/loader/src/index.ts` | 配置条目与 fiber 的绑定、依赖变化后的等待和重新激活 |
+| `packages/boot/hmr/src/index.ts` | 模块变更检测、替换激活、旧实现删除和失败恢复 |
+| `packages/boot/plugin-manager/README.zh.md` | profile 插件的启停、组合包安装、失败保留和 HMR 限制 |
+
+DSH 的自动插拔并非简单地把模块从列表中删除。它会保存配置和运行时身份，在所需服务暂时不可用时进入 `PENDING`，服务恢复后重新加载。插件注册和事件监听都是所属 fiber 的 effect，fiber 卸载时自动撤销。热替换先尝试新实现，失败时恢复旧实现或保留清晰的失败状态。
+
+## 2. Lantern 的映射
+
+| DSH 概念 | Lantern 实现 |
+| --- | --- |
+| plugin runtime / fiber | `DynamicModuleManager` 的模块条目 |
+| `inject` 依赖 | `DynamicModuleSpec.requires` |
+| service 提供能力 | `DynamicModuleSpec.provides` |
+| 工具注册表 effect | `ReadOnlyToolRegistry.register(..., owner=module_id)` |
+| disposer | `DynamicModuleManager` 的 `cleanup` 回调和 owner 校验卸载 |
+| PENDING | `pending` 状态和依赖恢复后的唤醒 |
+| ACTIVE | `active` 状态与可用工具绑定 |
+| `fiber.dispose()` | `unplug()`、`sleep()` 或依赖级联挂起 |
+| HMR replacement | `reload()` 的新版本激活和旧版本恢复事务 |
+| plugin manager 诊断 | `ModuleEvent`、`DynamicModuleInfo` 和 `DynamicModuleSnapshot` |
+
+```text
+discovered → staged → plugged → loading → active
+      ↑                                  ↓
+      └──── pending ← dormant / unplugged
+                         ↓
+                  unloading → unplugged
+
+失败加载 → failed → recover → discovered
+质量或权限问题 → quarantined → recover
+```
+
+## 3. 已落地的运行时契约
+
+`lantern/framework/agent.py` 现在提供以下对象。
+
+- `DynamicModuleSpec` 声明版本、依赖、能力、权限、只读工具、轴贡献和自动插入策略
+- `DynamicModuleManager.discover()` 登记候选模块，不立即执行模块代码
+- `plug()` 自动加载依赖，缺依赖时保留 `pending`
+- `ensure_tool()` 在 Agent 提案引用未知工具时按需唤醒能够提供该工具的模块
+- `unplug()` 先挂起依赖方，再撤销工具绑定并运行清理回调
+- `sleep()` 保留模块记录和历史，暂时停止当前贡献
+- `quarantine()` 阻止自动选择，`recover()` 通过新的加载尝试恢复
+- `reload()` 以事务方式替换版本，激活失败时恢复旧实现
+- `ModuleEvent` 记录模块版本、状态、原因和能力代次
+- `DynamicModuleSnapshot` 提供当前活跃能力集合
+- `DynamicAxisCatalog` 让模块拥有的轴随模块一起登记和撤销
+- `compile_lantern()` 把当前活跃轴编译成带代数版本的不可变 Lantern 领域快照
+
+工具注册表为每个工具维护 binding generation。Agent 在提案阶段冻结工具代次，执行前发现代次变化会返回 `capability_snapshot_stale` 或 `capability_unavailable`。这对应 DSH 在执行边界上避免继续使用已卸载 fiber 的约束。
+
+最小接入路径如下。
+
+```python
+registry = ReadOnlyToolRegistry()
+axes = DynamicAxisCatalog()
+modules = DynamicModuleManager(registry, axes)
+modules.discover(
+    DynamicModuleSpec(
+        "time-module",
+        "1",
+        provides=("time",),
+        axes=(Axis("time.when", "when did it happen"),),
+        tools=(ToolSpec("time.read", "1", permissions=("workspace.read",)),),
+    ),
+    {"time.read": read_time},
+)
+runtime = AgentRuntime(task, registry, permissions=("workspace.read",), modules=modules)
+```
+
+Agent 第一次提出 `time.read` 时，模块才会被插入。调用 `modules.sleep("time-module")` 会撤销轴和工具，后续提案再次命中时会重新唤醒模块。调用 `modules.compile_lantern(version="knowledge")` 会得到当前活跃轴的领域快照。模块后续变化不会修改已经编译的领域对象。
+
+## 4. 当前安全边界
+
+本轮只允许动态模块贡献只读工具和轴定义。模块不能通过这个接口直接写工作区、修改正式答案、改变轴评分或写入长期记忆。写工具仍然需要后续的审批和回滚协议。
+
+模块清理失败会保留 `cleanup_failed` 事件，并且先撤销已经登记的工具。这样可以避免清理失败把半卸载模块重新暴露给 Agent。
+
+模块事件会进入 Agent 的公共事件流。模块自身的处理器、清理函数和原始异常不会进入导出数据。
+
+## 5. 后续迭代
+
+1. 让任务权限和用户审批参与模块 stage，覆盖成本和来源检查。
+2. 为模块状态增加持久化恢复，重启后保留 `requested`、版本和隔离原因。
+3. 添加真正的异步 disposer 适配层，保持卸载顺序和当前 Agent 轮次的安全边界。
+4. 在固定数据集上比较静态轴库、按需插拔和休眠唤醒三种路由成本。
+
+验收重点是模块变化能够被观察、回放和拒绝。自动插入不能绕过权限，自动卸载不能留下旧工具，依赖恢复必须能够唤醒原本处于 `pending` 的能力。
