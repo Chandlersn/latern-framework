@@ -132,7 +132,7 @@ Kernel 只接受显式的 facts、reader、proposer 和 limits。模型响应不
 - `framework.agnes` 是可选的 Agnes provider
 - `framework.evidence_index` 支持跨任务证据索引
 
-宿主可以传入 callable model，也可以传入带 `adapters(task, documents)` 的模型客户端。插件不绑定某一家模型。
+宿主可以传入 callable model，也可以传入带 `adapters(task, documents)` 的模型客户端。Python 宿主可以附带已经验证的 `Rule`，JSON 进程宿主通过 DSH 模块提供规则。插件不绑定某一家模型。
 
 ## 公开 API 规范
 
@@ -192,6 +192,7 @@ from lantern import (
 - 以 `architecture_manifest()` 作为代码和文档共享的模块清单
 - CLI 增加 `architecture` 命令
 - 增加 JSON Lines stdio 适配器，提供 `describe` 和 `project` 操作
+- 完成真实 Agnes、DSH 动态模块和本地规则的端到端验证
 
 ### 下一阶段
 

@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from ..core import Axis
 from .adapters import ModelProposer, TextReader
 from .agent_contracts import AgentTask
-from .contracts import Exportable, Limits, Result, Task, frozen, name, names, scalar
+from .contracts import Exportable, Limits, Result, Rule, Task, frozen, name, names, scalar
 from .dynamic_modules import DynamicModuleManager
 from .engine import Lantern
 from .runtime import AgentRuntime
@@ -73,6 +73,7 @@ class ProjectionRequest(Exportable):
     task_id: str = "lantern-projection"
     workspace: str = "."
     axes: tuple[Axis, ...] = ()
+    rules: tuple[Rule, ...] = field(default=(), metadata={"private": True})
     axis_keys: tuple[str, ...] = ()
     capabilities: tuple[str, ...] = ()
     version: str = "plugin-v1"
@@ -94,6 +95,8 @@ class ProjectionRequest(Exportable):
         required = {"subject", "goals"}
         if not required.issubset(payload):
             raise ValueError("projection request requires subject and goals")
+        if "rules" in payload:
+            raise ValueError("executable rules must be provided through Python or dynamic modules")
 
         raw_axes = payload.get("axes", ())
         if not isinstance(raw_axes, (tuple, list)):
@@ -136,6 +139,11 @@ class ProjectionRequest(Exportable):
             raise TypeError("projection axes must contain Axis values")
         if len({axis.key for axis in axes}) != len(axes):
             raise ValueError("projection axis keys must be unique")
+        rules = tuple(self.rules)
+        if any(not isinstance(rule, Rule) for rule in rules):
+            raise TypeError("projection rules must contain Rule values")
+        if len({rule.key for rule in rules}) != len(rules):
+            raise ValueError("projection rule keys must be unique")
         axis_keys = names(self.axis_keys)
         if len(set(axis_keys)) != len(axis_keys):
             raise ValueError("projection axis keys must be unique")
@@ -151,6 +159,7 @@ class ProjectionRequest(Exportable):
         documents = _text_mapping(self.documents, "documents")
         object.__setattr__(self, "goals", goals)
         object.__setattr__(self, "axes", axes)
+        object.__setattr__(self, "rules", rules)
         object.__setattr__(self, "axis_keys", axis_keys)
         object.__setattr__(self, "capabilities", capabilities)
         object.__setattr__(self, "permissions", permissions)
@@ -299,7 +308,8 @@ class ProjectionPlugin:
             raise ValueError("a model reader requires at least one document")
         if request.axes and (request.axis_keys or request.capabilities):
             raise ValueError("explicit axes cannot be combined with dynamic module selectors")
-        domain = Lantern(request.axes, version=request.version) if request.axes else None
+        domain = (Lantern(request.axes, request.rules, version=request.version)
+                  if request.axes else None)
         runtime = AgentRuntime(
             request.agent_task(self.manifest.plugin_id), self.registry,
             permissions=request.permissions, modules=self.modules,

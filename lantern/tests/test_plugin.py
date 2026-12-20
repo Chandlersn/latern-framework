@@ -7,7 +7,7 @@ from ..core import Axis
 from ..framework import (AxisSpec, DynamicAxisCatalog, DynamicModuleManager,
                          DynamicModuleSpec, PluginManifest, ProjectionPlugin,
                          ProjectionRequest, ProjectionResponse, JsonStateStore,
-                         ReadOnlyToolRegistry)
+                         Principle, ReadOnlyToolRegistry, Rule)
 
 
 class ProjectionPluginTests(unittest.TestCase):
@@ -67,6 +67,39 @@ class ProjectionPluginTests(unittest.TestCase):
         self.assertEqual(calls, ["observe"])
         evidence = response.bundle["agent"]["evidence"]
         self.assertEqual(evidence[0]["source"], "source")
+
+    def test_python_request_can_carry_rules_and_run_the_model_proposal_path(self):
+        principle = Principle(
+            "copy", "test", "status is copied", "status is known",
+            "result equals status", "result differs from status", "test/plugin.py",
+        )
+        rule = Rule(
+            "copy-status", ("status",), "result", "copy the status", principle,
+            lambda values: values["status"],
+            lambda values, result: result == values["status"],
+        )
+        calls = []
+
+        def model(payload):
+            calls.append(payload["operation"])
+            if payload["operation"] == "observe":
+                return {"axis": "status", "status": "known", "source": "source",
+                        "quote": "status=ready", "value": "ready"}
+            return {"proposals": [{
+                "rule": "copy-status", "question": "copy the status",
+                "prediction": "result equals status", "refutation": "result differs from status",
+            }]}
+
+        request = ProjectionRequest(
+            subject="rule-demo", goals=("result",),
+            axes=(Axis("status", "what is the status"),), rules=(rule,),
+            documents={"source": "status=ready"},
+        )
+        response = ProjectionPlugin().project(request, model=model)
+
+        self.assertEqual(response.status, "resolved")
+        self.assertEqual(response.result.answers, {"result": "ready"})
+        self.assertEqual(calls, ["observe", "propose"])
 
     def test_custom_manifest_is_exposed_without_changing_the_core_contract(self):
         manifest = PluginManifest(
