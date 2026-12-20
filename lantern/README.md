@@ -181,6 +181,7 @@ DynamicModuleManager 实现 DSH 风格的能力生命周期。
     uv run --no-project python -m unittest discover -s lantern/tests -t . -p "test_*.py" -q
     python -m compileall -q lantern
 
+- [从哲学到工程应用](PHILOSOPHY_TO_ENGINEERING.md)
 - [理论实验与交叉关系](THEORY.md)
 - [设计与接入指南](FRAMEWORK.md)
 - [Agent 知识库架构](AGENT_KNOWLEDGE_ARCHITECTURE.md)

@@ -196,6 +196,7 @@ CLI 当前只提供 workspace.list 只读工具。审批记录会保存供审计
     git diff --check
 
 - [框架与 Agent 详细接入指南](lantern/README.md)
+- [从哲学到工程应用](lantern/PHILOSOPHY_TO_ENGINEERING.md)
 - [理论实验与交叉关系](lantern/THEORY.md)
 - [设计与接入指南](lantern/FRAMEWORK.md)
 - [Agent 知识库架构](lantern/AGENT_KNOWLEDGE_ARCHITECTURE.md)
