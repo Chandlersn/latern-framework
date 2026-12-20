@@ -62,7 +62,7 @@ Set-Location -LiteralPath 'D:/探索'
 & 'D:/Python312/python.exe' -B -m lantern.reserve --json lantern/grounded_reserve.json
 & 'D:/Python312/python.exe' -B -m lantern.reader
 & 'D:/Python312/python.exe' -B -m lantern.report
-& 'D:/Python312/python.exe' -B -m unittest discover -v
+& 'D:/Python312/python.exe' -B -m unittest discover -s lantern/tests -t . -v
 ~~~
 
 进入项目后，第一条命令只用于开发分区。第二、三条生成当前版本的记录。第四条用本地正则读取一段中文材料，演示如何从两项测量构造问题。第五条根据保留的第二轮补测记录生成离线报告。最后一条运行全部测试。

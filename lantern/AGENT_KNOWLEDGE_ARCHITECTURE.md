@@ -265,12 +265,12 @@ ProjectionResult
 | 反馈 | 复查、验证表、用户判断 | 可审计的轴质量更新器 |
 | 多 Agent | 适配器和候选提议接口 | 调度器、结果信封和冲突合并器 |
 | 沉睡与唤醒 | `InquirySession` | 轴级生命周期和跨任务唤醒记录 |
-| 动态知识包 | `DynamicModuleSpec`、`DynamicModuleManager.compile_lantern()`、`export_state()`、`restore_state()`、`JsonStateStore` | 规则包审批、质量反馈和统一恢复入口 |
+| 动态知识包 | `DynamicModuleSpec`、`DynamicModuleManager.compile_lantern()`、`export_state()`、`restore_state()`、`JsonStateStore` | 来源成本风险审批、异步卸载和质量反馈 |
 
 ## 十一、后续实现顺序
 
 1. 先建立 `AxisSpec` 和轴指纹，把领域、观察角度、适用条件、证据政策和版本写入注册表。
-2. 给 `ConditionCandidate` 和 `ConditionReviewLink` 增加候选来源、批次来源和路径来源，回退结果公开原因。
+2. 已给 `ConditionCandidate` 和 `ConditionReviewLink` 增加候选来源、批次来源和路径来源，回退结果公开原因。后续继续把同一身份协议接到关系递归和交互报告。
 3. 为动态规则包增加审批、规则来源校验和质量反馈。
 4. 增加轴质量记录和生命周期状态，先支持人工反馈与独立验证两种来源。
 5. 建立统一的 `ProjectionResult`，让关系、条件、交互和复查都能输出同一层的证据与状态字段。

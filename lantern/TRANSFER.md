@@ -81,7 +81,7 @@
 
 ## 复现
 
-在项目根目录运行 `python -m lantern.transfer_study` 重新生成本文，运行 `python -m unittest discover` 检查全部实验。只使用 Python 标准库。以下示例可以复现乙的追问。
+在项目根目录运行 `python -m lantern.transfer_study` 重新生成本文，运行 `python -m unittest discover -s lantern/tests -t .` 检查全部实验。只使用 Python 标准库。以下示例可以复现乙的追问。
 
 ~~~python
 from lantern.transfer_study import WEIGHTS, fit, partitions
@@ -96,4 +96,4 @@ assert result.conclusion == "B" and result.trace == (("右距", 3),)
 assert engine.ask(result.summary, "move").conclusion == "B"
 ~~~
 
-[候选推导](threshold.py) · [按需回查和精简](reprojection.py) · [合并搜索](packing.py) · [实验与划分](transfer_study.py) · [验证用例](test_transfer.py) · [返回目录](README.md)
+[候选推导](threshold.py) · [按需回查和精简](reprojection.py) · [合并搜索](packing.py) · [实验与划分](transfer_study.py) · [验证用例](tests/test_transfer.py) · [返回目录](README.md)

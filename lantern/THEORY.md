@@ -81,7 +81,7 @@
 & 'D:/Python312/python.exe' -B -m lantern.intersection
 & 'D:/Python312/python.exe' -B -m lantern.study --json lantern/grounded_results.json
 & 'D:/Python312/python.exe' -B -m lantern.reserve --json lantern/grounded_reserve.json
-& 'D:/Python312/python.exe' -B -m unittest discover
+& 'D:/Python312/python.exe' -B -m unittest discover -s lantern/tests -t .
 ~~~
 
 查看还没接触训练数据时可以提出什么问题。

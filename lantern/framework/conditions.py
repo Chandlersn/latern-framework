@@ -10,7 +10,7 @@ from functools import lru_cache
 from itertools import combinations, product
 from math import ceil, isfinite
 
-from .contracts import Exportable
+from .contracts import Exportable, fingerprint
 
 
 def _sign(value):
@@ -130,9 +130,13 @@ class ConditionReduction(Exportable):
         """Resolve the preserved relation when the selected branch is complete."""
         return self.tree.label_for(observed)
 
-    def candidate(self, key, value, cost=None):
+    @property
+    def fingerprint(self):
+        return fingerprint(self.to_dict())
+
+    def candidate(self, key, value, cost=None, source_scope=None):
         """Turn this frozen reduction into an item for the condition budget."""
-        return condition_candidate(key, self, value, cost)
+        return condition_candidate(key, self, value, cost, source_scope=source_scope)
 
 
 @dataclass(frozen=True)
@@ -146,6 +150,26 @@ class ConditionCandidate(Exportable):
     objective: str
     retained: tuple[int, ...]
     adaptive_average: float
+    source_scope: str | None = field(default=None, metadata={"optional": True})
+    reduction_fingerprint: str | None = field(default=None, metadata={"optional": True})
+
+    @property
+    def fingerprint(self):
+        return fingerprint({
+            "key": self.key,
+            "cost": self.cost,
+            "value": self.value,
+            "status": self.status,
+            "objective": self.objective,
+            "retained": self.retained,
+            "adaptive_average": self.adaptive_average,
+            "source_scope": self.source_scope,
+            "reduction_fingerprint": self.reduction_fingerprint,
+        })
+
+    @property
+    def candidate_fingerprint(self):
+        return self.fingerprint
 
 
 @dataclass(frozen=True)
@@ -162,7 +186,7 @@ class ConditionPlan(Exportable):
     complete: bool
 
 
-def condition_candidate(key, reduction, value, cost=None):
+def condition_candidate(key, reduction, value, cost=None, source_scope=None):
     """Create a budget item without inferring benefit from held-out labels."""
     if not isinstance(reduction, ConditionReduction):
         raise TypeError("reduction 必须是 ConditionReduction")
@@ -174,9 +198,12 @@ def condition_candidate(key, reduction, value, cost=None):
         cost = max(1, ceil(reduction.adaptive_average))
     if type(cost) is not int or cost < 1:
         raise ValueError("候选成本需要正整数")
+    if source_scope is not None and (not isinstance(source_scope, str) or not source_scope.strip()):
+        raise ValueError("候选来源范围必须是非空文本")
     return ConditionCandidate(key, cost, float(value), reduction.status,
                               reduction.objective, reduction.retained,
-                              reduction.adaptive_average)
+                              reduction.adaptive_average, source_scope,
+                              reduction.fingerprint)
 
 
 def plan_conditions(candidates, budget, *, search_limit=10000):

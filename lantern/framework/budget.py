@@ -1,12 +1,12 @@
 """Allocate a shared reading budget using earlier, disjoint challenge outcomes."""
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from typing import Mapping
 
 from ..discovery import Record
 from .challenge import Challenge
-from .contracts import Exportable, Limits, Observation, Task, frozen, name
+from .contracts import Exportable, Limits, Observation, Task, fingerprint, frozen, name
 from .contrast import Contrast
 from .conditions import ConditionCandidate
 from .interaction import InteractionFit, InteractionReport
@@ -37,6 +37,32 @@ class ReviewOffer(Exportable):
     cost: int | None = None
     group: str | None = None
     history: ReviewHistory | None = None
+    _path_fingerprint: str | None = field(default=None, repr=False, compare=False,
+                                          metadata={"private": True})
+
+    @property
+    def path_fingerprint(self):
+        return self._path_fingerprint or fingerprint({
+            "status": self.status,
+            "question": self.question,
+            "cost": self.cost,
+            "group": self.group,
+        })
+
+    @property
+    def review_path_fingerprint(self):
+        return self.path_fingerprint
+
+    @property
+    def fingerprint(self):
+        return fingerprint({
+            "status": self.status,
+            "question": self.question,
+            "cost": self.cost,
+            "group": self.group,
+            "history": self.history,
+            "path": self.path_fingerprint,
+        })
 
 
 @dataclass(frozen=True)
@@ -53,6 +79,14 @@ class ConditionReviewLink(Exportable):
     offer: int
     candidate: ConditionCandidate
     question: str | None = None
+    candidate_fingerprint: str | None = field(default=None, repr=False, compare=False,
+                                              metadata={"optional": True})
+    batch_fingerprint: str | None = field(default=None, repr=False, compare=False,
+                                          metadata={"optional": True})
+    path_fingerprint: str | None = field(default=None, repr=False, compare=False,
+                                         metadata={"optional": True})
+    source_scope: str | None = field(default=None, repr=False, compare=False,
+                                     metadata={"optional": True})
 
     def __post_init__(self):
         if type(self.offer) is not int or self.offer < 0:
@@ -62,6 +96,14 @@ class ConditionReviewLink(Exportable):
         if self.question is not None and (not isinstance(self.question, str)
                                           or not self.question.strip()):
             raise ValueError("question must be a non-empty string when supplied")
+        expected = self.candidate.fingerprint
+        if self.candidate_fingerprint is None:
+            object.__setattr__(self, "candidate_fingerprint", expected)
+        elif self.candidate_fingerprint != expected:
+            raise ValueError("candidate fingerprint does not match candidate")
+        if self.source_scope is not None and self.candidate.source_scope is not None \
+                and self.source_scope != self.candidate.source_scope:
+            raise ValueError("candidate source scope does not match link source scope")
 
 
 @dataclass(frozen=True)
@@ -82,6 +124,11 @@ class ReviewPlan(Exportable):
     selected: tuple[int, ...]
     reasons: tuple[str, ...]
     _jobs: tuple = _private()
+    _batch_fingerprint: str | None = field(default=None, repr=False, compare=False,
+                                           metadata={"private": True})
+    fallback_reason: str | None = field(default=None, metadata={"optional": True})
+    strategy: str | None = field(default=None, metadata={"optional": True})
+    fallback: bool = field(default=False, metadata={"optional": True})
 
     def execute(self):
         """Only a still-current, unused investigation can redeem a reservation."""
@@ -94,6 +141,12 @@ class ReviewPlan(Exportable):
             checks[i] = check
             spent += check.spent
         return ReviewRun(frozen(checks), tuple(stale), spent)
+
+
+class _LinkValidationError(ValueError):
+    def __init__(self, code, message):
+        super().__init__(message)
+        self.code = code
 
 
 def _allocate(items, budget, search_limit):
@@ -130,6 +183,48 @@ class ReviewBatch(Exportable):
     _tickets: tuple = _private()
     _limits: Limits = _private()
     _scope: str = _private()
+    _source_scope: str | None = field(default=None, repr=False, compare=False,
+                                      metadata={"private": True})
+
+    @property
+    def source_scope(self):
+        return self._source_scope or fingerprint({
+            "offers": tuple(offer.fingerprint for offer in self.offers),
+            "scope": self._scope,
+        })
+
+    @property
+    def fingerprint(self):
+        return fingerprint({
+            "source_scope": self.source_scope,
+            "scope": self._scope,
+            "limits": self._limits,
+            "offers": tuple(offer.fingerprint for offer in self.offers),
+        })
+
+    @property
+    def batch_fingerprint(self):
+        return self.fingerprint
+
+    def link(self, offer, candidate, *, question=None):
+        """Bind a condition candidate to this batch and its exact review path."""
+        if type(offer) is not int or offer < 0 or offer >= len(self.offers):
+            raise ValueError("offer must point inside this review batch")
+        if not isinstance(candidate, ConditionCandidate):
+            raise TypeError("candidate must be a ConditionCandidate")
+        if candidate.source_scope is None:
+            candidate = replace(candidate, source_scope=self.source_scope)
+        elif candidate.source_scope != self.source_scope:
+            raise ValueError("candidate source scope does not match this review batch")
+        if question is None:
+            question = self.offers[offer].question
+        return ConditionReviewLink(
+            offer, candidate, question,
+            candidate_fingerprint=candidate.fingerprint,
+            batch_fingerprint=self.fingerprint,
+            path_fingerprint=self.offers[offer].path_fingerprint,
+            source_scope=self.source_scope,
+        )
 
     def plan(self, budget, *, objective="detected", reward=1, false_cost=0, read_cost=0):
         """Compare expected benefits on the same scale as false alarms and read costs."""
@@ -161,11 +256,13 @@ class ReviewBatch(Exportable):
         for i in selected:
             reasons[i] = "selected"
         jobs = tuple((i, *self._tickets[i], self._limits, self._scope) for i in selected)
-        return ReviewPlan(budget, objective, reward, false_cost, read_cost,
+        plan = ReviewPlan(budget, objective, reward, false_cost, read_cost,
                           sum(self.offers[i].cost for i in selected),
                           selected, tuple(reasons), jobs)
+        return replace(plan, _batch_fingerprint=self.fingerprint)
 
-    def plan_conditions(self, budget, links, *, search_limit=None, fallback=True):
+    def plan_conditions(self, budget, links, *, search_limit=None, fallback=True,
+                        fallback_plan=None):
         """Use calibrated condition values to rank this batch's review offers.
 
         A link is explicit.  Its ``offer`` index selects a quoted review and
@@ -176,9 +273,9 @@ class ReviewBatch(Exportable):
         default.  Set ``fallback=False`` to receive a strict condition plan
         with no paid selections in those cases.
         """
-        baseline = self.plan(budget)
         if type(fallback) is not bool:
             raise TypeError("fallback must be a boolean")
+        baseline = self._baseline(budget, fallback_plan)
         if search_limit is None:
             search_limit = self._limits.search_limit
         if type(search_limit) is not int or search_limit < 1:
@@ -189,25 +286,53 @@ class ReviewBatch(Exportable):
                 return baseline if fallback else self._condition_plan(
                     budget, (), search_limit)
             if any(not isinstance(link, ConditionReviewLink) for link in links):
-                raise TypeError("links must contain ConditionReviewLink values")
+                raise _LinkValidationError("invalid_link", "links must contain ConditionReviewLink values")
             offers = set()
             candidates = set()
             for link in links:
                 if link.offer >= len(self.offers):
-                    raise ValueError("condition link points outside this review batch")
+                    raise _LinkValidationError("offer_missing",
+                                               "condition link points outside this review batch")
                 if link.offer in offers:
-                    raise ValueError("a review offer can have only one condition link")
+                    raise _LinkValidationError("duplicate_offer",
+                                               "a review offer can have only one condition link")
                 if link.candidate.key in candidates:
-                    raise ValueError("a condition candidate can be linked only once")
+                    raise _LinkValidationError("duplicate_candidate",
+                                               "a condition candidate can be linked only once")
+                self._validate_link(link)
                 if link.question is not None and link.question != self.offers[link.offer].question:
-                    raise ValueError("condition link question does not match the review offer")
+                    raise _LinkValidationError("question_changed",
+                                               "condition link question does not match the review offer")
                 offers.add(link.offer)
                 candidates.add(link.candidate.key)
             return self._condition_plan(budget, links, search_limit, baseline, fallback)
-        except (TypeError, ValueError):
+        except (TypeError, ValueError) as error:
             if fallback:
-                return baseline
+                reason = getattr(error, "code", "invalid_condition_mapping")
+                return replace(baseline, fallback_reason=reason, strategy="review", fallback=True)
             raise
+
+    def _baseline(self, budget, fallback_plan):
+        if fallback_plan is None:
+            return self.plan(budget)
+        if not isinstance(fallback_plan, ReviewPlan):
+            raise TypeError("fallback_plan must be a ReviewPlan")
+        if fallback_plan.budget != budget:
+            raise ValueError("fallback_plan budget does not match requested budget")
+        if fallback_plan._batch_fingerprint != self.fingerprint:
+            raise ValueError("fallback_plan belongs to another review batch")
+        return fallback_plan
+
+    def _validate_link(self, link):
+        if link.candidate_fingerprint != link.candidate.fingerprint:
+            raise _LinkValidationError("candidate_changed", "condition candidate fingerprint changed")
+        if link.batch_fingerprint is not None and link.batch_fingerprint != self.fingerprint:
+            raise _LinkValidationError("batch_changed", "condition link belongs to another review batch")
+        if link.path_fingerprint is not None \
+                and link.path_fingerprint != self.offers[link.offer].path_fingerprint:
+            raise _LinkValidationError("path_changed", "condition link review path changed")
+        if link.source_scope is not None and link.source_scope != self.source_scope:
+            raise _LinkValidationError("source_changed", "condition link source scope changed")
 
     def _condition_plan(self, budget, links, search_limit, baseline=None, fallback=True):
         """Build the condition-ranked plan after structural link checks."""
@@ -244,7 +369,8 @@ class ReviewBatch(Exportable):
         paid = _allocate(choices, budget, search_limit)
         if paid is None:
             if fallback:
-                return baseline
+                return replace(baseline, fallback_reason="condition_search_limit",
+                               strategy="review", fallback=True)
             for i, _, _ in choices:
                 reasons[i] = "search_limit"
             selected = tuple(free)
@@ -259,9 +385,11 @@ class ReviewBatch(Exportable):
         for i in selected:
             reasons[i] = "selected"
         jobs = tuple((i, *self._tickets[i], self._limits, self._scope) for i in selected)
-        return ReviewPlan(budget, "conditions", 1, 0, 0,
+        plan = ReviewPlan(budget, "conditions", 1, 0, 0,
                           sum(self.offers[i].cost for i in selected),
-                          selected, tuple(reasons), jobs)
+                          selected, tuple(reasons), jobs,
+                          strategy="conditions")
+        return replace(plan, _batch_fingerprint=self.fingerprint)
 
 
 def _key(report, check):
@@ -299,6 +427,23 @@ class ReviewPolicy(Exportable):
     _groups: Mapping = _private()
     _limits: Limits = _private()
     _models: Mapping | None = _private()
+
+    @property
+    def source_scope(self):
+        schema = self._reference.schema
+        return fingerprint({
+            "app_version": getattr(self._app, "version", None),
+            "schema": {
+                "goal": schema.goal,
+                "evidence": schema.evidence,
+                "fields": schema.fields,
+                "links": schema.links,
+            },
+            "reference_ids": tuple(sorted(self._reference._ids)),
+            "calibration_ids": tuple(sorted(self._ids)),
+            "support": self._reference.support,
+            "scope": self.scope,
+        })
 
     @classmethod
     def fit(cls, app, reference, calibration, *, initial=Limits(rounds=3, read_budget=3),
@@ -358,11 +503,14 @@ class ReviewPolicy(Exportable):
         return model.predict(view)
 
     def _offer(self, pending, check, status):
+        path_fingerprint = None
+        if check is not None and check.step is not None:
+            path_fingerprint = fingerprint({"scope": self.scope, "path": _key(pending[1], check)})
         if check is None or check.step is None:
-            return ReviewOffer(status)
+            return ReviewOffer(status, _path_fingerprint=path_fingerprint)
         step = check.step
         if not step.estimated_cost:
-            return ReviewOffer("cached", step.question, 0)
+            return ReviewOffer("cached", step.question, 0, _path_fingerprint=path_fingerprint)
         key = _key(pending[1], check)
         group = self._groups.get((key, check.outside_span), ReviewHistory())
         level = "span"
@@ -370,7 +518,8 @@ class ReviewPolicy(Exportable):
             group = self._groups.get(key, ReviewHistory())
             level = "path"
         state = "ready" if group.assessed >= self._reference.support else "insufficient_support"
-        return ReviewOffer(state, step.question, step.estimated_cost, level, group)
+        return ReviewOffer(state, step.question, step.estimated_cost, level, group,
+                           path_fingerprint)
 
     def prepare(self, sessions):
         """Quote the possible reviews in input order. Do not read facts or invoke a reader."""
@@ -385,4 +534,5 @@ class ReviewPolicy(Exportable):
                 seen.add(subject)
             offers.append(self._offer(pending, check, status))
             tickets.append((session, pending, check))
-        return ReviewBatch(tuple(offers), tuple(tickets), self._limits, self.scope)
+        return ReviewBatch(tuple(offers), tuple(tickets), self._limits, self.scope,
+                           self.source_scope)

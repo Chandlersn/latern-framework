@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass
 from collections.abc import Callable, Mapping
+import hashlib
+import inspect
 
 from ..core import Axis
 from .agent_contracts import (DynamicModuleInfo, DynamicModuleSnapshot, DynamicModuleSpec,
@@ -24,6 +27,10 @@ class _ModuleEntry:
     active_axes: tuple[str, ...] = ()
     active_rules: tuple[str, ...] = ()
     granted_permissions: tuple[str, ...] = ()
+    approved: bool = False
+    approval_reason: str | None = None
+    approval_actor: str | None = None
+    approval_credential_digest: str | None = None
 
 
 class DynamicAxisCatalog:
@@ -176,19 +183,32 @@ class DynamicModuleManager:
     cleanup callback.  The manager is intentionally limited to read-only tool,
     axis and rule contributions.  Memory and validator packages can still
     advertise themselves through ``provides`` and attach their own consumers
-    later.
+    later.  An approval policy can require human approval for modules whose
+    source, cost or risk exceeds the caller's boundary.  An approval
+    authorizer can verify the actor and credential before approval is granted.
     """
 
-    def __init__(self, registry=None, axis_catalog=None, rule_catalog=None):
+    def __init__(self, registry=None, axis_catalog=None, rule_catalog=None, *,
+                 require_approval=False, approval_policy=None,
+                 approval_authorizer=None):
         if registry is not None and not isinstance(registry, ReadOnlyToolRegistry):
             raise TypeError("module registry must be a ReadOnlyToolRegistry or None")
         if axis_catalog is not None and not isinstance(axis_catalog, DynamicAxisCatalog):
             raise TypeError("axis_catalog must be a DynamicAxisCatalog or None")
         if rule_catalog is not None and not isinstance(rule_catalog, DynamicRuleCatalog):
             raise TypeError("rule_catalog must be a DynamicRuleCatalog or None")
+        if type(require_approval) is not bool:
+            raise TypeError("require_approval must be a boolean")
+        if approval_policy is not None and not callable(approval_policy):
+            raise TypeError("approval_policy must be callable or None")
+        if approval_authorizer is not None and not callable(approval_authorizer):
+            raise TypeError("approval_authorizer must be callable or None")
         self.registry = registry
         self.axis_catalog = axis_catalog
         self.rule_catalog = rule_catalog
+        self.require_approval = require_approval
+        self.approval_policy = approval_policy
+        self.approval_authorizer = approval_authorizer
         self._entries: dict[str, _ModuleEntry] = {}
         self._events: list[ModuleEvent] = []
         self._generation = 0
@@ -239,9 +259,12 @@ class DynamicModuleManager:
         return event
 
     def _info(self, entry):
-        return DynamicModuleInfo(entry.spec, entry.state, entry.requested,
-                                 entry.reason, entry.active_tools, entry.active_axes,
-                                 entry.active_rules)
+        return DynamicModuleInfo(
+            entry.spec, entry.state, entry.requested, entry.reason,
+            entry.active_tools, entry.active_axes, entry.active_rules,
+            entry.approved, entry.approval_reason, entry.approval_actor,
+            entry.approval_credential_digest,
+        )
 
     def info(self, module_id):
         entry = self._entries.get(module_id)
@@ -282,6 +305,15 @@ class DynamicModuleManager:
                 "active_tools": entry.active_tools,
                 "active_axes": entry.active_axes,
                 "active_rules": entry.active_rules,
+                "approval": {
+                    "approved": entry.approved,
+                    "reason": entry.approval_reason,
+                    "actor": entry.approval_actor,
+                    "credential_digest": entry.approval_credential_digest,
+                    "source": entry.spec.source,
+                    "cost": entry.spec.cost,
+                    "risk": entry.spec.risk,
+                },
             })
         return {
             "generation": self._generation,
@@ -312,9 +344,10 @@ class DynamicModuleManager:
             raise TypeError("module state events must be mappings")
         expected = {"module_id", "version", "state", "requested", "reason",
                     "granted_permissions", "active_tools", "active_axes", "active_rules"}
+        expected_with_approval = expected | {"approval"}
         normalized = {}
         for row in rows:
-            if not isinstance(row, Mapping) or set(row) != expected:
+            if not isinstance(row, Mapping) or set(row) not in (expected, expected_with_approval):
                 raise ValueError("module state row has an unexpected shape")
             module_id = row["module_id"]
             name(module_id)
@@ -334,6 +367,46 @@ class DynamicModuleManager:
             if row["reason"] is not None and (not isinstance(row["reason"], str)
                                                or not row["reason"].strip()):
                 raise ValueError("module restore reason must be non-empty text")
+            approval = row.get("approval", {
+                "approved": False,
+                "reason": None,
+                "actor": None,
+                "credential_digest": None,
+                "source": entry.spec.source,
+                "cost": entry.spec.cost,
+                "risk": entry.spec.risk,
+            })
+            legacy_approval_keys = {"approved", "reason", "source", "cost", "risk"}
+            current_approval_keys = legacy_approval_keys | {"actor", "credential_digest"}
+            if not isinstance(approval, Mapping) or set(approval) not in (
+                    legacy_approval_keys, current_approval_keys):
+                raise ValueError("module approval record has an unexpected shape")
+            if set(approval) == legacy_approval_keys:
+                approval = dict(approval)
+                approval["actor"] = None
+                approval["credential_digest"] = None
+            if type(approval["approved"]) is not bool:
+                raise TypeError("module approval state must be a boolean")
+            if approval["reason"] is not None and (
+                    not isinstance(approval["reason"], str) or not approval["reason"].strip()):
+                raise ValueError("module approval reason must be non-empty text")
+            if approval["actor"] is not None:
+                try:
+                    name(approval["actor"])
+                except (TypeError, ValueError) as error:
+                    raise ValueError("module approval actor must be non-empty text") from error
+            credential_digest = approval["credential_digest"]
+            if credential_digest is not None and (
+                    not isinstance(credential_digest, str)
+                    or len(credential_digest) != 64
+                    or any(character not in "0123456789abcdef" for character in credential_digest)):
+                raise ValueError("module approval credential digest must be a SHA-256 hex string")
+            if approval["source"] != entry.spec.source:
+                raise ValueError("module approval source does not match the discovered module")
+            if type(approval["cost"]) is not int or approval["cost"] != entry.spec.cost:
+                raise ValueError("module approval cost does not match the discovered module")
+            if approval["risk"] != entry.spec.risk:
+                raise ValueError("module approval risk does not match the discovered module")
             for key in ("granted_permissions", "active_tools", "active_axes", "active_rules"):
                 if not isinstance(row[key], (tuple, list)):
                     raise TypeError(f"module state {key} must be a sequence")
@@ -350,9 +423,13 @@ class DynamicModuleManager:
                     raise ValueError("active module state does not match its discovered contributions")
             elif any(active_values):
                 raise ValueError("inactive module state cannot retain active contributions")
-            normalized[module_id] = row
+            normalized[module_id] = dict(row)
+            normalized[module_id]["approval"] = dict(approval)
         if set(normalized) != set(self._entries):
             raise ValueError("module state must describe every discovered module")
+        if any(row["state"] == "active" and self._approval_required(self._entries[module_id].spec)
+               for module_id, row in normalized.items()):
+            raise PermissionError("restoring active modules requires explicit approval")
         self._validate_exported_events(payload["events"], payload["generation"])
         if any(entry.state == "active" for entry in self._entries.values()):
             raise RuntimeError("module state can only be restored before activation")
@@ -363,6 +440,16 @@ class DynamicModuleManager:
                 row = normalized[module_id]
                 entry = self._entries[module_id]
                 entry.granted_permissions = names(row["granted_permissions"])
+                entry.approved = row["approval"]["approved"]
+                entry.approval_reason = row["approval"]["reason"]
+                entry.approval_actor = row["approval"]["actor"]
+                entry.approval_credential_digest = row["approval"]["credential_digest"]
+                if (self.require_approval or self.approval_policy is not None
+                        or self.approval_authorizer is not None):
+                    entry.approved = False
+                    entry.approval_reason = None
+                    entry.approval_actor = None
+                    entry.approval_credential_digest = None
                 target = row["state"]
                 if target in ("active", "pending"):
                     info = self._plug(module_id, granted or entry.granted_permissions, ())
@@ -493,6 +580,16 @@ class DynamicModuleManager:
         granted = set(names(permissions))
         return tuple(permission for permission in entry.spec.permissions if permission not in granted)
 
+    def _approval_required(self, spec):
+        if self.require_approval or self.approval_authorizer is not None:
+            return True
+        if self.approval_policy is None:
+            return False
+        decision = self.approval_policy(spec)
+        if type(decision) is not bool:
+            raise TypeError("approval_policy must return a boolean")
+        return decision
+
     def stage(self, module_id, *, permissions=()):
         entry = self._entries.get(module_id)
         if entry is None:
@@ -505,6 +602,16 @@ class DynamicModuleManager:
         if missing:
             entry.reason = "permission_denied:" + ",".join(missing)
             self._emit(entry, "module_quarantined", state="quarantined", reason=entry.reason)
+            return self._info(entry)
+        try:
+            approval_required = self._approval_required(entry.spec)
+        except Exception:
+            entry.reason = "approval_policy_failed"
+            self._emit(entry, "module_approval_policy_failed", state="pending", reason=entry.reason)
+            return self._info(entry)
+        if approval_required and not entry.approved:
+            entry.reason = "approval_required"
+            self._emit(entry, "module_approval_required", state="pending", reason=entry.reason)
             return self._info(entry)
         self._emit(entry, "module_staged", state="staged")
         return self._info(entry)
@@ -560,6 +667,8 @@ class DynamicModuleManager:
         staged = self.stage(module_id, permissions=permissions)
         if staged.state == "quarantined":
             raise PermissionError(staged.reason)
+        if staged.state == "pending":
+            return self._info(entry)
         if not self._dependency_ready(entry, permissions, stack + (module_id,)):
             return self._info(entry)
         if self.registry is None and entry.spec.tools:
@@ -624,6 +733,46 @@ class DynamicModuleManager:
             except Exception:
                 pass
 
+    @staticmethod
+    async def _await_disposer(result):
+        await result
+
+    def _run_disposer_sync(self, entry):
+        result = entry.cleanup()
+        if not inspect.isawaitable(result):
+            return
+        try:
+            asyncio.get_running_loop()
+        except RuntimeError:
+            asyncio.run(self._await_disposer(result))
+            return
+        close = getattr(result, "close", None)
+        if callable(close):
+            close()
+        cancel = getattr(result, "cancel", None)
+        if callable(cancel):
+            cancel()
+        raise RuntimeError("async disposer requires an async lifecycle method")
+
+    async def _run_disposer_async(self, entry):
+        result = entry.cleanup()
+        if inspect.isawaitable(result):
+            await result
+
+    def _remove_contributions(self, entry):
+        for tool_id in reversed(entry.active_tools):
+            if self.registry is not None:
+                self.registry.unregister(tool_id, owner=entry.spec.module_id)
+        for axis_key in reversed(entry.active_axes):
+            if self.axis_catalog is not None:
+                self.axis_catalog.unregister(axis_key, owner=entry.spec.module_id)
+        for rule_key in reversed(entry.active_rules):
+            if self.rule_catalog is not None:
+                self.rule_catalog.unregister(rule_key, owner=entry.spec.module_id)
+        entry.active_tools = ()
+        entry.active_axes = ()
+        entry.active_rules = ()
+
     def _detach(self, entry, target, reason, *, requested=False):
         if entry.state == "active":
             self._emit(entry, "module_unload_requested")
@@ -634,23 +783,36 @@ class DynamicModuleManager:
                     # A module disposer runs while its own contributions are
                     # still visible.  This mirrors Cordis effect teardown and
                     # lets cleanup finish dependent work before unregistering.
-                    entry.cleanup()
+                    self._run_disposer_sync(entry)
                 except Exception:
                     cleanup_failed = True
                     entry.reason = "cleanup_failed"
                     self._emit(entry, "module_cleanup_failed", reason=entry.reason)
-            for tool_id in reversed(entry.active_tools):
-                if self.registry is not None:
-                    self.registry.unregister(tool_id, owner=entry.spec.module_id)
-            for axis_key in reversed(entry.active_axes):
-                if self.axis_catalog is not None:
-                    self.axis_catalog.unregister(axis_key, owner=entry.spec.module_id)
-            for rule_key in reversed(entry.active_rules):
-                if self.rule_catalog is not None:
-                    self.rule_catalog.unregister(rule_key, owner=entry.spec.module_id)
-            entry.active_tools = ()
-            entry.active_axes = ()
-            entry.active_rules = ()
+            self._remove_contributions(entry)
+            entry.requested = requested
+            if not cleanup_failed and entry.reason == "cleanup_failed":
+                entry.reason = None
+            self._emit(entry, "module_detached", state=target, reason=reason)
+            return
+        entry.requested = requested
+        if entry.state != target:
+            self._emit(entry, "module_detached", state=target, reason=reason)
+
+    async def _detach_async(self, entry, target, reason, *, requested=False):
+        if entry.state == "active":
+            self._emit(entry, "module_unload_requested")
+            self._emit(entry, "module_unloading", state="unloading", reason=reason)
+            cleanup_failed = False
+            if entry.cleanup is not None:
+                try:
+                    # Await the disposer while the module's contributions are
+                    # still visible, then remove them before announcing detach.
+                    await self._run_disposer_async(entry)
+                except Exception:
+                    cleanup_failed = True
+                    entry.reason = "cleanup_failed"
+                    self._emit(entry, "module_cleanup_failed", reason=entry.reason)
+            self._remove_contributions(entry)
             entry.requested = requested
             if not cleanup_failed and entry.reason == "cleanup_failed":
                 entry.reason = None
@@ -664,6 +826,11 @@ class DynamicModuleManager:
         for dependent in self._active_dependents(entry.spec.module_id):
             self._suspend(dependent, "dependency_unavailable:" + entry.spec.module_id)
         self._detach(entry, "pending", reason, requested=True)
+
+    async def _suspend_async(self, entry, reason):
+        for dependent in self._active_dependents(entry.spec.module_id):
+            await self._suspend_async(dependent, "dependency_unavailable:" + entry.spec.module_id)
+        await self._detach_async(entry, "pending", reason, requested=True)
 
     def unplug(self, module_id, *, reason="manual", recursive=True):
         entry = self._entries.get(module_id)
@@ -698,6 +865,119 @@ class DynamicModuleManager:
         entry.reason = reason
         return self._info(entry)
 
+    @staticmethod
+    def _credential_digest(credential):
+        if credential is None:
+            return None
+        if not isinstance(credential, str) or not credential.strip():
+            raise ValueError("approval credential must be non-empty text or None")
+        return hashlib.sha256(credential.encode("utf-8")).hexdigest()
+
+    def _authorize_approval(self, entry, actor, credential):
+        if self.approval_authorizer is None:
+            return
+        try:
+            decision = self.approval_authorizer(entry.spec, actor, credential)
+        except Exception as error:
+            entry.reason = "approval_authorization_failed"
+            self._emit(entry, "module_approval_authorization_failed", reason=entry.reason)
+            raise PermissionError("approval authorization failed") from error
+        if type(decision) is not bool:
+            entry.reason = "approval_authorization_invalid"
+            self._emit(entry, "module_approval_authorization_failed", reason=entry.reason)
+            raise TypeError("approval_authorizer must return a boolean")
+        if not decision:
+            entry.reason = "approval_authorization_denied"
+            self._emit(entry, "module_approval_denied", reason=entry.reason)
+            raise PermissionError("approval authorization denied")
+
+    async def unplug_async(self, module_id, *, reason="manual", recursive=True):
+        """Unplug a module and await async disposers in dependency order."""
+        entry = self._entries.get(module_id)
+        if entry is None:
+            raise KeyError("unknown module")
+        dependents = self._active_dependents(module_id)
+        if dependents and not recursive:
+            raise RuntimeError("active dependents prevent module unload")
+        for dependent in dependents:
+            await self._suspend_async(dependent, "dependency_unavailable:" + module_id)
+        entry.requested = False
+        await self._detach_async(entry, "unplugged", reason, requested=False)
+        self.refresh()
+        return self._info(entry)
+
+    async def sleep_async(self, module_id, *, reason="dormant"):
+        """Sleep a module while awaiting its disposer when needed."""
+        entry = self._entries.get(module_id)
+        if entry is None:
+            raise KeyError("unknown module")
+        for dependent in self._active_dependents(module_id):
+            await self._suspend_async(dependent, "dependency_dormant:" + module_id)
+        await self._detach_async(entry, "dormant", reason, requested=False)
+        return self._info(entry)
+
+    async def quarantine_async(self, module_id, *, reason="manual"):
+        """Quarantine a module while awaiting its disposer when needed."""
+        entry = self._entries.get(module_id)
+        if entry is None:
+            raise KeyError("unknown module")
+        for dependent in self._active_dependents(module_id):
+            await self._suspend_async(dependent, "dependency_quarantined:" + module_id)
+        await self._detach_async(entry, "quarantined", reason, requested=False)
+        entry.reason = reason
+        return self._info(entry)
+
+    def approve(self, module_id, *, reason="approved", actor="runtime", credential=None):
+        """Grant explicit approval before auto-plugging when required.
+
+        Only a SHA-256 digest of ``credential`` enters public state.  The
+        caller remains responsible for authenticating the actor and credential.
+        """
+        entry = self._entries.get(module_id)
+        if entry is None:
+            raise KeyError("unknown module")
+        name(reason)
+        name(actor)
+        credential_digest = self._credential_digest(credential)
+        if entry.state == "retired":
+            raise RuntimeError("module is retired")
+        self._authorize_approval(entry, actor, credential)
+        was_pending = entry.state in ("pending", "quarantined", "failed")
+        entry.approved = True
+        entry.approval_reason = reason
+        entry.approval_actor = actor
+        entry.approval_credential_digest = credential_digest
+        entry.reason = None
+        if was_pending:
+            self._emit(entry, "module_approval_granted", state="discovered", reason=reason)
+        else:
+            self._emit(entry, "module_approval_granted", reason=reason)
+        if entry.requested:
+            return self._plug(module_id, entry.granted_permissions, ())
+        return self._info(entry)
+
+    def revoke_approval(self, module_id, *, reason="approval_revoked", actor="runtime",
+                        credential=None):
+        """Revoke approval and detach an active module before quarantine."""
+        entry = self._entries.get(module_id)
+        if entry is None:
+            raise KeyError("unknown module")
+        name(reason)
+        name(actor)
+        credential_digest = self._credential_digest(credential)
+        entry.approved = False
+        entry.approval_reason = reason
+        entry.approval_actor = actor
+        entry.approval_credential_digest = credential_digest
+        if entry.state == "active":
+            self.quarantine(module_id, reason=reason)
+        else:
+            entry.requested = False
+            entry.reason = reason
+            if entry.state != "quarantined":
+                self._emit(entry, "module_approval_revoked", state="quarantined", reason=reason)
+        return self._info(entry)
+
     def recover(self, module_id, *, permissions=()):
         entry = self._entries.get(module_id)
         if entry is None:
@@ -705,6 +985,12 @@ class DynamicModuleManager:
         if entry.state not in ("quarantined", "failed"):
             return self._info(entry)
         entry.reason = None
+        if (self.require_approval or self.approval_policy is not None
+                or self.approval_authorizer is not None):
+            entry.approved = False
+            entry.approval_reason = None
+            entry.approval_actor = None
+            entry.approval_credential_digest = None
         entry.requested = True
         self._emit(entry, "module_recovered", state="discovered")
         return self._plug(module_id, permissions, ())
@@ -835,7 +1121,8 @@ class DynamicModuleManager:
             current.spec, dict(current.handlers), current.cleanup,
             current.state, current.requested, current.reason,
             current.active_tools, current.active_axes, current.active_rules,
-            current.granted_permissions,
+            current.granted_permissions, current.approved, current.approval_reason,
+            current.approval_actor, current.approval_credential_digest,
         )
         was_active = current.state == "active"
         if was_active:
@@ -861,6 +1148,9 @@ class DynamicModuleManager:
                 old.spec, old.handlers, old.cleanup,
                 requested=old.requested, reason=old.reason,
                 granted_permissions=old.granted_permissions,
+                approved=old.approved, approval_reason=old.approval_reason,
+                approval_actor=old.approval_actor,
+                approval_credential_digest=old.approval_credential_digest,
             )
             self._entries[module_id] = restored
             self._emit(restored, "module_restore", state="discovered", reason="reload_failed")

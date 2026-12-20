@@ -217,7 +217,7 @@ def make_box_sum():
 | `outcome.total_checks` | 上述两项之和。一次规则步骤计一次，条件、推导和核查回调不再拆开计数 |
 | `outcome.reused_checks` | 直接复用的次数，未计入上述三项。分版本可看 `history[i].reused_checks`，逐次可看 `review.reused` |
 
-核查预算用尽后，若下一组能靠已有绑定、现有观察和临时记录完成，框架仍可在本地比较。此时不会为新版本调用绑定函数、读取器或提议器。遇到必须重新核查的步骤会报告 `check_limit`。结构改变后的独立复算必须另有足够预算，不能用临时记录替代。参见[封签对照的计数](AGNES_EXPERIMENT.md#同一运算要核查几次)和[边界测试](test_check_reuse.py)。
+核查预算用尽后，若下一组能靠已有绑定、现有观察和临时记录完成，框架仍可在本地比较。此时不会为新版本调用绑定函数、读取器或提议器。遇到必须重新核查的步骤会报告 `check_limit`。结构改变后的独立复算必须另有足够预算，不能用临时记录替代。参见[封签对照的计数](AGNES_EXPERIMENT.md#同一运算要核查几次)和[边界测试](tests/test_check_reuse.py)。
 
 ### 联合搜索与取舍
 
@@ -275,7 +275,7 @@ def preview(outcome, answer_loss):
 
 ### 多轮审视与回溯
 
-**先得到的答案，会改变下一次能提出的问题。** 在[这组结构测试](test_adaptive.py)里，目标 x 需要两个独立来源。已有一个来源，增加观察 A 或 B 都能核实 x。目标 y 的原有推导依赖 x，须等 x 核实后才可检验。检验失败后，框架才会从登记的运算中提出另一条路径，用 B 和 C 推导 y。
+**先得到的答案，会改变下一次能提出的问题。** 在[这组结构测试](tests/test_adaptive.py)里，目标 x 需要两个独立来源。已有一个来源，增加观察 A 或 B 都能核实 x。目标 y 的原有推导依赖 x，须等 x 核实后才可检验。检验失败后，框架才会从登记的运算中提出另一条路径，用 B 和 C 推导 y。
 
 | 先走哪一步 | 核实 x 后还需新增什么才能回答 y | 累计新增数 | 上限为两个时的结果 |
 |---|---|---|---|
@@ -352,7 +352,7 @@ def minimize_support(app, task, reader=None, facts=None, bind=None,
 
 估算和[跨问题精简](#九多个问题共用一份记忆)共用[证据并集搜索](framework/reduction.py)。估算阶段将 `Limits.search_limit` 按候选组合数平分，预算不足时沿用已找到的组合或逐目标选取的初始估计。构造候选、估算顺序与实际选证分别受限。估计不参与最终评分，也不能证明最优。`max_trials=1` 时可以第一步就试到联合替换，仍要查看 `comparison.status` 和 `comparison.optimal`。
 
-运行 `python -m lantern.agnes_experiment --mode minimal --split-rules` 可[复现独立登记两条备用规则的对照](AGNES_EXPERIMENT.md#只够试一次的封签对照)。[结构测试](test_minimal.py)还对三个目标、两项可替换观察、两种新增上限构成的 98 组小问题独立穷举了所有原始观察子集。
+运行 `python -m lantern.agnes_experiment --mode minimal --split-rules` 可[复现独立登记两条备用规则的对照](AGNES_EXPERIMENT.md#只够试一次的封签对照)。[结构测试](tests/test_minimal.py)还对三个目标、两项可替换观察、两种新增上限构成的 98 组小问题独立穷举了所有原始观察子集。
 
 ### 选择下一步追问
 
@@ -490,7 +490,7 @@ assert selected.result.answers["books"] == 132
 | `lost_checks`、`lost_bypasses`、`lost_confirmations` | 分别列出精简后失去上述配对、失去最后一条可用绕开路径、停用前提后失去双来源核实的目标。只报告已确认的损失 |
 | `dormant`、`unavailable`、`unread` | 原核查中有读数但精简时搁置的观察、记录为未知的观察、未读的缺失项 |
 
-[R17 离线回放测试](test_premises.py)预先登记四个观察，复用[此前模型摘录](AGNES_EXPERIMENT.md)的完整材料读数。精简后签收簿还可核对按箱换算，`lost_checks` 为空。但扫描记录已搁置，停用装箱前提后无法再由签收簿与扫描记录互证，`lost_confirmations` 包含 `books`。此时原结果仍是 132 册、3 页。
+[R17 离线回放测试](tests/test_premises.py)预先登记四个观察，复用[此前模型摘录](AGNES_EXPERIMENT.md)的完整材料读数。精简后签收簿还可核对按箱换算，`lost_checks` 为空。但扫描记录已搁置，停用装箱前提后无法再由签收簿与扫描记录互证，`lost_confirmations` 包含 `books`。此时原结果仍是 132 册、3 页。
 
 [诊断实现](framework/premises.py)只读核查记录，不调用读取器、模型或领域计算，不改答案、选路或预算。精简对象在内存中额外保留原核查的路径信息和未知项编号，默认导出不变。单独调用 `diagnosis.to_dict()` 会包含任务、前提声明和来源标识，不附带读数、引文或答案。停用前提只能说明路径依赖，不能证明前提为假。
 
@@ -544,7 +544,7 @@ assert gap.preservation.gaps[0].kind == "confirmation"
 
 **有答案但缺核对**　先看 `outcome.stop` 和 `outcome.reduction.plan`。出现 `needs_premise_check` 时，完整核查可能依然有答案，精简方案未获通过。`preservation.gaps` 区分 `missing` 和 `unknown`，列出目标、前提、要求种类及可补的原始观察。`follow_up` 只提示实际尝试过的路径中缺失的观察，`complete=False` 表示补读后仍须核实。若只缺原件登记，重读数值无助于判断，不生成虚构的追问。搜索预算中断或新增观察上限生效时，停止原因会保留相应限制。
 
-`session.distill()` 默认保留所有已通过精简的问题及其要求。`saved.replay(task)` 重新核查这些要求，`saved.without(axis).premise_gaps` 列出遮住该项后丢失的核对能力。[R17 回放](test_premises.py)中，签收簿、箱数和模板行数足以回答两题并核对换算。要脱离装箱前提再用两份记录互证，必须唤醒第 4 项扫描数。移除它仍能回答两题，但失去了脱离换算后的双来源核实。
+`session.distill()` 默认保留所有已通过精简的问题及其要求。`saved.replay(task)` 重新核查这些要求，`saved.without(axis).premise_gaps` 列出遮住该项后丢失的核对能力。[R17 回放](tests/test_premises.py)中，签收簿、箱数和模板行数足以回答两题并核对换算。要脱离装箱前提再用两份记录互证，必须唤醒第 4 项扫描数。移除它仍能回答两题，但失去了脱离换算后的双来源核实。
 
 ### 按实际核查缺口追问
 
@@ -786,13 +786,11 @@ assert checked.status in ("validated", "validation_conflict", "insufficient_supp
 
 要把多个关系树放进有限条件预算，可用 `reduction.candidate(key, value, cost)` 登记候选，再交给 `plan_conditions(candidates, budget)`。`value` 必须来自冻结的拟合或验证材料，`cost` 由调用者明确给出。未验证、搜索未完成或方向冲突的候选会被暂缓。预算搜索未完成时不返回部分最优解，计划标记为不完整并保持空选择。规则见[条件预算约定](CONDITION_BUDGET_PROTOCOL.md)。
 
-条件预算也可以选择性接入已经准备好的复查报价。`ConditionReviewLink(offer, candidate, question=None)` 用报价在 `ReviewBatch.offers` 中的索引建立唯一映射，`question` 若给出则必须与报价问题完全一致。`batch.plan_conditions(budget, links)` 只用候选的 `value` 排列已映射的报价，实际读取成本仍由 `ReviewOffer.cost` 决定。它不调用读取器，也不修改调查答案。已缓存的报价继续零成本入选，未映射的付费报价不会混入条件排序。映射错误或精确分配超过搜索上限时默认返回 `batch.plan(budget)`，传入 `fallback=False` 才会返回严格的空付费选择并保留失败原因。
+条件预算也可以选择性接入已经准备好的复查报价。`batch.link(offer, candidate, question=None)` 会把候选指纹、来源范围、批次指纹和复查路径指纹绑定到报价。`question` 省略时自动绑定当前报价问题，显式传入时必须逐字一致。`batch.plan_conditions(budget, links)` 只用候选的 `value` 排列已映射的报价，实际读取成本仍由 `ReviewOffer.cost` 决定。它不调用读取器，也不修改调查答案。已缓存的报价继续零成本入选，未映射的付费报价不会混入条件排序。映射错误或精确分配超过搜索上限时默认返回 `batch.plan(budget)`，结果公开 `strategy="review"`、`fallback=True` 和稳定的 `fallback_reason`。传入 `fallback=False` 才会返回严格的空付费选择并保留失败原因。需要保留事先规划的复查目标时，可以传入同一批次的 `fallback_plan`。
 
 ~~~python
-from lantern import ConditionReviewLink
-
 links = tuple(
-    ConditionReviewLink(i, reduction.candidate(key, value))
+    batch.link(i, reduction.candidate(key, value))
     for i, (key, value) in enumerate((('near', 3), ('far', 2)))
 )
 plan = batch.plan_conditions(1, links)
@@ -974,9 +972,9 @@ def keep_questions(session, first, second, max_axes):
 
 ## 离线测试
 
-从仓库根目录运行 `python -m unittest discover -s lantern -t . -p "test_*.py"`。回放测试使用保存在 Markdown 中的合成材料读数。此前的专用搜索和实验模块保留为独立能力，主循环不依赖它们的结果。
+从仓库根目录运行 `python -m unittest discover -s lantern/tests -t . -p "test_*.py"`。回放测试使用保存在 Markdown 中的合成材料读数。此前的专用搜索和实验模块保留为独立能力，主循环不依赖它们的结果。
 
-- 规则与核查覆盖[框架](test_framework.py)、[选路](test_inquiry.py)、[结构审视](test_reflection.py)和[纯运算复用](test_check_reuse.py)。
-- 迭代策略覆盖[自动试用](test_evolution.py)、[联合搜索](test_joint.py)、[多轮审视](test_adaptive.py)、[路径替换](test_minimal.py)和[追问选择](test_followup.py)。
-- 记忆与复算覆盖[连续提问](test_session.py)、[跨问题精简](test_distillation.py)和[结构精简](test_reduction.py)。
-- 模型接口覆盖[接入](test_agnes.py)和[实调回放](test_agnes_experiment.py)。
+- 规则与核查覆盖[框架](tests/test_framework.py)、[选路](tests/test_inquiry.py)、[结构审视](tests/test_reflection.py)和[纯运算复用](tests/test_check_reuse.py)。
+- 迭代策略覆盖[自动试用](tests/test_evolution.py)、[联合搜索](tests/test_joint.py)、[多轮审视](tests/test_adaptive.py)、[路径替换](tests/test_minimal.py)和[追问选择](tests/test_followup.py)。
+- 记忆与复算覆盖[连续提问](tests/test_session.py)、[跨问题精简](tests/test_distillation.py)和[结构精简](tests/test_reduction.py)。
+- 模型接口覆盖[接入](tests/test_agnes.py)和[实调回放](tests/test_agnes_experiment.py)。

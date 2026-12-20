@@ -2,7 +2,7 @@
 
 **最后排除一个解释的那一问，未必是最值得重新检查的那一问。** 在这条酒样上，第三问排除了最后一条类别 2 的记录。可是只搁置第三问，类别 2 只回来 1 条。只搁置第一问，类别 2 会回来 25 条。
 
-[框架接口](FRAMEWORK.md#复查一致票) · [实现](framework/challenge.py) · [结构测试](test_challenge.py) · [检验程序](review_study.py)
+[框架接口](FRAMEWORK.md#复查一致票) · [实现](framework/challenge.py) · [结构测试](tests/test_challenge.py) · [检验程序](review_study.py)
 
 ## 两种回看
 

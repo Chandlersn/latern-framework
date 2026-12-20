@@ -80,7 +80,7 @@ print(new.read({"右距": 11}.__getitem__, known=known, budget=1))
 
 ~~~powershell
 & 'D:/Python312/python.exe' -B -m lantern.audit_study
-& 'D:/Python312/python.exe' -B -m unittest discover
+& 'D:/Python312/python.exe' -B -m unittest discover -s lantern/tests -t .
 ~~~
 
 本轮能检验的是有限空间的答案稳定性、前提变化和校准行为。关于不同知识体系最终是否会汇聚到同一种认知状态，实验没有给出普遍结论。

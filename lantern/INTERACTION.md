@@ -2,7 +2,7 @@
 
 **有时可以。** 一条有 3,702 个测试对象的路径上，观察距离和原判断的误判率之间的关系，随角度分组改变了方向。两份新材料的主比较结果却一好一坏。现有证据支持把交互列为可检验的候选，尚不足以让它自动取代更简单的解释。
 
-[事先约定](INTERACTION_PROTOCOL.md) · [算法](framework/interaction.py) · [接口](FRAMEWORK.md#不增加读取的重新投影) · [检验程序](interaction_study.py) · [结构测试](test_interaction.py)
+[事先约定](INTERACTION_PROTOCOL.md) · [算法](framework/interaction.py) · [接口](FRAMEWORK.md#不增加读取的重新投影) · [检验程序](interaction_study.py) · [结构测试](tests/test_interaction.py)
 
 ## 一个具体的发现
 
@@ -130,4 +130,4 @@
 | `python -m lantern.interaction_study --trace` | 另输出逐条的分组依据、格内计数、估计和最终标签，输出量很大 |
 | `python -m lantern.interaction_study --paired` | 复算两组合成读数 |
 | `python -m lantern.interaction_study --live` | 由 Agnes 摘录合成材料，最多四次请求，可能产生费用 |
-| `python -m unittest lantern.test_interaction` | 构造反例、相加约束、验证反转、来源和读取隔离 |
+| `python -m unittest lantern.tests.test_interaction` | 构造反例、相加约束、验证反转、来源和读取隔离 |

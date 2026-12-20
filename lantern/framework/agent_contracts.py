@@ -131,6 +131,9 @@ class DynamicModuleSpec(Exportable):
     auto_plug: bool = True
     metadata: Mapping = field(default_factory=dict)
     rules: tuple[Rule, ...] = field(default=(), repr=False, metadata={"private": True})
+    source: str = "local"
+    cost: int = 1
+    risk: str = "low"
 
     def __post_init__(self):
         name(self.module_id)
@@ -142,6 +145,11 @@ class DynamicModuleSpec(Exportable):
             raise TypeError("module priority must be an integer")
         if type(self.auto_plug) is not bool:
             raise TypeError("module auto_plug must be a boolean")
+        name(self.source)
+        if type(self.cost) is not int or self.cost < 1:
+            raise ValueError("module cost must be a positive integer")
+        if self.risk not in ("low", "medium", "high", "critical"):
+            raise ValueError("module risk must be low, medium, high or critical")
         if any(not isinstance(tool, ToolSpec) for tool in self.tools):
             raise TypeError("module tools must contain ToolSpec values")
         if any(not isinstance(axis, Axis) for axis in self.axes):
@@ -212,6 +220,10 @@ class DynamicModuleInfo(Exportable):
     active_tools: tuple[str, ...] = ()
     active_axes: tuple[str, ...] = ()
     active_rules: tuple[str, ...] = ()
+    approved: bool = False
+    approval_reason: str | None = None
+    approval_actor: str | None = None
+    approval_credential_digest: str | None = None
 
     def __post_init__(self):
         if not isinstance(self.spec, DynamicModuleSpec):
@@ -220,8 +232,21 @@ class DynamicModuleInfo(Exportable):
             raise ValueError("unknown module state")
         if type(self.requested) is not bool:
             raise TypeError("module requested must be a boolean")
+        if type(self.approved) is not bool:
+            raise TypeError("module approved must be a boolean")
         if self.reason is not None and (not isinstance(self.reason, str) or not self.reason.strip()):
             raise ValueError("module reason must be non-empty text")
+        if self.approval_reason is not None and (
+                not isinstance(self.approval_reason, str) or not self.approval_reason.strip()):
+            raise ValueError("module approval reason must be non-empty text")
+        if self.approval_actor is not None:
+            name(self.approval_actor)
+        if self.approval_credential_digest is not None:
+            if (not isinstance(self.approval_credential_digest, str)
+                    or len(self.approval_credential_digest) != 64
+                    or any(character not in "0123456789abcdef"
+                           for character in self.approval_credential_digest)):
+                raise ValueError("module approval credential digest must be a SHA-256 hex string")
         object.__setattr__(self, "active_tools", names(self.active_tools))
         object.__setattr__(self, "active_axes", names(self.active_axes))
         object.__setattr__(self, "active_rules", names(self.active_rules))

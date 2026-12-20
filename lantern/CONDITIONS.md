@@ -4,7 +4,7 @@
 
 关系已经从原始读数中投影出来后，灯笼骨架还能缩短吗。某个条件可能改变关系的幅度，另一个条件可能决定关系的方向。把两者都删掉会让相反分支被平均，保留两者又增加了查看成本。本轮固定原来的切分和关系表，只研究怎样表达同一个结果。
 
-[条件精简检验约定](CONDITIONS_PROTOCOL.md)先于数据写定。代码在[conditions.py](framework/conditions.py)，实验入口是[condition_study.py](condition_study.py)，结构检查在[test_conditions.py](test_conditions.py)和[test_condition_study.py](test_condition_study.py)。
+[条件精简检验约定](CONDITIONS_PROTOCOL.md)先于数据写定。代码在[conditions.py](framework/conditions.py)，实验入口是[condition_study.py](condition_study.py)，结构检查在[tests/test_conditions.py](tests/test_conditions.py)和[tests/test_condition_study.py](tests/test_condition_study.py)。
 
 ## 三种保留要求
 

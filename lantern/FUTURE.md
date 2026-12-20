@@ -131,7 +131,7 @@
 
 这些数据在前几轮用过。实验没有计入维护题库、查表以及实际移动装置的成本。三种回答都假定准确。大题库下精确搜索可能很慢，识别结果只适用于声明的候选范围。
 
-在项目根目录执行 `python -m lantern.future_study` 重建本文，执行 `python -m unittest discover` 运行测试。以下示例只用编号回答，证据不足时返回 `None`。
+在项目根目录执行 `python -m lantern.future_study` 重建本文，执行 `python -m unittest discover -s lantern/tests -t .` 运行测试。以下示例只用编号回答，证据不足时返回 `None`。
 
 ~~~python
 from lantern import ThresholdSpace
@@ -144,4 +144,4 @@ assert book.compare(book.encode(1), 2) is None
 assert book.compare(book.encode(1), 2, lambda: 1) == -1
 ~~~
 
-[阈值分组](future.py) · [选题搜索](separation.py) · [实验代码](future_study.py) · [穷举对照与测试](test_future.py) · [返回目录](README.md)
+[阈值分组](future.py) · [选题搜索](separation.py) · [实验代码](future_study.py) · [穷举对照与测试](tests/test_future.py) · [返回目录](README.md)

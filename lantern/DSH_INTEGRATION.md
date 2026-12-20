@@ -48,7 +48,11 @@ discovered → staged → plugged → loading → active
 `lantern/framework/dynamic_modules.py` 现在提供动态模块和目录对象，`lantern/framework/agent.py` 保留兼容门面。
 
 - `DynamicModuleSpec` 声明版本、依赖、能力、权限、只读工具、轴贡献、规则贡献和自动插入策略
+- `DynamicModuleSpec.source`、`cost` 和 `risk` 为审批策略提供可审计的模块边界
 - `DynamicModuleManager.discover()` 登记候选模块，不立即执行模块代码
+- `DynamicModuleManager(require_approval=True)` 让候选模块在显式 `approve()` 前保持 `pending`
+- `approval_policy` 可根据来源、成本和风险决定是否进入审批等待
+- `approval_authorizer` 可在显式 `approve()` 前验证审批主体和凭据
 - `plug()` 自动加载依赖，缺依赖时保留 `pending`
 - `ensure_tool()` 在 Agent 提案引用未知工具时按需唤醒能够提供该工具的模块
 - `ensure_axis()` 在投影选择某根轴时按需唤醒能够提供该轴的模块
@@ -64,6 +68,9 @@ discovered → staged → plugged → loading → active
 - `export_state()` 只导出模块生命周期、版本、请求状态和隔离原因，不导出处理器或可执行规则
 - `restore_state()` 要求同版本模块已重新发现，并通过正常生命周期重新校验后才恢复活动状态
 - `restore_state()` 校验模块事件序号、代次单调性、生命周期前后状态和热替换版本边界
+- `approve()` 通过明确调用授予激活资格，`revoke_approval()` 先撤销贡献再进入隔离状态
+- `export_state()` 记录审批状态、主体、凭据摘要、理由、来源、成本和风险，`restore_state()` 重新校验这些字段
+- `unplug_async()`、`sleep_async()` 和 `quarantine_async()` 在异步 disposer 完成后再撤销贡献
 - `JsonStateStore` 以原子替换和 SHA-256 摘要保存公开状态，检测文件损坏后拒绝回读
 - `AgentRuntime.export_bundle()` 与 `restore_bundle()` 把 Agent 状态和动态模块状态作为一个恢复单元校验
 - `AgentRuntime.project()` 在能力唤醒后编译领域快照并运行一次投影，把状态和结果写入 Agent 事件流
@@ -104,9 +111,7 @@ Agent 第一次提出 `time.read` 时，模块才会被插入。调用 `modules.
 
 ## 5. 后续迭代
 
-1. 让任务权限和用户审批参与模块 stage，覆盖成本和来源检查。
-2. 为统一恢复入口增加用户审批、来源和成本检查。
-3. 添加真正的异步 disposer 适配层，保持卸载顺序和当前 Agent 轮次的安全边界。
-4. 在固定数据集上比较静态轴库、按需插拔和休眠唤醒三种路由成本。
+1. 接入外部身份验证和授权策略，并让恢复后的模块默认重新审批。
+2. 在固定数据集上比较静态轴库、按需插拔和休眠唤醒三种路由成本。
 
 验收重点是模块变化能够被观察、回放和拒绝。自动插入不能绕过权限，自动卸载不能留下旧工具，依赖恢复必须能够唤醒原本处于 `pending` 的能力。

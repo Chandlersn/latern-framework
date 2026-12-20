@@ -4,7 +4,7 @@
 
 按容易出错的程度，甲在前。按现有追问能揭示的错误数，乙在前。框架在读取下一项之前作出选择。这个小例子验证了两种分配方法确实能够作出不同选择。[Agnes 实调](AGNES_EXPERIMENT.md#只有一次额外读取)的三次请求依次摘录甲的第一项、乙的第一项、乙的第二项。
 
-[接入与代价设置](FRAMEWORK.md#跨对象分配复查预算) · [分配算法](framework/budget.py) · [结构测试](test_budget.py) · [复现程序](budget_study.py)
+[接入与代价设置](FRAMEWORK.md#跨对象分配复查预算) · [分配算法](framework/budget.py) · [结构测试](tests/test_budget.py) · [复现程序](budget_study.py)
 
 ## 何时继续，何时暂缓
 

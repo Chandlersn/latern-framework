@@ -73,5 +73,5 @@ print(option.model.predict({"喙长": 41, "喙深": 20, "鳍长": 203, "体重":
 
 ~~~powershell
 & 'D:/Python312/python.exe' -B -m lantern.balance_study
-& 'D:/Python312/python.exe' -B -m unittest discover
+& 'D:/Python312/python.exe' -B -m unittest discover -s lantern/tests -t .
 ~~~

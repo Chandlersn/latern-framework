@@ -1,5 +1,7 @@
 """Domain-independent contracts. Model output is data, never an executable rule."""
 
+import hashlib
+import json
 from dataclasses import dataclass, field, fields, is_dataclass
 from math import isfinite
 from types import MappingProxyType
@@ -38,6 +40,29 @@ def scalar(value):
 
 def frozen(mapping):
     return MappingProxyType(dict(mapping))
+
+
+def fingerprint(value):
+    """Return a deterministic, non-reversible identity for public structure."""
+    def normalize(item):
+        if is_dataclass(item) and not isinstance(item, type):
+            return {f.name: normalize(getattr(item, f.name))
+                    for f in fields(item) if not f.metadata.get("private")}
+        if isinstance(item, Mapping):
+            return {str(k): normalize(v) for k, v in sorted(item.items(), key=lambda pair: str(pair[0]))}
+        if isinstance(item, (tuple, list)):
+            return [normalize(v) for v in item]
+        if isinstance(item, (set, frozenset)):
+            return sorted((normalize(v) for v in item), key=repr)
+        if isinstance(item, (str, int, float, bool)) or item is None:
+            return item
+        if hasattr(item, "to_dict"):
+            return normalize(item.to_dict())
+        return repr(item)
+
+    payload = json.dumps(normalize(value), ensure_ascii=False, sort_keys=True,
+                         separators=(",", ":"), allow_nan=False)
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
 def origin_map(mapping):

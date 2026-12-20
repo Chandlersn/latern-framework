@@ -92,5 +92,5 @@ print(answer.conclusion, answer.trace)
 ~~~powershell
 & 'D:/Python312/python.exe' -B -m lantern.cycle_study
 & 'D:/Python312/python.exe' -B -m lantern.cycle_report
-& 'D:/Python312/python.exe' -B -m unittest discover
+& 'D:/Python312/python.exe' -B -m unittest discover -s lantern/tests -t .
 ~~~

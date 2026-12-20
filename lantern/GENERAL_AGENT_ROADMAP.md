@@ -210,13 +210,13 @@ ActionResult
 
 下一轮建议继续补齐阶段 A 的审批和来源边界。
 
-1. 为动态模块 stage 接入用户审批、权限、来源和成本检查
-2. 增加模块异步 disposer 与 Agent 轮次边界的适配
+1. 接入外部身份验证和授权策略，并让恢复后的模块默认重新审批
+2. 在固定数据集上比较静态轴库、按需插拔和休眠唤醒三种路由成本
 3. 在固定数据集上比较静态轴库、按需插拔和休眠唤醒三种路由成本
 4. 将真实模型请求纳入固定评估矩阵，记录引文通过率、回退和 token 成本
 5. 保持现有 `Lantern.run`、`ReviewBatch.plan` 和条件精简接口不变
 
-阶段 A 的运行时骨架、输入 schema、状态回读、投影桥、原子状态存储、Agent 与模块 bundle 恢复、动态模块事件完整性、公开投影回放记录和统一状态存储入口已经具备。Agnes 已通过 `AgentRuntime.project()` 完成最小真实模型接入，用户审批、文件写入和 Git 操作仍待接入，随后再接入多 Agent 调度和固定数据集评估。
+阶段 A 的运行时骨架、输入 schema、状态回读、投影桥、原子状态存储、Agent 与模块 bundle 恢复、动态模块事件完整性、公开投影回放记录、统一状态存储入口、基础用户审批边界、来源成本风险策略、bundle 审批审计和异步 disposer 已经具备。Agnes 已通过 `AgentRuntime.project()` 完成最小真实模型接入，外部身份验证、文件写入和 Git 操作仍待接入，随后再接入多 Agent 调度和固定数据集评估。
 
 ## 八、DSH 自动插拔接入
 
@@ -269,7 +269,7 @@ Agent 执行和核查
 
 ### 已实现的第一版
 
-- `DynamicModuleSpec` 声明模块版本、依赖、能力、权限和只读工具
+- `DynamicModuleSpec` 声明模块版本、依赖、能力、权限、只读工具以及来源、成本和风险
 - `DynamicModuleManager` 提供 discover、plug、ensure_tool、unplug、sleep、quarantine、recover 和 reload
 - `DynamicAxisCatalog` 让模块拥有的灯笼轴随模块一起登记、休眠和撤销
 - `DynamicRuleCatalog` 让模块拥有的 Lantern 规则随模块一起登记、休眠和撤销
@@ -285,6 +285,5 @@ Agent 执行和核查
 
 ### 下一步实现
 
-1. 将用户审批接入模块 stage，覆盖权限、依赖、成本和来源检查。
-2. 在统一 bundle 恢复入口增加用户审批、来源和成本检查。
-3. 增加异步 disposer 适配层，保持卸载顺序和 Agent 轮次边界。
+1. 接入外部身份验证和授权策略，并让恢复后的模块默认重新审批。
+2. 在固定数据集上比较静态轴库、按需插拔和休眠唤醒三种路由成本。
