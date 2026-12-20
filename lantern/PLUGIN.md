@@ -64,6 +64,7 @@ response = plugin.project(request)
 - `ProjectionRequest` 描述主题、目标、轴、材料、限制和模块选择
 - `ProjectionResponse` 返回 Lantern 结果、插件清单和运行 bundle
 - `ProjectionPlugin.project()` 是宿主 Agent 的主要调用入口
+- `ProjectionPlugin.save_bundle()` 通过 `JsonStateStore` 保存可回放运行状态
 
 这组契约可以直接封装为 Python 插件，也可以映射到 stdio、HTTP 或 MCP 的 JSON 请求。未来的宿主适配器只需要转换任务和材料，不需要重复实现轴选择、证据链和验证机制。
 

@@ -1,11 +1,13 @@
 """Host-neutral ProjectionPlugin contract tests."""
 
 import unittest
+from tempfile import TemporaryDirectory
 
 from ..core import Axis
 from ..framework import (AxisSpec, DynamicAxisCatalog, DynamicModuleManager,
                          DynamicModuleSpec, PluginManifest, ProjectionPlugin,
-                         ProjectionRequest, ProjectionResponse, ReadOnlyToolRegistry)
+                         ProjectionRequest, ProjectionResponse, JsonStateStore,
+                         ReadOnlyToolRegistry)
 
 
 class ProjectionPluginTests(unittest.TestCase):
@@ -24,9 +26,18 @@ class ProjectionPluginTests(unittest.TestCase):
         self.assertEqual(response.status, "resolved")
         self.assertEqual(response.result.answers, {"amount": 3})
         self.assertEqual(response.manifest.plugin_id, "lantern.projection")
+        self.assertIsNotNone(response.projection_id)
+        self.assertEqual(response.claims[0]["status"], "verified")
+        self.assertEqual(response.evidence[0]["value"], 3)
         self.assertIn("agent", response.bundle)
         self.assertNotIn("documents", request.to_dict())
         self.assertNotIn("facts", request.to_dict())
+
+        with TemporaryDirectory() as state_dir:
+            store = JsonStateStore(state_dir)
+            target = plugin.save_bundle(response, store, "plugin-demo")
+            self.assertTrue(target.is_file())
+            self.assertEqual(store.load("plugin-demo"), response.to_dict()["bundle"])
 
     def test_callable_model_provider_is_bound_to_document_adapters(self):
         calls = []

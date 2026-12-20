@@ -126,6 +126,7 @@ Kernel 只接受显式的 facts、reader、proposer 和 limits。模型响应不
 - `PluginManifest` 描述插件身份、版本、能力和权限
 - `ProjectionRequest` 描述主题、目标、轴、材料、限制和动态模块选择
 - `ProjectionPlugin` 统一显式领域和 DSH 动态领域的执行入口
+- `ProjectionPlugin.save_bundle()` 通过 `JsonStateStore` 保存宿主选择的运行状态
 - `ProjectionResponse` 返回 `Result`、插件清单和运行 bundle
 - `framework.adapters` 约束文本 reader 和模型 proposer
 - `framework.agnes` 是可选的 Agnes provider

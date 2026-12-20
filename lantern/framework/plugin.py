@@ -194,6 +194,33 @@ class ProjectionResponse(Exportable):
     def status(self):
         return self.result.status
 
+    @property
+    def projection_id(self):
+        """Return the recorded projection identity when one exists."""
+        agent = self.bundle.get("agent", {})
+        events = agent.get("events", ()) if isinstance(agent, Mapping) else ()
+        for event in reversed(events):
+            if not isinstance(event, Mapping) or event.get("kind") != "projection_completed":
+                continue
+            payload = event.get("payload", {})
+            if isinstance(payload, Mapping):
+                return payload.get("projection_id")
+        return None
+
+    @property
+    def evidence(self):
+        """Return public evidence records without exposing source material."""
+        agent = self.bundle.get("agent", {})
+        values = agent.get("evidence", ()) if isinstance(agent, Mapping) else ()
+        return tuple(values)
+
+    @property
+    def claims(self):
+        """Return public derived claims produced by the projection."""
+        agent = self.bundle.get("agent", {})
+        values = agent.get("claims", ()) if isinstance(agent, Mapping) else ()
+        return tuple(values)
+
 
 class ProjectionPlugin:
     """Load Lantern as a projection capability inside an existing Agent.
@@ -225,6 +252,17 @@ class ProjectionPlugin:
     def describe(self):
         """Return the manifest as JSON-compatible public data."""
         return self.manifest.to_dict()
+
+    @staticmethod
+    def save_bundle(response, store, key):
+        """Persist a response bundle through the standard JSON state store."""
+        from .state_store import JsonStateStore
+
+        if not isinstance(response, ProjectionResponse):
+            raise TypeError("response must be a ProjectionResponse")
+        if not isinstance(store, JsonStateStore):
+            raise TypeError("store must be a JsonStateStore")
+        return store.save(key, response.to_dict()["bundle"])
 
     @staticmethod
     def _adapters(model, task, documents):
