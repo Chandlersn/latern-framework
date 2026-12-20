@@ -210,6 +210,7 @@ Lantern 不取代行动 loop。它提供的是行动 loop 通常没有显式表�
     python -m lantern status --workspace . --state-dir .lantern/cli
     python -m lantern project --axis amount="what is the amount" --goal amount --fact amount=3
     uv run python -m lantern model-project --workspace . --document source=README.md --axis summary="what is this document about" --goal summary --model agnes-3.0-flash
+    uv run python -m lantern architecture
 
 CLI 提供只读 workspace 工具、本地确定性投影和 Agnes 结构化模型投影。模型调用前需要设置 `AGNES_API_KEY`，或者在 Windows 终端运行 `python -m lantern.agnes configure`。模型只读取显式文档并返回结构化观察，结果仍经过 Lantern 核查。审批记录会保存供审计，跨进程恢复默认重新授权。保存 bundle 的命令会在安全边界卸载活动模块。
 
@@ -228,6 +229,7 @@ Lantern 也可以作为投影插件装载到现有 Agent。宿主 Agent 提供�
     git diff --check
 
 - [框架与 Agent 详细接入指南](lantern/README.md)
+- [架构与模块规范](lantern/ARCHITECTURE.md)
 - [从哲学到工程应用](lantern/PHILOSOPHY_TO_ENGINEERING.md)
 - [理论实验与交叉关系](lantern/THEORY.md)
 - [设计与接入指南](lantern/FRAMEWORK.md)

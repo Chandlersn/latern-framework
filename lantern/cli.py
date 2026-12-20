@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import sys
 
+from .architecture import architecture_manifest
 from .core import Axis
 from .framework import (ActionProposal, AgnesClient, AgentRuntime, AgentTask,
                         DynamicModuleManager, DynamicModuleSpec, JsonStateStore,
@@ -245,6 +246,12 @@ def command_model_project(args):
     return 0 if response.status == "resolved" else 1
 
 
+def command_architecture(args):
+    """Print the canonical functional module map."""
+    _print_json(architecture_manifest())
+    return 0
+
+
 def build_parser():
     parser = argparse.ArgumentParser(prog="python -m lantern", description=__doc__)
 
@@ -315,6 +322,8 @@ def build_parser():
     model_project.add_argument(
         "--document", action="append", required=True, metavar="SOURCE=PATH",
         help="UTF-8 document relative to workspace, repeat for multiple sources")
+    commands.add_parser(
+        "architecture", help="show the canonical module layers and boundaries")
     return parser
 
 
@@ -330,6 +339,7 @@ def main(argv=None):
             "run": command_run,
             "project": command_project,
             "model-project": command_model_project,
+            "architecture": command_architecture,
         }[args.command](args)
     except (KeyError, OSError, PermissionError, RuntimeError, TypeError, ValueError) as error:
         print(f"lantern: {error}", file=sys.stderr)

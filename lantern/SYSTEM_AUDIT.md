@@ -4,7 +4,7 @@
 
 ## 一、审查证据
 
-- `python -m unittest discover -s lantern/tests -t . -p "test_*.py" -q` 通过 526 个测试。
+- `python -m unittest discover -s lantern/tests -t . -p "test_*.py" -q` 通过 530 个测试。
 - `python -m compileall -q lantern` 通过。
 - `git diff --check` 通过。
 - 条件预算与复查接入有专门的构造测试，覆盖候选排序、映射错误回退和搜索上限回退。
@@ -34,6 +34,7 @@
 - `approval_authorizer` 已增加拒绝、放行和恢复后重新授权测试，恢复不会把旧批准直接当作新授权。
 - `python -m lantern` 已提供只读 CLI 的初始化、状态查看、模块列表、审批、单次工具执行、本地确定性投影和 Agnes 结构化模型投影，投影命令统一经过 `ProjectionPlugin`。
 - `ProjectionPlugin` 已提供宿主无关的清单、请求、响应和运行 bundle 契约，可复用 DSH 动态模块的自动装载和快照机制。
+- `python -m lantern architecture` 已输出与 `lantern/ARCHITECTURE.md` 对齐的功能层清单和依赖边界。
 - 动态模块已增加异步 disposer 适配和依赖卸载顺序测试。
 - `ConditionCandidate`、`ReviewBatch`、`ReviewOffer` 和 `ConditionReviewLink` 已增加候选、来源、批次和路径指纹测试，回退原因与原始复查目标也有回归覆盖。
 - 本轮新增投影证据契约、跨任务索引、轴规范、规则来源、轴质量反馈和质量门控测试。提交后仍需验证工作区干净，并保留旧状态恢复兼容。
@@ -167,7 +168,7 @@
 
 ### 阶段 0  固定当前基线
 
-整理当前工作区，确认所有新文件都属于主线，记录 526 个测试的结果，形成一个可回滚的提交。此阶段不改算法。若发现文件来源不明，先标记为待清理，不在实验中使用。
+整理当前工作区，确认所有新文件都属于主线，记录 530 个测试的结果，形成一个可回滚的提交。此阶段不改算法。若发现文件来源不明，先标记为待清理，不在实验中使用。
 
 ### 阶段 1  加固候选身份和回退审计
 

@@ -9,6 +9,7 @@ from .field_plan import FieldPlan
 from .reprojection import Question, Reprojection, Summary
 from .future import ThresholdBook, ThresholdSpace
 from .separation import QuestionBank
+from .architecture import architecture_manifest, layers_for
 from .framework import (Challenge, Contrast, Lantern, Task, Rule, Limits, Operator, Premise, PremiseRequirement,
                         Principle, ReviewPolicy, ConditionCandidate, ConditionGroup, ConditionOutcome,
                         ConditionPlan, ConditionReduction, ConditionTree, condition_candidate,
@@ -33,4 +34,5 @@ __all__ = ["Axis", "Case", "Decision", "Space", "Model", "Projection", "Record",
            "ReadOnlyToolRegistry", "AgentRuntime", "DynamicModuleSpec", "DynamicModuleManager",
            "DynamicModuleInfo", "DynamicModuleSnapshot", "ModuleEvent", "DynamicAxisCatalog",
            "DynamicRuleCatalog", "JsonStateStore", "ProjectionRecord", "PluginManifest",
-           "ProjectionRequest", "ProjectionResponse", "ProjectionPlugin"]
+           "ProjectionRequest", "ProjectionResponse", "ProjectionPlugin",
+           "architecture_manifest", "layers_for"]

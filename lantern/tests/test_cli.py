@@ -97,6 +97,12 @@ class LanternCliTests(unittest.TestCase):
             self.assertEqual(payload["model"], "fake-model")
             self.assertEqual(payload["projection"]["answers"], {"answer": "value"})
 
+    def test_architecture_prints_the_canonical_module_layers(self):
+        code, payload, errors = self.invoke("architecture")
+        self.assertEqual((code, errors), (0, ""))
+        self.assertEqual(payload["version"], "1")
+        self.assertIn("plugin", {layer["key"] for layer in payload["layers"]})
+
 
 if __name__ == "__main__":
     unittest.main()
