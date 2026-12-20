@@ -193,6 +193,7 @@ Lantern 不取代行动 loop。它提供的是行动 loop 通常没有显式表�
 | 条件候选预算 | conditions、budget、ReviewBatch.link |
 | 动态骨架 | DynamicModuleManager、DSH lifecycle |
 | 可回放身份 | candidate、source、batch、path、question fingerprints |
+| 投影证据 | EvidenceRecord、DerivedClaim、AgentState.evidence、AgentState.claims |
 | 运行时状态 | AgentState、AgentEvent、JsonStateStore |
 
 ## 从 CLI 观察运行时

@@ -8,13 +8,16 @@ from collections.abc import Mapping
 import re
 
 from ..core import Axis
-from .contracts import Exportable, Rule, frozen, name, names
+from .contracts import Exportable, Rule, fingerprint, frozen, name, names, scalar
 from .tool_schema import validate_schema_definition
 
 
 _PHASES = ("understand", "plan", "authorize", "act", "observe", "verify",
            "accepted", "revise", "ask_user", "pause", "fail")
 _RESULTS = ("completed", "blocked", "failed", "paused")
+_EVIDENCE_STATES = ("known", "unknown", "conflict", "outside")
+_EVIDENCE_LIFECYCLES = ("valid", "pending", "contradicted", "superseded")
+_CLAIM_STATES = ("candidate", "verified", "stale", "rejected")
 _MODULE_STATES = ("discovered", "staged", "plugged", "loading", "active",
                   "pending", "dormant", "quarantined", "failed", "unloading",
                   "unplugged", "retired")
@@ -281,6 +284,89 @@ class DynamicModuleSnapshot(Exportable):
 
 
 @dataclass(frozen=True)
+class EvidenceRecord(Exportable):
+    """A public description of one observation used by a projection.
+
+    The record stores provenance and a scalar observation value.  It does not
+    store raw model responses or executable readers.  A projection can be
+    replayed from the record's identity and the domain rules without treating
+    a previous answer as an independent fact.
+    """
+
+    evidence_id: str
+    task_id: str
+    subject: str
+    revision: str
+    axis: str
+    status: str
+    value: object = None
+    source: str | None = None
+    source_scope: str | None = None
+    projection_id: str | None = None
+    lifecycle: str = "valid"
+
+    def __post_init__(self):
+        for value in (self.evidence_id, self.task_id, self.subject, self.revision, self.axis):
+            name(value)
+        if self.status not in _EVIDENCE_STATES:
+            raise ValueError("unknown evidence state")
+        if self.lifecycle not in _EVIDENCE_LIFECYCLES:
+            raise ValueError("unknown evidence lifecycle")
+        if self.status != "unknown" and self.source is None:
+            raise ValueError("non-unknown evidence requires a source")
+        if self.status == "known":
+            scalar(self.value)
+        elif self.value is not None:
+            raise ValueError("non-known evidence cannot contain a value")
+        if self.source is not None:
+            name(self.source)
+        if self.source_scope is not None:
+            name(self.source_scope)
+        if self.projection_id is not None:
+            name(self.projection_id)
+
+    @property
+    def fingerprint(self):
+        return fingerprint(self)
+
+
+@dataclass(frozen=True)
+class DerivedClaim(Exportable):
+    """A result view that remains linked to evidence and approved rules."""
+
+    claim_id: str
+    task_id: str
+    subject: str
+    revision: str
+    projection_id: str
+    key: str
+    value: object
+    status: str
+    evidence_refs: tuple[str, ...] = ()
+    rule_refs: tuple[str, ...] = ()
+    source_scope: str | None = None
+    reason: str | None = None
+
+    def __post_init__(self):
+        for value in (self.claim_id, self.task_id, self.subject, self.revision,
+                      self.projection_id, self.key):
+            name(value)
+        if self.status not in _CLAIM_STATES:
+            raise ValueError("unknown claim state")
+        scalar(self.value)
+        object.__setattr__(self, "evidence_refs", names(self.evidence_refs))
+        object.__setattr__(self, "rule_refs", names(self.rule_refs))
+        if self.source_scope is not None:
+            name(self.source_scope)
+        if self.reason is not None:
+            name(self.reason)
+
+    @property
+    def fingerprint(self):
+        return fingerprint(self)
+
+
+@dataclass(frozen=True)
 class ActionProposal(Exportable):
     """A proposed tool call before authorization and execution."""
 
@@ -379,7 +465,11 @@ class AgentEvent(Exportable):
 
 @dataclass(frozen=True)
 class ProjectionRecord(Exportable):
-    """Public, evidence-free metadata for one Lantern projection."""
+    """Public metadata for one Lantern projection.
+
+    Evidence records and derived claims live on :class:`AgentState`.  This
+    record carries their references without embedding raw source text.
+    """
 
     projection_id: str
     task_id: str
@@ -394,6 +484,8 @@ class ProjectionRecord(Exportable):
     stale: bool = False
     result_digest: str = ""
     cycles: tuple[Mapping, ...] = ()
+    evidence_refs: tuple[str, ...] = field(default=(), metadata={"optional": True})
+    claim_refs: tuple[str, ...] = field(default=(), metadata={"optional": True})
     module_generation: int | None = None
     axis_generation: int | None = None
     rule_generation: int | None = None
@@ -417,6 +509,8 @@ class ProjectionRecord(Exportable):
         if not isinstance(self.cycles, (tuple, list)):
             raise TypeError("projection cycles must be a sequence")
         object.__setattr__(self, "cycles", tuple(_value(cycle) for cycle in self.cycles))
+        object.__setattr__(self, "evidence_refs", names(self.evidence_refs))
+        object.__setattr__(self, "claim_refs", names(self.claim_refs))
         for value, label in (
                 (self.module_generation, "module"), (self.axis_generation, "axis"),
                 (self.rule_generation, "rule"),
@@ -437,6 +531,8 @@ class AgentState(Exportable):
     pending: tuple[ActionProposal, ...] = ()
     results: tuple[ActionResult, ...] = ()
     events: tuple[AgentEvent, ...] = ()
+    evidence: tuple[EvidenceRecord, ...] = field(default=(), metadata={"optional": True})
+    claims: tuple[DerivedClaim, ...] = field(default=(), metadata={"optional": True})
 
     def __post_init__(self):
         if not isinstance(self.task, AgentTask):
@@ -451,6 +547,31 @@ class AgentState(Exportable):
             raise TypeError("results must contain ActionResult values")
         if any(not isinstance(x, AgentEvent) for x in self.events):
             raise TypeError("events must contain AgentEvent values")
+        if any(not isinstance(x, EvidenceRecord) for x in self.evidence):
+            raise TypeError("evidence must contain EvidenceRecord values")
+        if any(not isinstance(x, DerivedClaim) for x in self.claims):
+            raise TypeError("claims must contain DerivedClaim values")
+        evidence_ids = tuple(record.evidence_id for record in self.evidence)
+        claim_ids = tuple(claim.claim_id for claim in self.claims)
+        if len(set(evidence_ids)) != len(evidence_ids):
+            raise ValueError("evidence ids must be unique")
+        if len(set(claim_ids)) != len(claim_ids):
+            raise ValueError("claim ids must be unique")
+        if any(record.task_id != self.task.task_id for record in self.evidence):
+            raise ValueError("evidence belongs to another task")
+        if any(claim.task_id != self.task.task_id for claim in self.claims):
+            raise ValueError("claim belongs to another task")
+        if any(not set(claim.evidence_refs).issubset(evidence_ids) for claim in self.claims):
+            raise ValueError("claim references unknown evidence")
+        for event in self.events:
+            if event.kind != "projection_completed" or "projection_id" not in event.payload:
+                continue
+            event_evidence = names(event.payload.get("evidence_refs", ()))
+            event_claims = names(event.payload.get("claim_refs", ()))
+            if not set(event_evidence).issubset(evidence_ids):
+                raise ValueError("projection event references unknown evidence")
+            if not set(event_claims).issubset(claim_ids):
+                raise ValueError("projection event references unknown claims")
 
     @classmethod
     def from_dict(cls, payload, *, task=None):
@@ -458,7 +579,8 @@ class AgentState(Exportable):
         if not isinstance(payload, Mapping):
             raise TypeError("agent state payload must be a mapping")
         required = {"task", "phase", "spent", "pending", "results", "events"}
-        if set(payload) != required:
+        optional = {"evidence", "claims"}
+        if not required.issubset(payload) or not set(payload).issubset(required | optional):
             raise ValueError("agent state payload has an unexpected shape")
         saved_task = AgentTask(**payload["task"])
         if task is not None:
@@ -478,6 +600,10 @@ class AgentState(Exportable):
         pending = tuple(ActionProposal(**item) for item in records("pending"))
         results = tuple(ActionResult(**item) for item in records("results"))
         events = tuple(AgentEvent(**item) for item in records("events"))
+        evidence = tuple(EvidenceRecord(**item) for item in records("evidence")) \
+            if "evidence" in payload else ()
+        claims = tuple(DerivedClaim(**item) for item in records("claims")) \
+            if "claims" in payload else ()
         if any(proposal.task_id != task.task_id for proposal in pending):
             raise ValueError("pending action belongs to another task")
         if any(event.task_id != task.task_id for event in events):
@@ -485,21 +611,34 @@ class AgentState(Exportable):
         if tuple(event.sequence for event in events) != tuple(range(len(events))):
             raise ValueError("agent event sequence is not contiguous")
         projection_fields = set(ProjectionRecord.__dataclass_fields__)
+        evidence_ids = {record.evidence_id for record in evidence}
+        claim_ids = {claim.claim_id for claim in claims}
         for event in events:
             if event.kind != "projection_completed" or "projection_id" not in event.payload:
                 continue
-            if not projection_fields.issubset(event.payload):
+            missing_projection_fields = projection_fields.difference(event.payload)
+            if missing_projection_fields.difference({"evidence_refs", "claim_refs"}):
                 raise ValueError("projection event record is incomplete")
             try:
-                ProjectionRecord(**{key: event.payload[key] for key in projection_fields})
+                ProjectionRecord(**{
+                    key: event.payload.get(key, ())
+                    for key in projection_fields
+                })
             except (TypeError, ValueError) as error:
                 raise ValueError("projection event record is invalid") from error
             if event.payload.get("projection_spent") != event.payload["spent"]:
                 raise ValueError("projection event spent values do not match")
+            event_evidence = names(event.payload.get("evidence_refs", ()))
+            event_claims = names(event.payload.get("claim_refs", ()))
+            if not set(event_evidence).issubset(evidence_ids):
+                raise ValueError("projection event references unknown evidence")
+            if not set(event_claims).issubset(claim_ids):
+                raise ValueError("projection event references unknown claims")
         if type(payload["spent"]) is not int or payload["spent"] < 0:
             raise ValueError("restored state spent must be a non-negative integer")
         if task.budget is not None and payload["spent"] > task.budget:
             raise ValueError("restored state exceeds the task budget")
-        return cls(task, payload["phase"], payload["spent"], pending, results, events)
+        return cls(task, payload["phase"], payload["spent"], pending, results, events,
+                   evidence, claims)
 
 

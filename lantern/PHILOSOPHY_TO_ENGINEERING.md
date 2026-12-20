@@ -271,22 +271,23 @@ Lantern 中的知识库首先是投影证据层。它描述投影使用了什么
 
 ### 6.1 证据账本
 
-证据记录保存原始材料或带来源的观察。
+证据记录保存带来源的观察描述。原始材料仍由读取器或外部材料库保管，公开状态只保存能支撑回放的标量值、来源范围和生命周期。
 
     EvidenceRecord {
         evidence_id
+        task_id
         subject
-        material_revision
-        axis_key
+        revision
+        axis
+        status
         value
         source
         source_scope
-        observed_at
-        status
-        uncertainty
+        projection_id
+        lifecycle
     }
 
-status 用来区分 valid、pending、contradicted 和 superseded。新材料不能静默覆盖旧材料，冲突需要进入验证流程。
+status 描述本次观察是 known、unknown、conflict 还是 outside。lifecycle 描述证据当前是 valid、pending、contradicted 还是 superseded。新材料不能静默覆盖旧材料，冲突需要进入验证流程。
 
 ### 6.2 投影记录
 
@@ -295,13 +296,14 @@ status 用来区分 valid、pending、contradicted 和 superseded。新材料不
     ProjectionRecord {
         projection_id
         task_id
+        subject
+        revision
         domain_version
-        selected_axes
-        input_evidence_ids
-        rules
-        module_snapshot
-        output
-        validation
+        status
+        answers
+        cycles
+        evidence_refs
+        claim_refs
         result_digest
         stale
     }
@@ -314,12 +316,16 @@ status 用来区分 valid、pending、contradicted 和 superseded。新材料不
 
     DerivedClaim {
         claim_id
+        task_id
+        subject
+        revision
         projection_id
-        input_evidence_ids
-        rule_keys
-        applicability
-        counterevidence
-        verification
+        key
+        value
+        evidence_refs
+        rule_refs
+        source_scope
+        reason
         status
     }
 
@@ -544,6 +550,7 @@ Harness 的作用是驾驭模型的发散空间。
 | DSH 模块发现、激活、休眠和卸载 | 已实现 |
 | 模块快照和投影过期暂停 | 已实现 |
 | CLI 初始化、审批、执行和恢复 | 已实现 |
+| 投影证据记录和派生结论引用 | 已实现于 AgentState 和 projection_completed 事件 |
 | 横纵经纬网自动检索 | 设计中 |
 | 轴动态绩点评分 | 设计中 |
 | 用户反馈驱动的轴淘汰 | 设计中 |

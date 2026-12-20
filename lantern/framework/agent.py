@@ -7,7 +7,7 @@ original ``lantern.framework.agent`` import path stable.
 from ..core import Axis
 from .agent_contracts import (
     ActionProposal, ActionResult, AgentEvent, AgentState, AgentTask,
-    DynamicModuleInfo, DynamicModuleSnapshot, DynamicModuleSpec, ModuleEvent,
+    DerivedClaim, DynamicModuleInfo, DynamicModuleSnapshot, DynamicModuleSpec, EvidenceRecord, ModuleEvent,
     ProjectionRecord, ToolSpec,
 )
 from .contracts import Rule
@@ -20,7 +20,7 @@ __all__ = [
     "Axis", "Rule",
     "AgentTask", "ToolSpec", "DynamicModuleSpec", "ModuleEvent",
     "DynamicModuleInfo", "DynamicModuleSnapshot", "ActionProposal",
-    "ActionResult", "AgentEvent", "AgentState", "ProjectionRecord", "ReadOnlyToolRegistry",
+    "ActionResult", "AgentEvent", "AgentState", "EvidenceRecord", "DerivedClaim", "ProjectionRecord", "ReadOnlyToolRegistry",
     "DynamicAxisCatalog", "DynamicRuleCatalog", "DynamicModuleManager",
     "AgentRuntime", "JsonStateStore",
 ]

@@ -7,7 +7,7 @@ import hashlib
 import json
 
 from .agent_contracts import (ActionProposal, AgentEvent, AgentState, AgentTask,
-                              ProjectionRecord)
+                              DerivedClaim, EvidenceRecord, ProjectionRecord)
 from .contracts import Limits, Task, names
 from .dynamic_modules import DynamicModuleManager
 from .tool_runtime import ReadOnlyToolRegistry
@@ -143,10 +143,13 @@ class AgentRuntime:
         }
 
     def _projection_record(self, projection_task, domain, result, stale,
-                           initial_snapshot, after_snapshot):
-        completed = sum(event.kind == "projection_completed" for event in self.state.events)
+                           initial_snapshot, after_snapshot, projection_id=None,
+                           evidence_refs=(), claim_refs=()):
+        if projection_id is None:
+            completed = sum(event.kind == "projection_completed" for event in self.state.events)
+            projection_id = f"projection-{self.state.task.task_id}-{completed + 1}"
         record = ProjectionRecord(
-            projection_id=f"projection-{self.state.task.task_id}-{completed + 1}",
+            projection_id=projection_id,
             task_id=self.state.task.task_id,
             subject=projection_task.subject,
             revision=projection_task.revision,
@@ -159,6 +162,8 @@ class AgentRuntime:
             stale=stale,
             result_digest=self._result_digest(result),
             cycles=tuple(self._cycle_record(cycle) for cycle in result.cycles),
+            evidence_refs=evidence_refs,
+            claim_refs=claim_refs,
             module_generation=(after_snapshot.generation if after_snapshot is not None else None),
             axis_generation=(after_snapshot.axis_generation if after_snapshot is not None else None),
             rule_generation=(after_snapshot.rule_generation if after_snapshot is not None else None),
@@ -170,6 +175,63 @@ class AgentRuntime:
                                      if initial_snapshot is not None else None),
         )
         return record
+
+    def _projection_evidence(self, projection_task, result, projection_id, stale):
+        """Materialize public evidence descriptions and derived answer claims."""
+        source_scope = f"{projection_task.subject}@{projection_task.revision}"
+        records = []
+        seen = set()
+        for cycle in result.cycles:
+            for axis, observation in cycle.observed.items():
+                evidence_id = f"{projection_id}/cycle-{cycle.number}/axis-{axis}"
+                if evidence_id in seen:
+                    continue
+                seen.add(evidence_id)
+                lifecycle = {
+                    "known": "valid",
+                    "unknown": "pending",
+                    "conflict": "contradicted",
+                    "outside": "superseded",
+                }[observation.status]
+                records.append(EvidenceRecord(
+                    evidence_id=evidence_id,
+                    task_id=self.state.task.task_id,
+                    subject=projection_task.subject,
+                    revision=projection_task.revision,
+                    axis=axis,
+                    status=observation.status,
+                    value=observation.value,
+                    source=observation.source,
+                    source_scope=source_scope,
+                    projection_id=projection_id,
+                    lifecycle=lifecycle,
+                ))
+        evidence_refs = tuple(record.evidence_id for record in records)
+        rule_refs = tuple(sorted({
+            review.proposal.rule
+            for cycle in result.cycles
+            for review in cycle.reviews
+            if review.status == "accepted"
+        }))
+        claim_status = "stale" if stale else ("verified" if result.status == "resolved" else "candidate")
+        claims = tuple(
+            DerivedClaim(
+                claim_id=f"{projection_id}/claim-{key}",
+                task_id=self.state.task.task_id,
+                subject=projection_task.subject,
+                revision=projection_task.revision,
+                projection_id=projection_id,
+                key=key,
+                value=value,
+                status=claim_status,
+                evidence_refs=evidence_refs,
+                rule_refs=rule_refs,
+                source_scope=source_scope,
+                reason=None if claim_status == "verified" else result.status,
+            )
+            for key, value in result.answers.items()
+        )
+        return tuple(records), claims
 
     def project(self, projection_task, *, domain=None, capabilities=(), axis_keys=None,
                 rules=(), facts=None, reader=None, proposer=None, memory=None,
@@ -244,11 +306,26 @@ class AgentRuntime:
             phase = "revise"
         else:
             phase = "fail"
+        completed = sum(event.kind == "projection_completed" for event in self.state.events)
+        projection_id = f"projection-{self.state.task.task_id}-{completed + 1}"
+        evidence, claims = self._projection_evidence(projection_task, result, projection_id, stale)
+        evidence_refs = tuple(record.evidence_id for record in evidence)
+        claim_refs = tuple(claim.claim_id for claim in claims)
         payload = self._projection_record(
-            projection_task, domain, result, stale, initial_snapshot, after_snapshot).to_dict()
+            projection_task, domain, result, stale, initial_snapshot, after_snapshot,
+            projection_id=projection_id, evidence_refs=evidence_refs,
+            claim_refs=claim_refs).to_dict()
         payload["projection_spent"] = payload["spent"]
+        payload["evidence_refs"] = evidence_refs
+        payload["claim_refs"] = claim_refs
         event = self._event("projection_completed", phase, payload)
-        self.state = replace(self.state, phase=phase, events=self.state.events + (event,))
+        self.state = replace(
+            self.state,
+            phase=phase,
+            evidence=self.state.evidence + evidence,
+            claims=self.state.claims + claims,
+            events=self.state.events + (event,),
+        )
         return result
 
     def propose(self, proposal):

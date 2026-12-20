@@ -126,7 +126,7 @@ Lantern 中的知识库主要是投影证据层。它保存支撑投影过程和
 
 这也是第二种无的工程含义。复杂结构被压缩成较短的结果，但结果仍能展开到证据、规则、范围和验证步骤。它不是删除信息，也不是把未知宣布为真理。
 
-轴的休眠状态和证据的有效状态需要分开管理。轴可以 dormant 或 unplugged，等待新的问题唤醒。证据则应标记为 valid、pending、contradicted 或 superseded。一个轴休眠不代表它的证据失效，一条证据失效也不等于整个轴必须退休。
+轴的休眠状态和证据的有效状态需要分开管理。轴可以 dormant 或 unplugged，等待新的问题唤醒。证据的 lifecycle 应标记为 valid、pending、contradicted 或 superseded，观察 status 仍保留 known、unknown、conflict 或 outside。一个轴休眠不代表它的证据失效，一条证据失效也不等于整个轴必须退休。
 
 ## 六、多 Agent 协同
 
@@ -158,6 +158,7 @@ Lantern 中的知识库主要是投影证据层。它保存支撑投影过程和
 | 管理条件候选身份 | ConditionCandidate、ReviewBatch.link |
 | 管理 Agent 任务 | AgentTask、ActionProposal、AgentRuntime |
 | 动态插拔能力 | DynamicModuleSpec、DynamicModuleManager |
+| 保存投影证据和派生结论 | EvidenceRecord、DerivedClaim、AgentState.evidence、AgentState.claims |
 | 保存和恢复状态 | JsonStateStore |
 
 最小领域可以直接从 Axis 开始。
