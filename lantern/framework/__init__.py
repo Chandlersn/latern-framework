@@ -28,7 +28,7 @@ from .agent_contracts import (ActionProposal, ActionResult, AgentEvent, AgentSta
                               RuleSpec, ToolSpec)
 from .dynamic_modules import DynamicAxisCatalog, DynamicModuleManager, DynamicRuleCatalog
 from .evidence_index import EvidenceIndex
-from .axis_quality import AxisFeedback, AxisQuality, AxisQualityStore
+from .axis_quality import AxisFeedback, AxisQuality, AxisQualityPolicy, AxisQualityStore
 from .runtime import AgentRuntime
 from .state_store import JsonStateStore
 from .tool_runtime import ReadOnlyToolRegistry
@@ -49,7 +49,7 @@ __all__ = ["Axis", "Field", "Principle", "Schema", "Lantern", "Task", "Rule",
            "InteractionReport", "Recut", "RiskTable",
            "RelationAxis", "OrderCheck",
            "AgentTask", "ToolSpec", "ActionProposal", "ActionResult", "AgentEvent",
-           "AgentState", "AxisSpec", "AxisFeedback", "AxisQuality", "AxisQualityStore", "EvidenceRecord", "DerivedClaim", "RuleSpec", "ReadOnlyToolRegistry", "AgentRuntime", "DynamicModuleSpec",
+           "AgentState", "AxisSpec", "AxisFeedback", "AxisQuality", "AxisQualityPolicy", "AxisQualityStore", "EvidenceRecord", "DerivedClaim", "RuleSpec", "ReadOnlyToolRegistry", "AgentRuntime", "DynamicModuleSpec",
            "DynamicModuleManager", "DynamicModuleInfo", "DynamicModuleSnapshot", "ModuleEvent",
            "EvidenceIndex",
            "DynamicAxisCatalog", "DynamicRuleCatalog", "JsonStateStore", "ProjectionRecord",

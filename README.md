@@ -79,7 +79,7 @@ Lantern 不把模型随口生成的主题词直接当作新维度。一个候选
 
 横向领域回答当前问题属于哪组知识，纵向指标回答准备从哪个角度切入。二者交叉后才形成一次具体投影，例如经济领域的时间轴、货币载体轴或因果轴。
 
-当前代码已经具备动态轴目录、模块贡献轴、按任务选择轴和领域快照。横纵经纬网的完整自动检索、轴质量评分和基于真实反馈的淘汰机制仍属于后续迭代，因此 README 将它作为架构方向说明，不把它描述成已经完成的功能。
+当前代码已经具备动态轴目录、模块贡献轴、按任务选择轴和领域快照。轴质量反馈、带先验的分层评分和生命周期建议已经落地，横纵经纬网的完整自动检索、真实反馈校准和自动候选门控仍属于后续迭代。
 
 ## 发散与收敛如何交替
 
@@ -195,7 +195,7 @@ Lantern 不取代行动 loop。它提供的是行动 loop 通常没有显式表�
 | 可回放身份 | candidate、source、batch、path、question fingerprints |
 | 投影证据和跨任务索引 | EvidenceRecord、DerivedClaim、EvidenceIndex、AgentState.evidence、AgentState.claims |
 | 轴与规则来源契约 | AxisSpec、RuleSpec、DynamicAxisCatalog、DynamicRuleCatalog |
-| 轴质量反馈 | AxisFeedback、AxisQuality、AxisQualityStore |
+| 轴质量反馈 | AxisFeedback、AxisQuality、AxisQualityPolicy、AxisQualityStore |
 | 运行时状态 | AgentState、AgentEvent、JsonStateStore |
 
 ## 从 CLI 观察运行时

@@ -13,20 +13,47 @@ from .contracts import Exportable, fingerprint, name
 
 _OUTCOMES = ("accepted", "useful", "wrong", "insufficient", "path_error", "question_error")
 _STATUSES = ("experimental", "active", "dormant", "quarantined", "retired")
-_DELTAS = {
-    "accepted": 0.0,
-    "useful": 0.0,
-    "wrong": -0.20,
-    "insufficient": -0.05,
-    "path_error": 0.0,
-    "question_error": -0.10,
-}
 
 
 def _digest(value):
     if not isinstance(value, str) or re.fullmatch(r"[0-9a-f]{64}", value) is None:
         raise ValueError("axis fingerprint must be a SHA-256 hex string")
     return value
+
+
+@dataclass(frozen=True)
+class AxisQualityPolicy(Exportable):
+    """Configurable evidence weights for the quality score.
+
+    The score is a smoothed ratio.  ``prior_strength`` prevents one event from
+    deciding an axis, while repeated independent failures still lower the
+    score.  Path errors carry no axis evidence and therefore have zero weight.
+    """
+
+    prior_strength: float = 4.0
+    accepted_weight: float = 1.0
+    useful_weight: float = 0.5
+    wrong_weight: float = 1.0
+    insufficient_weight: float = 0.25
+    question_error_weight: float = 0.5
+
+    def __post_init__(self):
+        values = (self.prior_strength, self.accepted_weight, self.useful_weight,
+                  self.wrong_weight, self.insufficient_weight,
+                  self.question_error_weight)
+        if any(type(value) not in (int, float) or not isfinite(value) or value < 0
+               for value in values):
+            raise ValueError("axis quality weights must be finite and non-negative")
+        if self.prior_strength <= 0:
+            raise ValueError("axis quality prior strength must be positive")
+
+    def score(self, *, accepted, useful, wrong, insufficient, question_error):
+        good = self.accepted_weight * accepted + self.useful_weight * useful
+        bad = (self.wrong_weight * wrong
+               + self.insufficient_weight * insufficient
+               + self.question_error_weight * question_error)
+        return max(0.0, min(1.0, (self.prior_strength + good)
+                             / (self.prior_strength + good + bad)))
 
 
 @dataclass(frozen=True)
@@ -93,16 +120,29 @@ class AxisQuality(Exportable):
         if self.last_feedback_id is not None:
             name(self.last_feedback_id)
 
-    def apply(self, feedback):
+    def apply(self, feedback, policy=None):
         if not isinstance(feedback, AxisFeedback):
             raise TypeError("feedback must be an AxisFeedback")
+        if policy is None:
+            policy = AxisQualityPolicy()
+        if not isinstance(policy, AxisQualityPolicy):
+            raise TypeError("policy must be an AxisQualityPolicy")
         if (feedback.axis_key, feedback.axis_fingerprint) != (
                 self.axis_key, self.axis_fingerprint):
             raise ValueError("feedback belongs to another axis specification")
         field = feedback.outcome
+        counts = {
+            "accepted": self.accepted,
+            "useful": self.useful,
+            "wrong": self.wrong,
+            "insufficient": self.insufficient,
+            "question_error": self.question_error,
+        }
+        if field in counts:
+            counts[field] = getattr(self, field) + feedback.weight
         updated = replace(
             self,
-            score=max(0.0, min(1.0, self.score + _DELTAS[field] * feedback.weight)),
+            score=policy.score(**counts),
             feedback_count=self.feedback_count + feedback.weight,
             **{field: getattr(self, field) + feedback.weight},
             last_feedback_id=feedback.feedback_id,
@@ -138,6 +178,7 @@ class AxisQualityStore(Exportable):
 
     qualities: tuple[AxisQuality, ...] = field(default=())
     feedback: tuple[AxisFeedback, ...] = field(default=())
+    policy: AxisQualityPolicy = field(default_factory=AxisQualityPolicy)
 
     def __post_init__(self):
         qualities = tuple(self.qualities)
@@ -146,6 +187,8 @@ class AxisQualityStore(Exportable):
             raise TypeError("qualities must contain AxisQuality values")
         if any(not isinstance(item, AxisFeedback) for item in feedback):
             raise TypeError("feedback must contain AxisFeedback values")
+        if not isinstance(self.policy, AxisQualityPolicy):
+            raise TypeError("policy must be an AxisQualityPolicy")
         qualities = tuple(sorted(qualities, key=lambda item: item.axis_key))
         feedback = tuple(sorted(feedback, key=lambda item: item.feedback_id))
         by_axis = {}
@@ -179,8 +222,10 @@ class AxisQualityStore(Exportable):
             if current.axis_fingerprint != spec.fingerprint:
                 raise ValueError("axis key is already registered with another fingerprint")
             return self
-        return AxisQualityStore(self.qualities + (AxisQuality(spec.key, spec.fingerprint, status),),
-                                self.feedback)
+        return AxisQualityStore(
+            self.qualities + (AxisQuality(spec.key, spec.fingerprint, status),),
+            self.feedback, self.policy,
+        )
 
     def record(self, item):
         if not isinstance(item, AxisFeedback):
@@ -192,10 +237,10 @@ class AxisQualityStore(Exportable):
                 raise ValueError("feedback id is already used by another event")
             return self
         quality = self.quality(item.axis_key)
-        updated = quality.apply(item)
+        updated = quality.apply(item, self.policy)
         qualities = tuple(updated if entry.axis_key == item.axis_key else entry
                           for entry in self.qualities)
-        return AxisQualityStore(qualities, self.feedback + (item,))
+        return AxisQualityStore(qualities, self.feedback + (item,), self.policy)
 
     def quality(self, axis_key):
         name(axis_key)
@@ -215,16 +260,19 @@ class AxisQualityStore(Exportable):
         return AxisQualityStore(
             tuple(replace(item, status=status) if item.axis_key == axis_key else item
                   for item in self.qualities),
-            self.feedback,
+            self.feedback, self.policy,
         )
 
     @classmethod
     def from_dict(cls, payload):
-        if not isinstance(payload, Mapping) or set(payload) != {"qualities", "feedback"}:
+        if not isinstance(payload, Mapping) or not {"qualities", "feedback"}.issubset(payload):
+            raise ValueError("axis quality payload has an unexpected shape")
+        if set(payload) - {"qualities", "feedback", "policy"}:
             raise ValueError("axis quality payload has an unexpected shape")
         try:
             qualities = tuple(AxisQuality(**item) for item in payload["qualities"])
             feedback = tuple(AxisFeedback(**item) for item in payload["feedback"])
+            policy = AxisQualityPolicy(**payload.get("policy", {}))
         except (TypeError, ValueError) as error:
             raise ValueError("axis quality payload is invalid") from error
-        return cls(qualities, feedback)
+        return cls(qualities, feedback, policy)

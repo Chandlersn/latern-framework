@@ -12,7 +12,7 @@ from .agent_contracts import (
 )
 from .contracts import Rule
 from .evidence_index import EvidenceIndex
-from .axis_quality import AxisFeedback, AxisQuality, AxisQualityStore
+from .axis_quality import AxisFeedback, AxisQuality, AxisQualityPolicy, AxisQualityStore
 from .dynamic_modules import DynamicAxisCatalog, DynamicModuleManager, DynamicRuleCatalog
 from .runtime import AgentRuntime
 from .state_store import JsonStateStore
@@ -22,7 +22,7 @@ __all__ = [
     "Axis", "Rule",
     "AgentTask", "ToolSpec", "DynamicModuleSpec", "ModuleEvent",
     "DynamicModuleInfo", "DynamicModuleSnapshot", "ActionProposal",
-    "ActionResult", "AgentEvent", "AgentState", "AxisSpec", "AxisFeedback", "AxisQuality", "AxisQualityStore", "EvidenceRecord", "DerivedClaim", "RuleSpec", "EvidenceIndex", "ProjectionRecord", "ReadOnlyToolRegistry",
+    "ActionResult", "AgentEvent", "AgentState", "AxisSpec", "AxisFeedback", "AxisQuality", "AxisQualityPolicy", "AxisQualityStore", "EvidenceRecord", "DerivedClaim", "RuleSpec", "EvidenceIndex", "ProjectionRecord", "ReadOnlyToolRegistry",
     "DynamicAxisCatalog", "DynamicRuleCatalog", "DynamicModuleManager",
     "AgentRuntime", "JsonStateStore",
 ]

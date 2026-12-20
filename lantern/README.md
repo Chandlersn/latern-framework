@@ -160,7 +160,7 @@ Lantern 中的知识库主要是投影证据层。它保存支撑投影过程和
 | 动态插拔能力 | DynamicModuleSpec、DynamicModuleManager |
 | 保存和检索投影证据 | EvidenceRecord、DerivedClaim、EvidenceIndex、AgentState.evidence、AgentState.claims |
 | 登记轴和规则来源 | AxisSpec、RuleSpec、DynamicAxisCatalog、DynamicRuleCatalog |
-| 记录轴质量和生命周期 | AxisFeedback、AxisQuality、AxisQualityStore |
+| 记录轴质量和生命周期 | AxisFeedback、AxisQuality、AxisQualityPolicy、AxisQualityStore |
 | 保存和恢复状态 | JsonStateStore |
 
 最小领域可以直接从 Axis 开始。

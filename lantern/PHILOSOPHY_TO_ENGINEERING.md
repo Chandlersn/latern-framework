@@ -480,7 +480,16 @@ Harness 的作用是驾驭模型的发散空间。
 - 经过独立回放确认低质量后再隔离或退休。
 - 退休轴保留历史版本，避免审计记录失去解释能力。
 
-`AxisFeedback` 区分 accepted、useful、wrong、insufficient、path_error 和 question_error。`AxisQualityStore` 以轴指纹绑定反馈，默认从 1 分开始，错误和问题定义错误会降分，材料不足与路径错误分别计数。`recommend_status()` 只给出隔离或退休建议，`set_status()` 才改变生命周期状态。自动把质量结果接入轴候选选择仍需后续实现。
+`AxisFeedback` 区分 accepted、useful、wrong、insufficient、path_error 和 question_error。`AxisQualityStore` 以轴指纹绑定反馈，默认从 1 分开始，但不再用固定的逐次扣分。当前默认 `AxisQualityPolicy` 使用强度为 4 的正向先验，并按证据计算平滑比例。
+
+```text
+score = (prior_strength + accepted_weight × accepted + useful_weight × useful)
+        / (prior_strength + accepted_weight × accepted + useful_weight × useful
+           + wrong_weight × wrong + insufficient_weight × insufficient
+           + question_error_weight × question_error)
+```
+
+默认权重为 `wrong=1`、`insufficient=0.25`、`question_error=0.5`，`path_error=0`。因此单次 `wrong` 会从 1 降到 0.8，连续独立错误会逐步接近隔离阈值，材料不足和问题定义错误的影响较小。`weight` 表示独立评价次数，不能把主观置信度随意当成权重。`recommend_status()` 只给出隔离或退休建议，`set_status()` 才改变生命周期状态。这个策略仍需用保留的校准集检验，自动把质量结果接入轴候选选择也仍需后续实现。
 
 ## 10. 以“钱”为例的完整解析路径
 

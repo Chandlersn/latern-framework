@@ -129,7 +129,7 @@ AxisSpec
 
 ## 六、轴质量反馈和生命周期
 
-“默认 1 分，表现不好递减”可以作为初始直觉，但单一分数不足以管理轴。质量应至少按任务上下文分开记录。
+“默认 1 分，表现不好递减”可以作为初始直觉，但扣分幅度不能靠任意常数决定。当前实现用 `AxisQualityPolicy` 保存可配置的先验强度和证据权重，单一分数仍应按任务上下文分开记录。
 
 ```text
 score(axis, context) =
@@ -151,7 +151,7 @@ score(axis, context) =
 - `irrelevant` 结果与当前问题无关，不能等同于低质量
 - `stale` 结果因材料、版本或规则改变而失效
 
-建议使用有遗忘因子的统计量保存近期表现，同时保留总历史。淘汰也应分级处理。
+当前默认先验强度为 4，`wrong` 权重为 1，`insufficient` 权重为 0.25，`question_error` 权重为 0.5，`path_error` 不进入轴质量分。分数是带先验的证据比例，第一次错误得到 0.8，重复独立错误才会逐渐触发隔离建议。`AxisQualityPolicy` 可以替换这些参数，但参数应通过保留校准集和分层回放确定，不能把一次用户不满意直接等同于轴错误。系统保留全部反馈事件，后续可以增加时间衰减和按上下文分层的统计量。淘汰也应分级处理。
 
 ```text
 experimental → active → dormant
@@ -261,7 +261,7 @@ ProjectionResult
 | 二次投影 | `InteractionFit`、关系递归、条件树 | 统一的元投影输入和结果协议 |
 | 轴库 | `Axis`、`AxisSpec`、`Rule`、`RuleSpec`、`Principle`、`Operator`、`DynamicAxisCatalog`、`DynamicRuleCatalog` | 自动检索和质量门控接入 |
 | 预算 | `ReviewBatch`、`plan_conditions` | 条件成本与读取成本的双资源记账 |
-| 反馈 | `AxisFeedback`、`AxisQuality`、`AxisQualityStore`、复查和验证表 | 按上下文分层的质量统计 |
+| 反馈 | `AxisFeedback`、`AxisQuality`、`AxisQualityPolicy`、`AxisQualityStore`、复查和验证表 | 按上下文分层的质量统计与自动候选门控 |
 | 多 Agent | 适配器和候选提议接口 | 调度器、结果信封和冲突合并器 |
 | 任务记忆 | `Memory`、`InquirySession` | 与证据来源绑定的跨轮摘要和唤醒记录 |
 | 动态知识包 | `DynamicModuleSpec`、`DynamicModuleManager.compile_lantern()`、`RuleSpec`、`export_state()`、`restore_state()`、`JsonStateStore` | 来源成本风险审批、异步卸载和规则执行核查 |
@@ -271,7 +271,7 @@ ProjectionResult
 1. 已建立 `AxisSpec` 和轴指纹，把领域、观察角度、适用条件、证据政策和版本写入动态轴注册表。
 2. 已给 `ConditionCandidate` 和 `ConditionReviewLink` 增加候选来源、批次来源和路径来源，回退结果公开原因。后续继续把同一身份协议接到关系递归和交互报告。
 3. 已为动态规则包增加 `RuleSpec`、规则来源、版本和指纹校验。模块审批与规则执行核查仍需继续完善。
-4. 已增加 `AxisFeedback`、`AxisQuality` 和 `AxisQualityStore`，先支持人工反馈与独立验证两种来源。下一步接入真实投影结果和候选筛选。
+4. 已增加 `AxisFeedback`、`AxisQuality`、`AxisQualityPolicy` 和 `AxisQualityStore`，先支持人工反馈与独立验证两种来源，并用带先验的分层权重控制递减幅度。下一步接入真实投影结果和候选筛选。
 5. 建立统一的 `ProjectionResult`，让关系、条件、交互和复查都能输出同一层的证据与状态字段。
 6. 在统一结果协议上实现多 Agent 调度，先做单机并行和确定性合并，再考虑分布式执行。
 7. 固定训练、校准、验证和测试分区，在多个数据集上比较原策略、轴选择策略和回退策略。

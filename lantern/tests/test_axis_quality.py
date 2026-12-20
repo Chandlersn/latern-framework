@@ -3,7 +3,7 @@
 import json
 import unittest
 
-from .. import (Axis, AxisFeedback, AxisQualityStore, AxisSpec)
+from .. import (Axis, AxisFeedback, AxisQualityPolicy, AxisQualityStore, AxisSpec)
 
 
 class AxisQualityTests(unittest.TestCase):
@@ -27,10 +27,16 @@ class AxisQualityTests(unittest.TestCase):
         store = store.record(self.feedback(spec, "f-3", "wrong", weight=3,
                                            source="independent-check"))
         quality = store.quality(spec.key)
-        self.assertAlmostEqual(quality.score, 0.4)
+        self.assertAlmostEqual(quality.score, 5 / 8)
         self.assertEqual((quality.feedback_count, quality.accepted,
                           quality.path_error, quality.wrong), (5, 1, 1, 3))
-        self.assertEqual(quality.recommend_status(), "quarantined")
+        self.assertEqual(quality.recommend_status(), "active")
+        store = store.record(self.feedback(spec, "f-4", "wrong"))
+        self.assertAlmostEqual(store.quality(spec.key).score, 5 / 9)
+        self.assertEqual(store.quality(spec.key).recommend_status(), "active")
+        store = store.record(self.feedback(spec, "f-5", "wrong"))
+        self.assertAlmostEqual(store.quality(spec.key).score, 0.5)
+        self.assertEqual(store.quality(spec.key).recommend_status(), "quarantined")
 
     def test_feedback_identity_is_bound_to_axis_fingerprint_and_is_idempotent(self):
         spec = self.spec()
@@ -57,6 +63,24 @@ class AxisQualityTests(unittest.TestCase):
             self.feedback(spec, "f-1", "insufficient"))
         restored = AxisQualityStore.from_dict(json.loads(json.dumps(store.to_dict())))
         self.assertEqual((restored, restored.fingerprint), (store, store.fingerprint))
+
+    def test_policy_changes_prior_strength_without_changing_feedback_events(self):
+        spec = self.spec()
+        policy = AxisQualityPolicy(prior_strength=9)
+        store = AxisQualityStore(policy=policy).register(spec)
+        store = store.record(self.feedback(spec, "f-1", "wrong"))
+        self.assertAlmostEqual(store.quality(spec.key).score, 0.9)
+        self.assertEqual(store.policy, policy)
+
+    def test_default_feedback_weights_rank_failure_types(self):
+        spec = self.spec()
+        scores = {}
+        for outcome in ("insufficient", "question_error", "wrong"):
+            store = AxisQualityStore().register(spec).record(
+                self.feedback(spec, "f-1", outcome))
+            scores[outcome] = store.quality(spec.key).score
+        self.assertGreater(scores["insufficient"], scores["question_error"])
+        self.assertGreater(scores["question_error"], scores["wrong"])
 
 
 if __name__ == "__main__":

@@ -4,7 +4,7 @@
 
 ## 一、审查证据
 
-- `python -m unittest discover -s lantern/tests -t . -p "test_*.py" -q` 通过 516 个测试。
+- `python -m unittest discover -s lantern/tests -t . -p "test_*.py" -q` 通过 518 个测试。
 - `python -m compileall -q lantern` 通过。
 - `git diff --check` 通过。
 - 条件预算与复查接入有专门的构造测试，覆盖候选排序、映射错误回退和搜索上限回退。
@@ -25,7 +25,7 @@
 - `EvidenceIndex` 已提供跨任务证据和派生结论的确定性合并、来源范围筛选、身份冲突拒绝和 JSON 回读。
 - `AxisSpec` 已把轴的领域、观察角度、适用条件、证据政策、版本和指纹接入 `DynamicAxisCatalog`，旧 `Axis` 注册自动生成默认规范。
 - `RuleSpec` 已把动态规则的来源、版本、适用范围、证据政策和稳定指纹接入 `DynamicRuleCatalog`。
-- `AxisFeedback`、`AxisQuality` 和 `AxisQualityStore` 已提供带轴指纹的反馈记录、绩点递减、生命周期建议和资格门控。
+- `AxisFeedback`、`AxisQuality`、`AxisQualityPolicy` 和 `AxisQualityStore` 已提供带轴指纹的反馈记录、带先验的分层权重、生命周期建议和资格门控。默认先验强度为 4，`wrong=1`、`insufficient=0.25`、`question_error=0.5`，`path_error` 不影响轴质量分。
 - `JsonStateStore` 已接入 `AgentRuntime.save_bundle()` 和 `restore_stored_bundle()`，形成统一运行时恢复边界。
 - 动态模块已增加显式审批、撤销审批和自动插拔阻断测试。
 - `DynamicModuleSpec` 已固定 `source`、`cost` 和 `risk` 字段，`approval_policy` 可依据三者阻止未审批模块激活。
@@ -166,7 +166,7 @@
 
 ### 阶段 0  固定当前基线
 
-整理当前工作区，确认所有新文件都属于主线，记录 516 个测试的结果，形成一个可回滚的提交。此阶段不改算法。若发现文件来源不明，先标记为待清理，不在实验中使用。
+整理当前工作区，确认所有新文件都属于主线，记录 518 个测试的结果，形成一个可回滚的提交。此阶段不改算法。若发现文件来源不明，先标记为待清理，不在实验中使用。
 
 ### 阶段 1  加固候选身份和回退审计
 
