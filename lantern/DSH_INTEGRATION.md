@@ -1,5 +1,62 @@
 # DSH 自动插拔与 Lantern Agent
 
+## 0. 可直接加载的实时模型插件
+
+仓库中的 `dsh/` 目录现在提供一个可链接到 DeepSeek Harness 的 bundle。它注册 `lantern_project` 工具，并通过 DSH 的真实模型服务完成 Lantern 的 `observe` 和 `propose` 调用。
+
+```text
+dsh/
+├── package.json
+├── cordis.patch.yml
+├── lantern-plugin.mjs
+└── profile.patch.yml
+```
+
+优先使用 `profile.patch.yml` 做一次本地验证。它直接挂载插件文件，不需要先发布 npm 包。
+
+```powershell
+dsh --profile headless --patch D:\探索\dsh\profile.patch.yml
+```
+
+也可以在 DSH 插件管理器中安装本地目录 `D:\探索\dsh`。`cordis.patch.yml` 是同一个 bundle 的安装入口。
+
+### 实时模型调用路径
+
+```text
+DSH Agent 当前 model.current()
+        │
+        ▼
+lantern_project 工具
+        │  ctx.llm.stream(provider, model, messages)
+        ▼
+DSH 当前模型输出结构化 observe/propose JSON
+        │
+        ▼
+Python lantern.plugin_host --provider host
+        │  Lantern ProjectionPlugin / AgentRuntime / 本地 verify
+        ▼
+证据、DerivedClaim、ProjectionResponse
+```
+
+插件不会读取 ChatGPT、Codex 或 DeepSeek 的密钥，也不会自行创建第二套模型客户端。`agent.model.current()` 提供的 `provider`、`model` 和可选 `reasoningEffort` 原样交给 `ctx.llm.stream()`。如果当前 Agent 没有模型选择，可以在插件配置中设置 `provider` 和 `model`。
+
+模型调用发生在 DSH 当前会话权限内。Python 子进程只接收结构化的 Lantern 请求，不能访问 DSH 的模型凭据。DSH 通过 `subprocess` 服务负责子进程取消和清理。
+
+### 最小验证输入
+
+让 DSH Agent 调用 `lantern_project`，传入下面的对象。
+
+```json
+{
+  "subject": "release-status",
+  "goals": ["status"],
+  "axes": [{"key": "status", "question": "what is the release status"}],
+  "documents": {"release-note": "The release status is ready."}
+}
+```
+
+JSON 工具边界不接收可执行 Python `Rule`。这条边界保留了宿主插件的安全性。需要动态规则时，使用已审核的 DSH 模块，再通过 Python `ProjectionPlugin(modules=...)` 接入规则目录。
+
 ## 1. 源码审查结论
 
 本轮审查的 DSH 源码位于 `D:\dsh\tools\dsh-source-0.2.2-rc.5`。项目的正式名称是 DeepSeek Harness，底层插件运行时是 Cordis。

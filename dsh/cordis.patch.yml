@@ -1,0 +1,7 @@
+- id: lantern-projection
+  name: ./lantern-plugin.mjs
+  config:
+    root: D:\探索
+    python: python
+    maxTokens: 1024
+    timeoutMs: 120000

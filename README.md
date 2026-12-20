@@ -237,6 +237,7 @@ Lantern 也可以作为投影插件装载到现有 Agent。宿主 Agent 提供�
 - [Agent 知识库架构](lantern/AGENT_KNOWLEDGE_ARCHITECTURE.md)
 - [Agent 投影桥](lantern/AGENT_PROJECTION_BRIDGE.md)
 - [DSH 自动插拔接入](lantern/DSH_INTEGRATION.md)
+- [DeepSeek Harness 可链接插件](dsh/README.md)
 - [通用 Agent 路线](lantern/GENERAL_AGENT_ROADMAP.md)
 - [系统自审与迭代计划](lantern/SYSTEM_AUDIT.md)
 

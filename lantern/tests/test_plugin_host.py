@@ -58,6 +58,30 @@ class PluginHostTests(unittest.TestCase):
         self.assertEqual(reply["id"], "bad-provider")
         self.assertEqual(reply["error"]["code"], "projection_failed")
 
+    def test_host_provider_round_trips_model_request_inside_the_same_stream(self):
+        request = {
+            "subject": "host-demo",
+            "goals": ["amount"],
+            "axes": [{"key": "amount", "question": "what is the amount"}],
+            "documents": {"note": "The amount is 7."},
+        }
+        outer = {"id": "host-1", "operation": "project", "provider": "host",
+                 "request": request}
+        stream_in = io.StringIO(
+            json.dumps(outer) + "\n"
+            + json.dumps({"type": "model_response", "id": "model-1", "ok": True,
+                          "response": {"axis": "amount", "status": "known",
+                                        "source": "note", "quote": "The amount is 7.",
+                                        "value": "7"}}) + "\n"
+        )
+        stream_out = io.StringIO()
+        self.assertEqual(serve(stream_in, stream_out), 1)
+        rows = [json.loads(line) for line in stream_out.getvalue().splitlines()]
+        self.assertEqual(rows[0]["type"], "model_request")
+        self.assertEqual(rows[0]["request"]["operation"], "observe")
+        self.assertTrue(rows[-1]["ok"])
+        self.assertEqual(rows[-1]["response"]["result"]["answers"], {"amount": "7"})
+
 
 if __name__ == "__main__":
     unittest.main()

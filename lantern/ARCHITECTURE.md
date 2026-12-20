@@ -178,6 +178,7 @@ from lantern import (
 | `lantern/README.md` | 框架使用者 | 理论到代码的完整接入指南 |
 | `lantern/FRAMEWORK.md` | 领域扩展者 | 轴、规则、原则和领域编译 |
 | `lantern/DSH_INTEGRATION.md` | 生命周期扩展者 | 动态模块、审批和自动插拔 |
+| `dsh/lantern-plugin.mjs` | DeepSeek Harness 接入者 | `lantern_project` 工具、当前 Agent 模型桥接和受控 Python 子进程 |
 | `lantern/AGENT_KNOWLEDGE_ARCHITECTURE.md` | 知识库设计者 | 证据、索引、派生关系和回放 |
 | `lantern/SYSTEM_AUDIT.md` | 维护者 | 审查证据、风险和迭代计划 |
 | `lantern/THEORY.md` 及实验文档 | 研究者 | 假设、实验和数据结果 |

@@ -222,6 +222,7 @@ DynamicModuleManager 实现 DSH 风格的能力生命周期。
 - [Agent 知识库架构](AGENT_KNOWLEDGE_ARCHITECTURE.md)
 - [Agent 投影桥](AGENT_PROJECTION_BRIDGE.md)
 - [DSH 自动插拔接入](DSH_INTEGRATION.md)
+- [DeepSeek Harness 可链接插件](../dsh/README.md)
 - [通用 Agent 路线](GENERAL_AGENT_ROADMAP.md)
 - [系统自审与迭代计划](SYSTEM_AUDIT.md)
 - [下一步路线](ROADMAP.md)
