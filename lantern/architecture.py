@@ -83,7 +83,7 @@ LAYERS = (
         "host",
         "宿主入口",
         "提供 CLI 和 Python 导出，不把业务行动工具写入投影内核",
-        ("lantern.cli", "lantern.__main__", "lantern.__init__"),
+        ("lantern.cli", "lantern.plugin_host", "lantern.__main__", "lantern.__init__"),
         ("plugin", "lifecycle"),
     ),
     ArchitectureLayer(

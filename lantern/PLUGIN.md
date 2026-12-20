@@ -66,3 +66,25 @@ response = plugin.project(request)
 - `ProjectionPlugin.project()` 是宿主 Agent 的主要调用入口
 
 这组契约可以直接封装为 Python 插件，也可以映射到 stdio、HTTP 或 MCP 的 JSON 请求。未来的宿主适配器只需要转换任务和材料，不需要重复实现轴选择、证据链和验证机制。
+
+## stdio JSON 接入
+
+当前已经提供 JSON Lines 进程适配器。每行输入一个 JSON 对象，每行返回一个 JSON 对象。适配器不会把调试信息写入标准输出。
+
+```powershell
+@'
+{"operation":"describe"}
+{"operation":"project","request":{"subject":"demo","goals":["amount"],"axes":[{"key":"amount","question":"what is the amount"}],"facts":{"amount":3}}}
+'@ | uv run python -m lantern.plugin_host
+```
+
+`describe` 返回插件清单。`project` 接收 `ProjectionRequest` 的 JSON 形状，并返回 `ProjectionResponse`。模型提供方默认为确定性输入。需要使用 Agnes 时，可以把 provider 设为 `agnes`，或在启动进程时指定默认 provider。
+
+```powershell
+$env:AGNES_API_KEY = "你的密钥"
+@'
+{"operation":"project","provider":"agnes","model":"agnes-3.0-flash","request":{"subject":"demo","goals":["status"],"axes":[{"key":"status","question":"what is the status"}],"documents":{"source":"The project status is ready."}}}
+'@ | uv run python -m lantern.plugin_host
+```
+
+错误也使用 JSON 返回，并带有 `ok=false`、错误码和安全消息。单行格式错误不会终止后续请求。当前 stdio 适配器是跨进程接入层，HTTP 和 MCP 适配器继续复用这份协议。

@@ -190,10 +190,10 @@ from lantern import (
 - 以 `EvidenceRecord`、`DerivedClaim` 和 `ProjectionRecord` 作为证据出口
 - 以 `architecture_manifest()` 作为代码和文档共享的模块清单
 - CLI 增加 `architecture` 命令
+- 增加 JSON Lines stdio 适配器，提供 `describe` 和 `project` 操作
 
 ### 下一阶段
 
-- 将 stdio JSON 适配器接到 `ProjectionPlugin`
 - 为 HTTP 或 MCP 适配器固定同一份请求和响应 schema
 - 把跨任务证据持久化抽成宿主可替换的 `EvidenceStore`
 - 为模块、轴和 provider 增加版本兼容检查

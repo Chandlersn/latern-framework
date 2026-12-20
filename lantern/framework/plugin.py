@@ -82,6 +82,48 @@ class ProjectionRequest(Exportable):
     documents: Mapping[str, str] = field(default_factory=dict, metadata={"private": True})
     limits: Limits = field(default_factory=Limits, metadata={"private": True})
 
+    @classmethod
+    def from_payload(cls, payload):
+        """Build a request from the language-neutral JSON boundary."""
+        if not isinstance(payload, Mapping):
+            raise TypeError("projection request must be a mapping")
+        allowed = set(cls.__dataclass_fields__)
+        unknown = set(payload).difference(allowed)
+        if unknown:
+            raise ValueError("projection request has unknown fields")
+        required = {"subject", "goals"}
+        if not required.issubset(payload):
+            raise ValueError("projection request requires subject and goals")
+
+        raw_axes = payload.get("axes", ())
+        if not isinstance(raw_axes, (tuple, list)):
+            raise TypeError("projection axes must be a sequence")
+        axes = []
+        for item in raw_axes:
+            if not isinstance(item, Mapping):
+                raise TypeError("projection axis must be a mapping")
+            if set(item).difference({"key", "question", "cost", "fields"}):
+                raise ValueError("projection axis has unknown fields")
+            if "key" not in item or "question" not in item:
+                raise ValueError("projection axis requires key and question")
+            fields = item.get("fields", ())
+            if not isinstance(fields, (tuple, list)):
+                raise TypeError("projection axis fields must be a sequence")
+            axes.append(Axis(item["key"], item["question"], item.get("cost", 1),
+                             tuple(fields)))
+
+        raw_limits = payload.get("limits", {})
+        if not isinstance(raw_limits, Mapping):
+            raise TypeError("projection limits must be a mapping")
+        limit_fields = set(Limits.__dataclass_fields__)
+        if set(raw_limits).difference(limit_fields):
+            raise ValueError("projection limits have unknown fields")
+        limits = Limits(**dict(raw_limits))
+        values = dict(payload)
+        values["axes"] = tuple(axes)
+        values["limits"] = limits
+        return cls(**values)
+
     def __post_init__(self):
         name(self.subject)
         name(self.revision)
