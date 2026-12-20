@@ -82,6 +82,19 @@ class AxisQualityTests(unittest.TestCase):
         self.assertGreater(scores["insufficient"], scores["question_error"])
         self.assertGreater(scores["question_error"], scores["wrong"])
 
+    def test_filter_specs_keeps_new_axes_and_blocks_ineligible_registered_axes(self):
+        first = self.spec()
+        second = AxisSpec(Axis("money.carrier", "what carries the money"),
+                          version="v1", domains=("economics",), angles=("material",))
+        new = AxisSpec(Axis("money.future", "what may replace the money arrangement"),
+                       version="v1", domains=("economics",), angles=("future",))
+        store = (AxisQualityStore().register(first).register(second)
+                 .set_status(second.key, "quarantined"))
+        self.assertEqual(tuple(spec.key for spec in store.filter_specs((first, second, new))),
+                         (first.key, new.key))
+        self.assertEqual(tuple(spec.key for spec in store.filter_specs(
+            (first, second, new), include_unrated=False)), (first.key,))
+
 
 if __name__ == "__main__":
     unittest.main()

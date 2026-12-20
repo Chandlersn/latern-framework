@@ -252,6 +252,39 @@ class AxisQualityStore(Exportable):
     def eligible(self, axis_key):
         return self.quality(axis_key).eligible
 
+    def filter_specs(self, specs, *, include_unrated=True, minimum_score=0.0):
+        """Keep axis specifications allowed by the current quality gate.
+
+        New axes remain available by default so a fresh catalog can be used
+        before its first feedback event.  Once a specification is registered,
+        its exact fingerprint and lifecycle status control eligibility.
+        """
+        if type(include_unrated) is not bool:
+            raise TypeError("include_unrated must be a boolean")
+        if (type(minimum_score) not in (int, float)
+                or not isfinite(minimum_score) or not 0 <= minimum_score <= 1):
+            raise ValueError("minimum_score must be between zero and one")
+        specs = tuple(specs)
+        selected = []
+        seen = set()
+        for spec in specs:
+            if not isinstance(spec, AxisSpec):
+                raise TypeError("specs must contain AxisSpec values")
+            if spec.key in seen:
+                raise ValueError("axis specs must have unique keys")
+            seen.add(spec.key)
+            current = next((item for item in self.qualities
+                            if item.axis_key == spec.key), None)
+            if current is None:
+                if include_unrated:
+                    selected.append(spec)
+                continue
+            if current.axis_fingerprint != spec.fingerprint:
+                raise ValueError("axis quality belongs to another specification")
+            if current.eligible and current.score >= minimum_score:
+                selected.append(spec)
+        return tuple(selected)
+
     def set_status(self, axis_key, status):
         name(axis_key)
         if status not in _STATUSES:

@@ -115,7 +115,9 @@ class DynamicAxisCatalog:
     def describe(self):
         return tuple(self._axes[key] for key in sorted(self._axes))
 
-    def compile_lantern(self, *, version, rules=(), axes=None):
+    def compile_lantern(self, *, version, rules=(), axes=None,
+                        quality_store=None, include_unrated=True,
+                        minimum_axis_score=0.0):
         """Compile active axis contributions into an immutable Lantern domain.
 
         The returned domain captures the current catalog.  Later plug or
@@ -127,10 +129,20 @@ class DynamicAxisCatalog:
 
         name(version)
         if axes is None:
-            selected = self.describe()
+            selected_specs = self.describe_specs()
         else:
             keys = names(axes)
-            selected = tuple(self.axis(key) for key in keys)
+            selected_specs = tuple(self.spec(key) for key in keys)
+        if quality_store is not None:
+            from .axis_quality import AxisQualityStore
+            if not isinstance(quality_store, AxisQualityStore):
+                raise TypeError("quality_store must be an AxisQualityStore or None")
+            selected_specs = quality_store.filter_specs(
+                selected_specs, include_unrated=include_unrated,
+                minimum_score=minimum_axis_score)
+        selected = tuple(spec.axis for spec in selected_specs)
+        if not selected and quality_store is not None:
+            raise ValueError("axis quality gate selected no axes")
         snapshot_version = f"{version}@axes-{self._generation}"
         return Lantern(selected, rules, version=snapshot_version)
 
@@ -578,7 +590,9 @@ class DynamicModuleManager:
         if not events and generation != 0:
             raise ValueError("module state with a non-zero generation needs events")
 
-    def compile_lantern(self, *, version, rules=(), axes=None):
+    def compile_lantern(self, *, version, rules=(), axes=None,
+                        quality_store=None, include_unrated=True,
+                        minimum_axis_score=0.0):
         """Compile active module-owned axes and rules into a domain snapshot."""
         if self.axis_catalog is None:
             raise RuntimeError("an axis catalog is required to compile a Lantern domain")
@@ -586,9 +600,19 @@ class DynamicModuleManager:
         from .engine import Lantern
 
         if axes is None:
-            selected = self.axis_catalog.describe()
+            selected_specs = self.axis_catalog.describe_specs()
         else:
-            selected = tuple(self.axis_catalog.axis(key) for key in names(axes))
+            selected_specs = tuple(self.axis_catalog.spec(key) for key in names(axes))
+        if quality_store is not None:
+            from .axis_quality import AxisQualityStore
+            if not isinstance(quality_store, AxisQualityStore):
+                raise TypeError("quality_store must be an AxisQualityStore or None")
+            selected_specs = quality_store.filter_specs(
+                selected_specs, include_unrated=include_unrated,
+                minimum_score=minimum_axis_score)
+        selected = tuple(spec.axis for spec in selected_specs)
+        if not selected and quality_store is not None:
+            raise ValueError("axis quality gate selected no axes")
         if self.rule_catalog is None:
             if any(entry.state == "active" and entry.spec.rules for entry in self._entries.values()):
                 raise RuntimeError("a rule catalog is required to compile module rules")

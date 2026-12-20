@@ -489,7 +489,7 @@ score = (prior_strength + accepted_weight × accepted + useful_weight × useful)
            + question_error_weight × question_error)
 ```
 
-默认权重为 `wrong=1`、`insufficient=0.25`、`question_error=0.5`，`path_error=0`。因此单次 `wrong` 会从 1 降到 0.8，连续独立错误会逐步接近隔离阈值，材料不足和问题定义错误的影响较小。`weight` 表示独立评价次数，不能把主观置信度随意当成权重。`recommend_status()` 只给出隔离或退休建议，`set_status()` 才改变生命周期状态。这个策略仍需用保留的校准集检验，自动把质量结果接入轴候选选择也仍需后续实现。
+默认权重为 `wrong=1`、`insufficient=0.25`、`question_error=0.5`，`path_error=0`。因此单次 `wrong` 会从 1 降到 0.8，连续独立错误会逐步接近隔离阈值，材料不足和问题定义错误的影响较小。`weight` 表示独立评价次数，不能把主观置信度随意当成权重。`recommend_status()` 只给出隔离或退休建议，`set_status()` 才改变生命周期状态。`DynamicModuleManager.compile_lantern()` 和 `AgentRuntime.project()` 可以接收 `quality_store`，过滤已注册的不合格轴，未评级轴默认保留。这个策略仍需用保留的校准集检验。
 
 ## 10. 以“钱”为例的完整解析路径
 

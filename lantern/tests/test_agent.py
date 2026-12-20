@@ -7,8 +7,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from .. import (ActionProposal, ActionResult, AgentRuntime, AgentTask, Axis, DynamicAxisCatalog,
-               DynamicModuleManager, DynamicModuleSpec, DynamicRuleCatalog, Principle,
+from .. import (ActionProposal, ActionResult, AgentRuntime, AgentTask, Axis, AxisQualityStore,
+               DynamicAxisCatalog, DynamicModuleManager, DynamicModuleSpec, DynamicRuleCatalog, Principle,
                JsonStateStore, ProjectionRecord, ReadOnlyToolRegistry, Rule, Task, ToolSpec)
 from ..framework import Observation
 
@@ -599,6 +599,28 @@ class AgentRuntimeTests(unittest.TestCase):
         self.assertEqual(tuple(domain.axes), ("space.where",))
         with self.assertRaises(ValueError):
             manager.compile_lantern(version="knowledge")
+
+    def test_quality_gate_excludes_quarantined_axes_from_dynamic_domain(self):
+        catalog = DynamicAxisCatalog()
+        manager = DynamicModuleManager(axis_catalog=catalog)
+        manager.discover(
+            DynamicModuleSpec(
+                "space-axis", "1",
+                axes=(
+                    Axis("space.where", "where is it", fields=("space",)),
+                    Axis("space.when", "when is it", fields=("time",)),
+                ),
+            ),
+        )
+        manager.plug("space-axis")
+        specs = catalog.describe_specs()
+        quality = (AxisQualityStore().register(specs[0]).register(specs[1])
+                   .set_status("space.when", "quarantined"))
+        domain = manager.compile_lantern(version="knowledge", quality_store=quality)
+        self.assertEqual(tuple(domain.axes), ("space.where",))
+        with self.assertRaises(ValueError):
+            manager.compile_lantern(version="knowledge", axes=("space.when",),
+                                    quality_store=quality)
 
     def test_dynamic_modules_contribute_rules_to_the_immutable_domain_snapshot(self):
         basis = Principle("unit", "test convention", "check a derivation",

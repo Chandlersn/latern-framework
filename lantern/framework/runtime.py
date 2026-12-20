@@ -235,14 +235,16 @@ class AgentRuntime:
 
     def project(self, projection_task, *, domain=None, capabilities=(), axis_keys=None,
                 rules=(), facts=None, reader=None, proposer=None, memory=None,
-                limits=None, version=None):
+                limits=None, version=None, quality_store=None,
+                include_unrated=True, minimum_axis_score=0.0):
         """Run one Lantern projection inside the agent lifecycle.
 
         A dynamic module snapshot is taken after requested capabilities are
         awake and before the immutable domain is compiled.  If a reader or a
         callback changes the active module set while the projection is
         running, the result remains usable as an observation but is marked
-        stale and the agent pauses for a fresh projection.
+        stale and the agent pauses for a fresh projection.  An optional
+        quality store filters registered ineligible axes at compile time.
         """
         from .contracts import Limits, Task
         from .engine import Lantern
@@ -260,7 +262,8 @@ class AgentRuntime:
 
         requested_capabilities = names(capabilities)
         selected_axes = None if axis_keys is None else names(axis_keys)
-        if domain is not None and (requested_capabilities or selected_axes is not None or rules):
+        if domain is not None and (requested_capabilities or selected_axes is not None or rules
+                                   or quality_store is not None):
             raise ValueError("an explicit domain cannot be combined with dynamic projection options")
 
         initial_snapshot = self.modules.snapshot() if self.modules is not None else None
@@ -278,7 +281,9 @@ class AgentRuntime:
                 domain = self.modules.compile_lantern(
                     version=version or f"agent-{self.state.task.task_id}-{projection_task.revision}",
                     rules=rules,
-                    axes=selected_axes,
+                    axes=selected_axes, quality_store=quality_store,
+                    include_unrated=include_unrated,
+                    minimum_axis_score=minimum_axis_score,
                 )
             else:
                 snapshot = self.modules.snapshot() if self.modules is not None else None
