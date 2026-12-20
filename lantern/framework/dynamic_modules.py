@@ -10,7 +10,7 @@ import inspect
 
 from ..core import Axis
 from .agent_contracts import (AxisSpec, DynamicModuleInfo, DynamicModuleSnapshot,
-                              DynamicModuleSpec, ModuleEvent, Rule, _MODULE_STATES)
+                              DynamicModuleSpec, ModuleEvent, Rule, RuleSpec, _MODULE_STATES)
 from .contracts import name, names
 from .tool_runtime import ReadOnlyToolRegistry
 
@@ -148,6 +148,7 @@ class DynamicRuleCatalog:
 
     def __init__(self):
         self._rules: dict[str, Rule] = {}
+        self._specs: dict[str, RuleSpec] = {}
         self._owners: dict[str, str | None] = {}
         self._generations: dict[str, int] = {}
         self._generation = 0
@@ -156,15 +157,22 @@ class DynamicRuleCatalog:
     def generation(self):
         return self._generation
 
-    def register(self, rule, *, owner=None):
+    def register(self, rule, *, owner=None, spec=None):
         if not isinstance(rule, Rule):
             raise TypeError("rule must be a Rule")
+        if spec is None:
+            spec = RuleSpec.from_rule(rule)
+        if not isinstance(spec, RuleSpec):
+            raise TypeError("rule spec must be a RuleSpec or None")
+        if not spec.matches(rule):
+            raise ValueError("rule spec does not describe the registered rule")
         name(rule.key)
         if owner is not None:
             name(owner)
         if rule.key in self._rules:
             raise ValueError("rule key is already registered")
         self._rules[rule.key] = rule
+        self._specs[rule.key] = spec
         self._owners[rule.key] = owner
         self._generations[rule.key] = self._generations.get(rule.key, 0) + 1
         self._generation += 1
@@ -177,6 +185,7 @@ class DynamicRuleCatalog:
         if owner is not None and self._owners.get(rule_key) != owner:
             return False
         self._rules.pop(rule_key, None)
+        self._specs.pop(rule_key, None)
         self._owners.pop(rule_key, None)
         self._generations[rule_key] = self._generations.get(rule_key, 0) + 1
         self._generation += 1
@@ -188,6 +197,24 @@ class DynamicRuleCatalog:
             return self._rules[rule_key]
         except KeyError as error:
             raise KeyError("unknown rule") from error
+
+    def register_spec(self, rule, spec, *, owner=None):
+        if not isinstance(spec, RuleSpec):
+            raise TypeError("rule spec must be a RuleSpec")
+        return self.register(rule, owner=owner, spec=spec)
+
+    def spec(self, rule_key):
+        name(rule_key)
+        try:
+            return self._specs[rule_key]
+        except KeyError as error:
+            raise KeyError("unknown rule") from error
+
+    def rule_fingerprint(self, rule_key):
+        return self.spec(rule_key).fingerprint
+
+    def describe_specs(self):
+        return tuple(self._specs[key] for key in sorted(self._specs))
 
     def describe(self):
         return tuple(self._rules[key] for key in sorted(self._rules))
@@ -721,8 +748,10 @@ class DynamicModuleManager:
                 self.axis_catalog.register(
                     axis, owner=entry.spec.module_id, spec=axis_specs.get(axis.key))
                 registered_axes.append(axis.key)
+            rule_specs = {spec.key: spec for spec in entry.spec.rule_specs}
             for rule in entry.spec.rules:
-                self.rule_catalog.register(rule, owner=entry.spec.module_id)
+                self.rule_catalog.register(
+                    rule, owner=entry.spec.module_id, spec=rule_specs.get(rule.key))
                 registered_rules.append(rule.key)
             for tool in entry.spec.tools:
                 self.registry.register(tool, entry.handlers[tool.tool_id], owner=entry.spec.module_id)

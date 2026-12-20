@@ -18,7 +18,7 @@ _RESULTS = ("completed", "blocked", "failed", "paused")
 _EVIDENCE_STATES = ("known", "unknown", "conflict", "outside")
 _EVIDENCE_LIFECYCLES = ("valid", "pending", "contradicted", "superseded")
 _CLAIM_STATES = ("candidate", "verified", "stale", "rejected")
-_AXIS_EVIDENCE_POLICIES = ("source_required", "source_optional", "derived_only")
+_EVIDENCE_POLICIES = ("source_required", "source_optional", "derived_only")
 _MODULE_STATES = ("discovered", "staged", "plugged", "loading", "active",
                   "pending", "dormant", "quarantined", "failed", "unloading",
                   "unplugged", "retired")
@@ -135,7 +135,7 @@ class AxisSpec(Exportable):
                 not isinstance(field, str) or not field.strip() for field in self.axis.fields):
             raise ValueError("axis spec fields must be a tuple of non-empty text")
         name(self.version)
-        if self.evidence_policy not in _AXIS_EVIDENCE_POLICIES:
+        if self.evidence_policy not in _EVIDENCE_POLICIES:
             raise ValueError("unknown axis evidence policy")
         object.__setattr__(self, "domains", names(self.domains))
         object.__setattr__(self, "angles", names(self.angles))
@@ -167,6 +167,51 @@ class AxisSpec(Exportable):
 
 
 @dataclass(frozen=True)
+class RuleSpec(Exportable):
+    """Safe metadata for an executable rule contributed by a module."""
+
+    key: str
+    version: str = "1"
+    source: str = "local"
+    domains: tuple[str, ...] = ()
+    applicability: tuple[str, ...] = ()
+    evidence_policy: str = "source_required"
+    inputs: tuple[str, ...] = ()
+    output: str = ""
+    principle: str = ""
+
+    def __post_init__(self):
+        name(self.key)
+        name(self.version)
+        name(self.source)
+        if self.evidence_policy not in _EVIDENCE_POLICIES:
+            raise ValueError("unknown rule evidence policy")
+        object.__setattr__(self, "domains", names(self.domains))
+        object.__setattr__(self, "applicability", names(self.applicability))
+        object.__setattr__(self, "inputs", names(self.inputs))
+        name(self.output)
+        name(self.principle)
+
+    @classmethod
+    def from_rule(cls, rule, *, version="1", source="local", domains=(),
+                  applicability=(), evidence_policy="source_required"):
+        if not isinstance(rule, Rule):
+            raise TypeError("rule must be a Rule")
+        return cls(rule.key, version, source, domains, applicability,
+                   evidence_policy, rule.inputs, rule.output, rule.principle.key)
+
+    def matches(self, rule):
+        if not isinstance(rule, Rule):
+            raise TypeError("rule must be a Rule")
+        return ((self.key, self.inputs, self.output, self.principle) ==
+                (rule.key, rule.inputs, rule.output, rule.principle.key))
+
+    @property
+    def fingerprint(self):
+        return fingerprint(self)
+
+
+@dataclass(frozen=True)
 class DynamicModuleSpec(Exportable):
     """A DSH-compatible capability package that can be loaded on demand.
 
@@ -192,6 +237,7 @@ class DynamicModuleSpec(Exportable):
     cost: int = 1
     risk: str = "low"
     axis_specs: tuple[AxisSpec, ...] = field(default=(), repr=False)
+    rule_specs: tuple[RuleSpec, ...] = field(default=(), repr=False)
 
     def __post_init__(self):
         name(self.module_id)
@@ -214,6 +260,8 @@ class DynamicModuleSpec(Exportable):
             raise TypeError("module axes must contain Axis values")
         if any(not isinstance(spec, AxisSpec) for spec in self.axis_specs):
             raise TypeError("module axis_specs must contain AxisSpec values")
+        if any(not isinstance(spec, RuleSpec) for spec in self.rule_specs):
+            raise TypeError("module rule_specs must contain RuleSpec values")
         if any(not isinstance(rule, Rule) for rule in self.rules):
             raise TypeError("module rules must contain Rule values")
         tool_ids = tuple(tool.tool_id for tool in self.tools)
@@ -227,9 +275,14 @@ class DynamicModuleSpec(Exportable):
             raise ValueError("module axis spec keys cannot repeat")
         if not set(axis_spec_keys).issubset(axis_keys):
             raise ValueError("module axis specs must describe contributed axes")
+        rule_spec_keys = tuple(spec.key for spec in self.rule_specs)
+        if len(set(rule_spec_keys)) != len(rule_spec_keys):
+            raise ValueError("module rule spec keys cannot repeat")
         rule_keys = tuple(rule.key for rule in self.rules)
         if len(set(rule_keys)) != len(rule_keys):
             raise ValueError("module rule keys cannot repeat")
+        if not set(rule_spec_keys).issubset(rule_keys):
+            raise ValueError("module rule specs must describe contributed rules")
         for axis in self.axes:
             name(axis.key)
             name(axis.question)
@@ -243,6 +296,7 @@ class DynamicModuleSpec(Exportable):
         object.__setattr__(self, "tools", tuple(self.tools))
         object.__setattr__(self, "axes", tuple(self.axes))
         object.__setattr__(self, "axis_specs", tuple(self.axis_specs))
+        object.__setattr__(self, "rule_specs", tuple(self.rule_specs))
         object.__setattr__(self, "rules", tuple(self.rules))
         object.__setattr__(self, "metadata", _value(self.metadata))
 

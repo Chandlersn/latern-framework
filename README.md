@@ -194,6 +194,8 @@ Lantern 不取代行动 loop。它提供的是行动 loop 通常没有显式表�
 | 动态骨架 | DynamicModuleManager、DSH lifecycle |
 | 可回放身份 | candidate、source、batch、path、question fingerprints |
 | 投影证据和跨任务索引 | EvidenceRecord、DerivedClaim、EvidenceIndex、AgentState.evidence、AgentState.claims |
+| 轴与规则来源契约 | AxisSpec、RuleSpec、DynamicAxisCatalog、DynamicRuleCatalog |
+| 轴质量反馈 | AxisFeedback、AxisQuality、AxisQualityStore |
 | 运行时状态 | AgentState、AgentEvent、JsonStateStore |
 
 ## 从 CLI 观察运行时

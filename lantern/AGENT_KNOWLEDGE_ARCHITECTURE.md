@@ -259,22 +259,22 @@ ProjectionResult
 | 投影证据层 | `EvidenceRecord`、`DerivedClaim`、`ProjectionRecord`、`AgentState`、`EvidenceIndex` | 持久化后端和跨 Agent 合并策略 |
 | 一次投影 | `Lantern.run`、`RelationAxis`、`reduce_conditions`、`ProjectionRecord` | 统一恢复入口 |
 | 二次投影 | `InteractionFit`、关系递归、条件树 | 统一的元投影输入和结果协议 |
-| 轴库 | `Axis`、`AxisSpec`、`Rule`、`Principle`、`Operator`、`DynamicAxisCatalog`、`DynamicRuleCatalog` | 质量记录、生命周期状态和自动检索 |
+| 轴库 | `Axis`、`AxisSpec`、`Rule`、`RuleSpec`、`Principle`、`Operator`、`DynamicAxisCatalog`、`DynamicRuleCatalog` | 自动检索和质量门控接入 |
 | 预算 | `ReviewBatch`、`plan_conditions` | 条件成本与读取成本的双资源记账 |
-| 反馈 | 复查、验证表、用户判断 | 可审计的轴质量更新器 |
+| 反馈 | `AxisFeedback`、`AxisQuality`、`AxisQualityStore`、复查和验证表 | 按上下文分层的质量统计 |
 | 多 Agent | 适配器和候选提议接口 | 调度器、结果信封和冲突合并器 |
 | 任务记忆 | `Memory`、`InquirySession` | 与证据来源绑定的跨轮摘要和唤醒记录 |
-| 动态知识包 | `DynamicModuleSpec`、`DynamicModuleManager.compile_lantern()`、`export_state()`、`restore_state()`、`JsonStateStore` | 来源成本风险审批、异步卸载和质量反馈 |
+| 动态知识包 | `DynamicModuleSpec`、`DynamicModuleManager.compile_lantern()`、`RuleSpec`、`export_state()`、`restore_state()`、`JsonStateStore` | 来源成本风险审批、异步卸载和规则执行核查 |
 
 ## 十一、后续实现顺序
 
 1. 已建立 `AxisSpec` 和轴指纹，把领域、观察角度、适用条件、证据政策和版本写入动态轴注册表。
 2. 已给 `ConditionCandidate` 和 `ConditionReviewLink` 增加候选来源、批次来源和路径来源，回退结果公开原因。后续继续把同一身份协议接到关系递归和交互报告。
-3. 为动态规则包增加审批、规则来源校验和质量反馈。
-4. 增加轴质量记录和生命周期状态，先支持人工反馈与独立验证两种来源。
+3. 已为动态规则包增加 `RuleSpec`、规则来源、版本和指纹校验。模块审批与规则执行核查仍需继续完善。
+4. 已增加 `AxisFeedback`、`AxisQuality` 和 `AxisQualityStore`，先支持人工反馈与独立验证两种来源。下一步接入真实投影结果和候选筛选。
 5. 建立统一的 `ProjectionResult`，让关系、条件、交互和复查都能输出同一层的证据与状态字段。
 6. 在统一结果协议上实现多 Agent 调度，先做单机并行和确定性合并，再考虑分布式执行。
 7. 固定训练、校准、验证和测试分区，在多个数据集上比较原策略、轴选择策略和回退策略。
 8. 最后再优化轴数量、token、读取成本和核查成本。完整轴集合始终保留为对照。
 
-下一轮最适合实现第 3 和第 4 步。它们能把动态规则的来源边界和轴质量反馈接到当前身份协议上，暂时不需要引入新的学科维度或真实模型调用。通用 Agent 的运行时、工具、记忆和权限路线见[通用 Agent 路线](GENERAL_AGENT_ROADMAP.md)。
+下一轮最适合实现第 5 步。它能把关系、条件、交互和复查统一到同一投影结果协议，再接入轴质量门控，暂时不需要引入新的学科维度或真实模型调用。通用 Agent 的运行时、工具、记忆和权限路线见[通用 Agent 路线](GENERAL_AGENT_ROADMAP.md)。
