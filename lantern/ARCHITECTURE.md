@@ -132,7 +132,9 @@ Kernel 只接受显式的 facts、reader、proposer 和 limits。模型响应不
 - `framework.agnes` 是可选的 Agnes provider
 - `framework.evidence_index` 支持跨任务证据索引
 
-宿主可以传入 callable model，也可以传入带 `adapters(task, documents)` 的模型客户端。Python 宿主可以附带已经验证的 `Rule`，JSON 进程宿主通过 DSH 模块提供规则。插件不绑定某一家模型。
+宿主可以传入 callable model，也可以传入带 `adapters(task, documents)` 的模型客户端。宿主可以在创建插件时绑定 `model_provider`，后续投影会复用宿主当前模型。Python 宿主可以附带已经验证的 `Rule`，JSON 进程宿主通过 DSH 模块提供规则。插件不绑定某一家模型。
+
+Lantern 不会从本地进程自动探测 ChatGPT 或 Codex 当前会话模型。实时模型调用必须由宿主 Agent 注入，保证模型权限、上下文和审计仍由宿主控制。
 
 ## 公开 API 规范
 

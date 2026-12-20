@@ -39,7 +39,16 @@ print(response.result.answers)
 print(response.bundle)
 ```
 
+宿主也可以在插件创建时绑定当前模型。后续投影会自动复用这个 provider。
+
+```python
+plugin = ProjectionPlugin(model_provider=host_model)
+response = plugin.project(request)
+```
+
 模型调用函数接收 `observe` 和 `propose` 请求，并返回适配器契约要求的 JSON。已经提供 `adapters(task, documents)` 的客户端也可以直接传入，例如 `AgnesClient`。
+
+Lantern 不会从本地进程探测 ChatGPT、Codex 或其他宿主会话正在使用的模型。宿主 Agent 需要把当前模型调用函数绑定到 `model_provider`，这样插件才能复用宿主的实时模型、会话权限和上下文策略。
 
 Python 宿主可以在 `ProjectionRequest.rules` 中传入已经验证的 `Rule`。JSON 进程请求不接受可执行规则，进程宿主应通过 DSH 动态模块提供规则，避免把任意代码放进数据协议。
 

@@ -241,7 +241,7 @@ class ProjectionPlugin:
     contract used by :class:`TextReader` and :class:`ModelProposer`.
     """
 
-    def __init__(self, *, manifest=None, modules=None, registry=None):
+    def __init__(self, *, manifest=None, modules=None, registry=None, model_provider=None):
         self.manifest = manifest if manifest is not None else PluginManifest()
         if not isinstance(self.manifest, PluginManifest):
             raise TypeError("manifest must be a PluginManifest")
@@ -257,10 +257,25 @@ class ProjectionPlugin:
             modules.bind_registry(registry)
         self.modules = modules
         self.registry = registry
+        self.model_provider = None
+        if model_provider is not None:
+            self.bind_model(model_provider)
 
     def describe(self):
         """Return the manifest as JSON-compatible public data."""
         return self.manifest.to_dict()
+
+    def bind_model(self, model_provider):
+        """Bind the host Agent's current model provider for future projections.
+
+        A provider is either callable with the structured adapter request or an
+        object exposing ``adapters(task, documents)``.  The plugin never tries
+        to discover a ChatGPT or Codex session from the local process.
+        """
+        if not callable(model_provider) and not hasattr(model_provider, "adapters"):
+            raise TypeError("model provider must be callable or expose adapters()")
+        self.model_provider = model_provider
+        return model_provider
 
     @staticmethod
     def save_bundle(response, store, key):
@@ -297,6 +312,7 @@ class ProjectionPlugin:
         if not isinstance(request, ProjectionRequest):
             raise TypeError("request must be a ProjectionRequest")
         task = request.task()
+        model = self.model_provider if model is None else model
         adapters = self._adapters(model, task, request.documents)
         reader = adapters.get("reader", reader) if reader is None else reader
         proposer = adapters.get("proposer", proposer) if proposer is None else proposer

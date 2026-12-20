@@ -68,6 +68,27 @@ class ProjectionPluginTests(unittest.TestCase):
         evidence = response.bundle["agent"]["evidence"]
         self.assertEqual(evidence[0]["source"], "source")
 
+    def test_host_model_can_be_bound_once_and_reused_by_future_projections(self):
+        def model(payload):
+            return {
+                "axis": "status",
+                "status": "known",
+                "source": "source",
+                "quote": "status=ready",
+                "value": "ready",
+            }
+
+        plugin = ProjectionPlugin(model_provider=model)
+        request = ProjectionRequest(
+            subject="bound-model-demo", goals=("status",),
+            axes=(Axis("status", "what is the status"),),
+            documents={"source": "status=ready"},
+        )
+
+        response = plugin.project(request)
+
+        self.assertEqual(response.result.answers, {"status": "ready"})
+
     def test_python_request_can_carry_rules_and_run_the_model_proposal_path(self):
         principle = Principle(
             "copy", "test", "status is copied", "status is known",
