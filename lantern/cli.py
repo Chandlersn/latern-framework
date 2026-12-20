@@ -7,8 +7,10 @@ import json
 from pathlib import Path
 import sys
 
-from .framework import (ActionProposal, AgentRuntime, AgentTask, DynamicModuleManager,
-                        DynamicModuleSpec, JsonStateStore, ReadOnlyToolRegistry, ToolSpec)
+from .core import Axis
+from .framework import (ActionProposal, AgnesClient, AgentRuntime, AgentTask,
+                        DynamicModuleManager, DynamicModuleSpec, JsonStateStore,
+                        Lantern, Limits, ReadOnlyToolRegistry, Task, ToolSpec)
 
 
 TOOL_ID = "workspace.list"
@@ -164,6 +166,87 @@ def command_run(args):
     return 0 if result.status == "completed" else 1
 
 
+def _assignment(value, label):
+    if not isinstance(value, str) or "=" not in value:
+        raise ValueError(f"{label} must use key=value")
+    key, text = value.split("=", 1)
+    if not key.strip() or not text.strip():
+        raise ValueError(f"{label} key and value must be non-empty")
+    return key.strip(), text.strip()
+
+
+def command_project(args):
+    """Run a deterministic local projection without a model or network call."""
+    axes = tuple(Axis(*_assignment(item, "--axis")) for item in args.axis)
+    if len({axis.key for axis in axes}) != len(axes):
+        raise ValueError("--axis keys must be unique")
+    goals = tuple(item.strip() for item in args.goal)
+    if not goals or any(not item for item in goals):
+        raise ValueError("--goal must contain non-empty names")
+    if len(set(goals)) != len(goals):
+        raise ValueError("--goal names must be unique")
+    facts = dict(_assignment(item, "--fact") for item in args.fact)
+    if len(facts) != len(args.fact):
+        raise ValueError("--fact keys must be unique")
+    app = Lantern(axes, version=args.version)
+    result = app.run(Task(args.subject, goals), facts)
+    _print_json({"domain_version": app.version, "projection": result.to_dict()})
+    return 0 if result.status == "resolved" else 1
+
+
+def _documents(root, values):
+    documents = {}
+    for item in values:
+        source, relative = _assignment(item, "--document")
+        if source in documents:
+            raise ValueError("--document sources must be unique")
+        candidate = (root / relative).resolve()
+        if candidate != root and root not in candidate.parents:
+            raise ValueError("document path must stay inside the workspace")
+        if not candidate.is_file():
+            raise ValueError("document path must point to a file")
+        try:
+            documents[source] = candidate.read_text(encoding="utf-8")
+        except UnicodeError as error:
+            raise ValueError("documents must be UTF-8 text") from error
+    if not documents:
+        raise ValueError("at least one --document is required")
+    return documents
+
+
+def command_model_project(args):
+    """Run one projection through the configured Agnes structured adapter."""
+    root = Path(args.workspace).expanduser().resolve()
+    if not root.is_dir():
+        raise ValueError("workspace must be an existing directory")
+    axes = tuple(Axis(*_assignment(item, "--axis")) for item in args.axis)
+    if len({axis.key for axis in axes}) != len(axes):
+        raise ValueError("--axis keys must be unique")
+    goals = tuple(item.strip() for item in args.goal)
+    if not goals or any(not item for item in goals):
+        raise ValueError("--goal must contain non-empty names")
+    if len(set(goals)) != len(goals):
+        raise ValueError("--goal names must be unique")
+    documents = _documents(root, args.document)
+    task = Task(args.subject, goals, revision=args.revision)
+    app = Lantern(axes, version=args.version)
+    client = AgnesClient(model=args.model, timeout=args.timeout,
+                         max_tokens=args.max_tokens)
+    adapters = client.adapters(task, documents)
+    runtime = AgentRuntime(
+        AgentTask("lantern-model", f"model projection for {args.subject}",
+                  workspace=str(root), revision=args.revision),
+        ReadOnlyToolRegistry(),
+    )
+    result = runtime.project(
+        task, domain=app, reader=adapters["reader"], proposer=adapters["proposer"],
+        limits=Limits(rounds=args.rounds, read_budget=args.read_budget),
+    )
+    _print_json({"model": client.model, "projection": result.to_dict(),
+                 "agent": runtime.export_state()})
+    return 0 if result.status == "resolved" else 1
+
+
 def build_parser():
     parser = argparse.ArgumentParser(prog="python -m lantern", description=__doc__)
 
@@ -201,6 +284,39 @@ def build_parser():
     run.add_argument("--actor", help="approval actor when the module is pending")
     run.add_argument("--credential", help="credential recorded for the approval")
     run.add_argument("--reason", default="cli run approval", help="approval reason")
+    project = commands.add_parser(
+        "project", help="run a deterministic local Lantern projection")
+    project.add_argument("--subject", default="cli-project", help="projection subject")
+    project.add_argument("--version", default="cli-v1", help="domain version")
+    project.add_argument(
+        "--axis", action="append", required=True, metavar="KEY=QUESTION",
+        help="registered observation axis, repeat for multiple axes")
+    project.add_argument(
+        "--goal", action="append", required=True, metavar="KEY",
+        help="projection goal, repeat for multiple goals")
+    project.add_argument(
+        "--fact", action="append", default=[], metavar="KEY=VALUE",
+        help="known observation, repeat for multiple facts")
+    model_project = commands.add_parser(
+        "model-project", help="run a projection through the configured Agnes model")
+    model_project.add_argument("--workspace", default=".", help="workspace directory")
+    model_project.add_argument("--subject", default="model-project", help="projection subject")
+    model_project.add_argument("--revision", default="1", help="document revision")
+    model_project.add_argument("--version", default="model-v1", help="domain version")
+    model_project.add_argument("--model", help="Agnes model identifier")
+    model_project.add_argument("--timeout", type=float, default=60, help="request timeout in seconds")
+    model_project.add_argument("--max-tokens", type=int, default=1024, help="model output limit")
+    model_project.add_argument("--rounds", type=int, default=12, help="projection round limit")
+    model_project.add_argument("--read-budget", type=int, help="maximum observation cost")
+    model_project.add_argument(
+        "--axis", action="append", required=True, metavar="KEY=QUESTION",
+        help="registered observation axis, repeat for multiple axes")
+    model_project.add_argument(
+        "--goal", action="append", required=True, metavar="KEY",
+        help="projection goal, repeat for multiple goals")
+    model_project.add_argument(
+        "--document", action="append", required=True, metavar="SOURCE=PATH",
+        help="UTF-8 document relative to workspace, repeat for multiple sources")
     return parser
 
 
@@ -214,6 +330,8 @@ def main(argv=None):
             "modules": command_modules,
             "approve": command_approve,
             "run": command_run,
+            "project": command_project,
+            "model-project": command_model_project,
         }[args.command](args)
     except (KeyError, OSError, PermissionError, RuntimeError, TypeError, ValueError) as error:
         print(f"lantern: {error}", file=sys.stderr)

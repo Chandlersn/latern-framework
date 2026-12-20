@@ -200,7 +200,7 @@ Lantern 不取代行动 loop。它提供的是行动 loop 通常没有显式表�
 
 ## 从 CLI 观察运行时
 
-项目使用 Python 3.10 及以上版本，核心代码只依赖标准库。请在仓库根目录执行。
+项目使用 Python 3.10 及以上版本，核心代码只依赖标准库。请在仓库根目录执行。没有安装项目时，可以在终端使用 `uv run python -m lantern`，它不要求联网安装依赖。
 
     python -m lantern --help
     python -m lantern init --workspace . --state-dir .lantern/cli
@@ -208,8 +208,10 @@ Lantern 不取代行动 loop。它提供的是行动 loop 通常没有显式表�
     python -m lantern approve --workspace . --state-dir .lantern/cli --actor local-user
     python -m lantern run --workspace . --state-dir .lantern/cli --path . --actor local-user
     python -m lantern status --workspace . --state-dir .lantern/cli
+    python -m lantern project --axis amount="what is the amount" --goal amount --fact amount=3
+    uv run python -m lantern model-project --workspace . --document source=README.md --axis summary="what is this document about" --goal summary --model agnes-3.0-flash
 
-CLI 当前只提供 workspace.list 只读工具。审批记录会保存供审计，跨进程恢复默认重新授权。保存 bundle 的命令会在安全边界卸载活动模块。
+CLI 提供只读 workspace 工具、本地确定性投影和 Agnes 结构化模型投影。模型调用前需要设置 `AGNES_API_KEY`，或者在 Windows 终端运行 `python -m lantern.agnes configure`。模型只读取显式文档并返回结构化观察，结果仍经过 Lantern 核查。审批记录会保存供审计，跨进程恢复默认重新授权。保存 bundle 的命令会在安全边界卸载活动模块。
 
 ## 模型在框架中的位置
 

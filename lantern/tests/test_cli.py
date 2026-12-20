@@ -6,8 +6,10 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from ..cli import main
+from ..framework import Observation
 
 
 class LanternCliTests(unittest.TestCase):
@@ -58,6 +60,42 @@ class LanternCliTests(unittest.TestCase):
                 "run", "--workspace", workspace, "--state-dir", state, "--no-approval")
             self.assertEqual((code, errors), (0, ""))
             self.assertEqual(payload["result"]["status"], "completed")
+
+    def test_project_runs_a_local_projection_without_a_model(self):
+        code, payload, errors = self.invoke(
+            "project", "--subject", "demo", "--version", "demo-v1",
+            "--axis", "amount=what is the amount", "--goal", "amount",
+            "--fact", "amount=3")
+        self.assertEqual((code, errors), (0, ""))
+        self.assertEqual(payload["domain_version"], "demo-v1")
+        self.assertEqual(payload["projection"]["status"], "resolved")
+        self.assertEqual(payload["projection"]["answers"], {"amount": "3"})
+
+    def test_model_project_routes_documents_through_the_provider_adapter(self):
+        class FakeClient:
+            model = "fake-model"
+
+            def __init__(self, **kwargs):
+                self.kwargs = kwargs
+
+            def adapters(self, task, documents):
+                def reader(current_task, axis):
+                    return Observation("known", "value", "source", documents["source"])
+
+                return {"reader": reader, "proposer": lambda *_: ()}
+
+        with TemporaryDirectory() as workspace:
+            document = Path(workspace, "source.txt")
+            document.write_text("the source value", encoding="utf-8")
+            with patch("lantern.cli.AgnesClient", FakeClient):
+                code, payload, errors = self.invoke(
+                    "model-project", "--workspace", workspace,
+                    "--document", "source=source.txt",
+                    "--axis", "answer=what is the answer",
+                    "--goal", "answer")
+            self.assertEqual((code, errors), (0, ""))
+            self.assertEqual(payload["model"], "fake-model")
+            self.assertEqual(payload["projection"]["answers"], {"answer": "value"})
 
 
 if __name__ == "__main__":

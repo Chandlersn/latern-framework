@@ -207,6 +207,8 @@ DynamicModuleManager 实现 DSH 风格的能力生命周期。
 
     python -m lantern --help
     python -m lantern run --workspace . --state-dir .lantern/cli --path . --actor local-user
+    python -m lantern project --axis amount="what is the amount" --goal amount --fact amount=3
+    uv run python -m lantern model-project --workspace . --document source=README.md --axis summary="what is this document about" --goal summary --model agnes-3.0-flash
     uv run --no-project python -m unittest discover -s lantern/tests -t . -p "test_*.py" -q
     python -m compileall -q lantern
 
