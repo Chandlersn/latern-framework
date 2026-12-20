@@ -116,20 +116,16 @@ y = P(a, r, x)
 
 ```text
 AxisSpec
-  id                  唯一身份和版本
+  axis                Axis 的问题、成本和字段
+  version             轴规范版本
   domains             横向领域标签
-  lenses              纵向观察角度
-  inputs              可读取的输入类型
-  operator            已登记的运算或规则
-  output              输出类型和结构
-  prerequisites       前提、适用范围和禁止条件
-  evidence_policy     来源、支持量和验证要求
-  cost                读取、核查和模型请求成本
-  status              experimental、active、dormant、quarantined、retired
-  quality             按任务和领域分开的质量统计
+  angles              纵向观察角度
+  applicability       适用范围和约束标签
+  evidence_policy     source_required、source_optional 或 derived_only
+  fingerprint         由公开字段计算的稳定身份
 ```
 
-提示词是这个契约面向模型的渲染结果。提示词版本、模型版本、轴版本和材料版本都应记录。轴不能只等同于一段 prompt，否则无法判断结果变化来自轴规则、模型变化还是材料变化。
+`AxisSpec` 目前由 `DynamicAxisCatalog` 保存，旧的 `Axis` 注册会自动生成默认规范。提示词是这个契约面向模型的渲染结果。提示词版本、模型版本、轴版本和材料版本都应记录。轴不能只等同于一段 prompt，否则无法判断结果变化来自轴规则、模型变化还是材料变化。轴状态和质量统计仍需后续接入。
 
 ## 六、轴质量反馈和生命周期
 
@@ -263,7 +259,7 @@ ProjectionResult
 | 投影证据层 | `EvidenceRecord`、`DerivedClaim`、`ProjectionRecord`、`AgentState`、`EvidenceIndex` | 持久化后端和跨 Agent 合并策略 |
 | 一次投影 | `Lantern.run`、`RelationAxis`、`reduce_conditions`、`ProjectionRecord` | 统一恢复入口 |
 | 二次投影 | `InteractionFit`、关系递归、条件树 | 统一的元投影输入和结果协议 |
-| 轴库 | `Axis`、`Rule`、`Principle`、`Operator`、`DynamicAxisCatalog`、`DynamicRuleCatalog` | 领域标签、角度标签和版本指纹 |
+| 轴库 | `Axis`、`AxisSpec`、`Rule`、`Principle`、`Operator`、`DynamicAxisCatalog`、`DynamicRuleCatalog` | 质量记录、生命周期状态和自动检索 |
 | 预算 | `ReviewBatch`、`plan_conditions` | 条件成本与读取成本的双资源记账 |
 | 反馈 | 复查、验证表、用户判断 | 可审计的轴质量更新器 |
 | 多 Agent | 适配器和候选提议接口 | 调度器、结果信封和冲突合并器 |
@@ -272,7 +268,7 @@ ProjectionResult
 
 ## 十一、后续实现顺序
 
-1. 先建立 `AxisSpec` 和轴指纹，把领域、观察角度、适用条件、证据政策和版本写入注册表。
+1. 已建立 `AxisSpec` 和轴指纹，把领域、观察角度、适用条件、证据政策和版本写入动态轴注册表。
 2. 已给 `ConditionCandidate` 和 `ConditionReviewLink` 增加候选来源、批次来源和路径来源，回退结果公开原因。后续继续把同一身份协议接到关系递归和交互报告。
 3. 为动态规则包增加审批、规则来源校验和质量反馈。
 4. 增加轴质量记录和生命周期状态，先支持人工反馈与独立验证两种来源。
@@ -281,4 +277,4 @@ ProjectionResult
 7. 固定训练、校准、验证和测试分区，在多个数据集上比较原策略、轴选择策略和回退策略。
 8. 最后再优化轴数量、token、读取成本和核查成本。完整轴集合始终保留为对照。
 
-下一轮最适合实现第 1 和第 2 步。它们能直接解决当前审查报告中候选身份、回退可见性和轴库可管理性的问题，暂时不需要引入新的学科维度或真实模型调用。通用 Agent 的运行时、工具、记忆和权限路线见[通用 Agent 路线](GENERAL_AGENT_ROADMAP.md)。
+下一轮最适合实现第 3 和第 4 步。它们能把动态规则的来源边界和轴质量反馈接到当前身份协议上，暂时不需要引入新的学科维度或真实模型调用。通用 Agent 的运行时、工具、记忆和权限路线见[通用 Agent 路线](GENERAL_AGENT_ROADMAP.md)。

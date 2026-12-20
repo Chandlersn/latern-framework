@@ -9,8 +9,8 @@ import hashlib
 import inspect
 
 from ..core import Axis
-from .agent_contracts import (DynamicModuleInfo, DynamicModuleSnapshot, DynamicModuleSpec,
-                              ModuleEvent, Rule, _MODULE_STATES)
+from .agent_contracts import (AxisSpec, DynamicModuleInfo, DynamicModuleSnapshot,
+                              DynamicModuleSpec, ModuleEvent, Rule, _MODULE_STATES)
 from .contracts import name, names
 from .tool_runtime import ReadOnlyToolRegistry
 
@@ -38,6 +38,7 @@ class DynamicAxisCatalog:
 
     def __init__(self):
         self._axes: dict[str, Axis] = {}
+        self._specs: dict[str, AxisSpec] = {}
         self._owners: dict[str, str | None] = {}
         self._generations: dict[str, int] = {}
         self._generation = 0
@@ -46,9 +47,15 @@ class DynamicAxisCatalog:
     def generation(self):
         return self._generation
 
-    def register(self, axis, *, owner=None):
+    def register(self, axis, *, owner=None, spec=None):
         if not isinstance(axis, Axis):
             raise TypeError("axis must be an Axis")
+        if spec is None:
+            spec = AxisSpec(axis)
+        if not isinstance(spec, AxisSpec):
+            raise TypeError("axis spec must be an AxisSpec or None")
+        if spec.axis != axis:
+            raise ValueError("axis spec does not describe the registered axis")
         name(axis.key)
         name(axis.question)
         if type(axis.cost) is not int or axis.cost < 1:
@@ -61,6 +68,7 @@ class DynamicAxisCatalog:
         if axis.key in self._axes:
             raise ValueError("axis key is already registered")
         self._axes[axis.key] = axis
+        self._specs[axis.key] = spec
         self._owners[axis.key] = owner
         self._generations[axis.key] = self._generations.get(axis.key, 0) + 1
         self._generation += 1
@@ -73,6 +81,7 @@ class DynamicAxisCatalog:
         if owner is not None and self._owners.get(axis_key) != owner:
             return False
         self._axes.pop(axis_key, None)
+        self._specs.pop(axis_key, None)
         self._owners.pop(axis_key, None)
         self._generations[axis_key] = self._generations.get(axis_key, 0) + 1
         self._generation += 1
@@ -84,6 +93,24 @@ class DynamicAxisCatalog:
             return self._axes[axis_key]
         except KeyError as error:
             raise KeyError("unknown axis") from error
+
+    def register_spec(self, spec, *, owner=None):
+        if not isinstance(spec, AxisSpec):
+            raise TypeError("axis spec must be an AxisSpec")
+        return self.register(spec.axis, owner=owner, spec=spec)
+
+    def spec(self, axis_key):
+        name(axis_key)
+        try:
+            return self._specs[axis_key]
+        except KeyError as error:
+            raise KeyError("unknown axis") from error
+
+    def axis_fingerprint(self, axis_key):
+        return self.spec(axis_key).fingerprint
+
+    def describe_specs(self):
+        return tuple(self._specs[key] for key in sorted(self._specs))
 
     def describe(self):
         return tuple(self._axes[key] for key in sorted(self._axes))
@@ -689,8 +716,10 @@ class DynamicModuleManager:
         registered_axes = []
         registered_rules = []
         try:
+            axis_specs = {spec.key: spec for spec in entry.spec.axis_specs}
             for axis in entry.spec.axes:
-                self.axis_catalog.register(axis, owner=entry.spec.module_id)
+                self.axis_catalog.register(
+                    axis, owner=entry.spec.module_id, spec=axis_specs.get(axis.key))
                 registered_axes.append(axis.key)
             for rule in entry.spec.rules:
                 self.rule_catalog.register(rule, owner=entry.spec.module_id)

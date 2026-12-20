@@ -182,7 +182,7 @@ Lantern 不取代行动 loop。它提供的是行动 loop 通常没有显式表�
 | 理论概念 | 当前实现 |
 |---|---|
 | 灯芯和任务目标 | Task、AgentTask |
-| 观察轴 | Axis、DynamicAxisCatalog |
+| 观察轴 | Axis、AxisSpec、DynamicAxisCatalog |
 | 学科原则 | Principle、Schema |
 | 规则和运算 | Rule、Operator、bindings |
 | 目标反推 | Lantern.plan、routes |

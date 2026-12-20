@@ -147,7 +147,7 @@ Lantern 中的知识库主要是投影证据层。它保存支撑投影过程和
 
 | 目标 | 接口 |
 |---|---|
-| 登记可观察维度 | Axis |
+| 登记可观察维度 | Axis、AxisSpec、DynamicAxisCatalog |
 | 登记学科依据 | Principle、Schema |
 | 登记确定运算 | Operator、Rule |
 | 反推目标路径 | Lantern.plan |

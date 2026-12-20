@@ -24,7 +24,8 @@ from .interaction import InteractionReport, Recut, RiskTable
 from .relations import OrderCheck, RelationAxis
 from .agent_contracts import (ActionProposal, ActionResult, AgentEvent, AgentState, AgentTask,
                               DynamicModuleInfo, DynamicModuleSnapshot, DynamicModuleSpec,
-                              DerivedClaim, EvidenceRecord, ModuleEvent, ProjectionRecord, ToolSpec)
+                              AxisSpec, DerivedClaim, EvidenceRecord, ModuleEvent, ProjectionRecord,
+                              ToolSpec)
 from .dynamic_modules import DynamicAxisCatalog, DynamicModuleManager, DynamicRuleCatalog
 from .evidence_index import EvidenceIndex
 from .runtime import AgentRuntime
@@ -47,7 +48,7 @@ __all__ = ["Axis", "Field", "Principle", "Schema", "Lantern", "Task", "Rule",
            "InteractionReport", "Recut", "RiskTable",
            "RelationAxis", "OrderCheck",
            "AgentTask", "ToolSpec", "ActionProposal", "ActionResult", "AgentEvent",
-           "AgentState", "EvidenceRecord", "DerivedClaim", "ReadOnlyToolRegistry", "AgentRuntime", "DynamicModuleSpec",
+           "AgentState", "AxisSpec", "EvidenceRecord", "DerivedClaim", "ReadOnlyToolRegistry", "AgentRuntime", "DynamicModuleSpec",
            "DynamicModuleManager", "DynamicModuleInfo", "DynamicModuleSnapshot", "ModuleEvent",
            "EvidenceIndex",
            "DynamicAxisCatalog", "DynamicRuleCatalog", "JsonStateStore", "ProjectionRecord",
