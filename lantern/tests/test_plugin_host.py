@@ -24,12 +24,15 @@ class PluginHostTests(unittest.TestCase):
         self.assertNotIn("facts", request.to_dict())
 
     def test_handle_describe_and_project(self):
-        described = handle({"operation": "describe"})
+        described = handle({"id": "describe-1", "operation": "describe"})
         self.assertTrue(described["ok"])
+        self.assertEqual(described["id"], "describe-1")
         self.assertEqual(described["manifest"]["plugin_id"], "lantern.projection")
 
-        projected = handle({"operation": "project", "request": self.request()})
+        projected = handle({"id": "project-1", "operation": "project",
+                            "request": self.request()})
         self.assertTrue(projected["ok"])
+        self.assertEqual(projected["id"], "project-1")
         self.assertEqual(projected["response"]["result"]["status"], "resolved")
         self.assertEqual(projected["response"]["result"]["answers"], {"amount": 3})
 
@@ -49,9 +52,10 @@ class PluginHostTests(unittest.TestCase):
         self.assertTrue(rows[2]["ok"])
 
     def test_unknown_provider_fails_without_running_projection(self):
-        reply = handle({"operation": "project", "provider": "other",
+        reply = handle({"id": "bad-provider", "operation": "project", "provider": "other",
                         "request": self.request()})
         self.assertFalse(reply["ok"])
+        self.assertEqual(reply["id"], "bad-provider")
         self.assertEqual(reply["error"]["code"], "projection_failed")
 
 

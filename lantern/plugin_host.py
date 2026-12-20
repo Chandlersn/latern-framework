@@ -19,8 +19,11 @@ from .framework import AgnesClient, ProjectionPlugin, ProjectionRequest
 MAX_LINE_BYTES = 2 * 1024 * 1024
 
 
-def _error(code, message):
-    return {"ok": False, "error": {"code": code, "message": message}}
+def _error(code, message, request_id=None):
+    response = {"ok": False, "error": {"code": code, "message": message}}
+    if request_id is not None:
+        response["id"] = request_id
+    return response
 
 
 def _provider(payload, *, default_provider, default_model, default_timeout,
@@ -42,12 +45,14 @@ def handle(payload, *, plugin=None, default_provider="none", default_model=None,
     """Handle one decoded JSON request and return one JSON-compatible reply."""
     if not isinstance(payload, Mapping):
         return _error("invalid_request", "request must be a JSON object")
+    request_id = payload.get("id")
     operation = payload.get("operation")
     plugin = plugin or ProjectionPlugin()
     if operation == "describe":
-        return {"ok": True, "operation": "describe", "manifest": plugin.describe()}
+        return {"ok": True, "id": request_id, "operation": "describe",
+                "manifest": plugin.describe()}
     if operation != "project":
-        return _error("invalid_operation", "operation must be describe or project")
+        return _error("invalid_operation", "operation must be describe or project", request_id)
     request_payload = payload.get("request")
     try:
         request = ProjectionRequest.from_payload(request_payload)
@@ -59,13 +64,14 @@ def handle(payload, *, plugin=None, default_provider="none", default_model=None,
             default_max_tokens=default_max_tokens,
         )
         response = plugin.project(request, model=model)
-        return {"ok": True, "operation": "project", "response": response.to_dict()}
+        return {"ok": True, "id": request_id, "operation": "project",
+                "response": response.to_dict()}
     except (KeyError, OSError, PermissionError, RuntimeError, TypeError, ValueError) as error:
-        return _error("projection_failed", str(error))
+        return _error("projection_failed", str(error), request_id)
     except Exception:
         # Provider implementations must not be able to turn a process error
         # into an accidental traceback or credential disclosure on stdout.
-        return _error("projection_failed", "projection provider failed")
+        return _error("projection_failed", "projection provider failed", request_id)
 
 
 def serve(stream_in=None, stream_out=None, *, plugin=None, default_provider="none",

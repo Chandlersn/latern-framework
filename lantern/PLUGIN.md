@@ -69,7 +69,7 @@ response = plugin.project(request)
 
 ## stdio JSON 接入
 
-当前已经提供 JSON Lines 进程适配器。每行输入一个 JSON 对象，每行返回一个 JSON 对象。适配器不会把调试信息写入标准输出。
+当前已经提供 JSON Lines 进程适配器。每行输入一个 JSON 对象，每行返回一个 JSON 对象。请求可以带 `id`，响应会原样回传这个 ID，便于宿主做并发关联和重试审计。适配器不会把调试信息写入标准输出。
 
 ```powershell
 @'
