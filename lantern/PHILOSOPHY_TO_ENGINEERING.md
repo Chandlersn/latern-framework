@@ -267,73 +267,93 @@ S 是被选择的轴和关系集合。不同任务可以使用不同权重。当
 
 ## 6. 知识库的工程结构
 
-灯笼知识库不是单纯的文档文件夹。它更接近一个带来源和版本的投影网络。
+Lantern 中的知识库首先是投影证据层。它描述投影使用了什么材料、什么轴、什么规则，以及结果如何从这些输入中得到。它保存的是证据关系和回放路径，答案只是这些关系的一种派生视图。
 
-### 6.1 信息点
+### 6.1 证据账本
 
-信息点保存原始材料或已经核验的观察。
+证据记录保存原始材料或带来源的观察。
 
-    InformationPoint {
-        point_id
+    EvidenceRecord {
+        evidence_id
         subject
-        revision
+        material_revision
+        axis_key
         value
         source
-        scope
+        source_scope
         observed_at
         status
+        uncertainty
     }
 
-### 6.2 轴和原则
+status 用来区分 valid、pending、contradicted 和 superseded。新材料不能静默覆盖旧材料，冲突需要进入验证流程。
 
-轴回答“从哪一个角度读取”，原则回答“为什么可以这样连接”。
+### 6.2 投影记录
 
-    Axis {
-        key
-        question
-        domain
-        indicators
-        cost
-        source_scope
-    }
-
-    Principle {
-        key
-        condition
-        prediction
-        refutation
-        source
-    }
-
-### 6.3 投影记录
-
-投影记录保存一次运行使用的领域、轴、规则、模块快照、观察和结果指纹。
+投影记录描述一次推理是怎样发生的。
 
     ProjectionRecord {
         projection_id
         task_id
         domain_version
         selected_axes
-        observed
-        relations
+        input_evidence_ids
+        rules
+        module_snapshot
+        output
+        validation
         result_digest
-        module_generation
         stale
     }
 
-### 6.4 休眠和唤醒
+它回答了使用了哪些轴、使用了哪些证据、调用了哪些规则、模块在什么代次，以及投影完成时是否已经过期。
 
-一个暂时没有用到的轴仍然保留。
+### 6.3 派生关系和结论
 
-- active 表示当前参与任务。
-- dormant 表示暂时休眠。
-- unplugged 表示模块已经卸载。
-- pending 表示依赖、权限或审批尚未满足。
-- quarantined 表示能力被隔离。
-- retired 表示不再进入默认选择。
+派生结论不能脱离证据单独保存。它至少需要引用下面的对象。
 
-新的问题可以按领域、指标、来源和任务目标重新唤醒沉睡轴。唤醒后需要重新形成模块快照，旧投影不会静默继承新能力。
+    DerivedClaim {
+        claim_id
+        projection_id
+        input_evidence_ids
+        rule_keys
+        applicability
+        counterevidence
+        verification
+        status
+    }
 
+因此，知识库里的“结论”更接近一个有证明路径的视图。它可以被下一个问题重新投影，但不能因为被调用过一次就升级为无条件事实。
+
+### 6.4 证据层、规则层和记忆层
+
+三个层次需要分开。
+
+- **证据层**描述材料和观察，回答看到了什么。
+- **规则层**描述原则和运算，回答为什么可以这样推导。
+- **记忆层**保存任务摘要、已验证结果和调用历史，回答过去做过什么。
+
+Memory 可以提高连续任务的效率，但它不能替代 EvidenceRecord。一个对话摘要只有在指向来源、对象范围和材料版本后，才可能进入可复用证据结构。
+
+### 6.5 知识库的查询方式
+
+查询到来时，系统不应直接返回最相似的答案片段。它应当执行下面的路径。
+
+    任务目标
+        ↓
+    领域和纵向指标筛选
+        ↓
+    找到可用轴
+        ↓
+    找到证据描述和来源范围
+        ↓
+    找到依赖这些证据的投影记录
+        ↓
+    根据当前问题重新投影
+        ↓
+    返回结果和证据链
+
+这样，知识库的核心问题变成“哪些证据能够支撑这次投影”，而不是“以前有没有生成过类似的回答”。
 ## 7. 多 Agent 协同
 
 灯笼骨架可以按轴和职责拆分 Agent。
@@ -510,7 +530,7 @@ Harness 的作用是驾驭模型的发散空间。
 
 ### 11.4 知识库 Agent
 
-知识库 Agent 保存信息点、关系和投影记录。查询到来时先按领域和指标缩小轴库，再唤醒休眠模块，最后把结果和来源一起返回。这样可以节省 token，也能让旧知识在新问题中重新发挥作用。
+知识库 Agent 保存证据描述、投影依赖和派生关系。查询到来时先按领域和指标缩小轴库，再定位可用证据和来源范围，重新投影后把结果与证据链一起返回。这样可以节省 token，也能让旧证据在新问题中重新发挥作用。
 
 ## 12. 当前实现和路线图
 
