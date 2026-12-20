@@ -26,6 +26,7 @@ from .agent_contracts import (ActionProposal, ActionResult, AgentEvent, AgentSta
                               DynamicModuleInfo, DynamicModuleSnapshot, DynamicModuleSpec,
                               DerivedClaim, EvidenceRecord, ModuleEvent, ProjectionRecord, ToolSpec)
 from .dynamic_modules import DynamicAxisCatalog, DynamicModuleManager, DynamicRuleCatalog
+from .evidence_index import EvidenceIndex
 from .runtime import AgentRuntime
 from .state_store import JsonStateStore
 from .tool_runtime import ReadOnlyToolRegistry
@@ -48,6 +49,7 @@ __all__ = ["Axis", "Field", "Principle", "Schema", "Lantern", "Task", "Rule",
            "AgentTask", "ToolSpec", "ActionProposal", "ActionResult", "AgentEvent",
            "AgentState", "EvidenceRecord", "DerivedClaim", "ReadOnlyToolRegistry", "AgentRuntime", "DynamicModuleSpec",
            "DynamicModuleManager", "DynamicModuleInfo", "DynamicModuleSnapshot", "ModuleEvent",
+           "EvidenceIndex",
            "DynamicAxisCatalog", "DynamicRuleCatalog", "JsonStateStore", "ProjectionRecord",
            "ConditionOutcome", "ConditionGroup", "ConditionTree", "ConditionReduction",
            "ConditionCandidate", "ConditionPlan", "condition_candidate", "plan_conditions",

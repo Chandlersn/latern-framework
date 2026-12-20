@@ -4,7 +4,7 @@
 
 ## 一、审查证据
 
-- `python -m unittest discover -s lantern/tests -t . -p "test_*.py" -q` 通过 501 个测试。
+- `python -m unittest discover -s lantern/tests -t . -p "test_*.py" -q` 通过 506 个测试。
 - `python -m compileall -q lantern` 通过。
 - `git diff --check` 通过。
 - 条件预算与复查接入有专门的构造测试，覆盖候选排序、映射错误回退和搜索上限回退。
@@ -22,6 +22,7 @@
 - 动态模块恢复已增加事件序号连续、代次单调、前后状态和合法热替换历史校验。
 - `AgentRuntime.project()` 已增加公开投影回放记录和结果指纹，原文引文与模型响应不进入 Agent 状态导出。
 - `EvidenceRecord` 和 `DerivedClaim` 已接入 `AgentState`，每次投影事件公开证据引用和派生结论引用，恢复时校验引用完整性。
+- `EvidenceIndex` 已提供跨任务证据和派生结论的确定性合并、来源范围筛选、身份冲突拒绝和 JSON 回读。
 - `JsonStateStore` 已接入 `AgentRuntime.save_bundle()` 和 `restore_stored_bundle()`，形成统一运行时恢复边界。
 - 动态模块已增加显式审批、撤销审批和自动插拔阻断测试。
 - `DynamicModuleSpec` 已固定 `source`、`cost` 和 `risk` 字段，`approval_policy` 可依据三者阻止未审批模块激活。
@@ -31,7 +32,7 @@
 - `python -m lantern` 已提供只读 CLI 的初始化、状态查看、模块列表、审批和单次工具执行测试。
 - 动态模块已增加异步 disposer 适配和依赖卸载顺序测试。
 - `ConditionCandidate`、`ReviewBatch`、`ReviewOffer` 和 `ConditionReviewLink` 已增加候选、来源、批次和路径指纹测试，回退原因与原始复查目标也有回归覆盖。
-- 本轮新增投影证据契约和回放引用测试。提交后仍需验证工作区干净，并保留旧状态恢复兼容。
+- 本轮新增投影证据契约、跨任务索引和回放引用测试。提交后仍需验证工作区干净，并保留旧状态恢复兼容。
 
 测试通过说明当前已覆盖的行为保持一致。它不能说明候选收益已经具有现实校准能力，也不能说明跨版本的候选映射一定安全。
 
@@ -162,7 +163,7 @@
 
 ### 阶段 0  固定当前基线
 
-整理当前工作区，确认所有新文件都属于主线，记录 501 个测试的结果，形成一个可回滚的提交。此阶段不改算法。若发现文件来源不明，先标记为待清理，不在实验中使用。
+整理当前工作区，确认所有新文件都属于主线，记录 506 个测试的结果，形成一个可回滚的提交。此阶段不改算法。若发现文件来源不明，先标记为待清理，不在实验中使用。
 
 ### 阶段 1  加固候选身份和回退审计
 

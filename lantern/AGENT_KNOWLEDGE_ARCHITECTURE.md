@@ -260,7 +260,7 @@ ProjectionResult
 
 | 思想 | 当前实现 | 还缺什么 |
 |---|---|---|
-| 投影证据层 | `EvidenceRecord`、`DerivedClaim`、`ProjectionRecord`、`AgentState` | 跨任务证据库和来源范围索引 |
+| 投影证据层 | `EvidenceRecord`、`DerivedClaim`、`ProjectionRecord`、`AgentState`、`EvidenceIndex` | 持久化后端和跨 Agent 合并策略 |
 | 一次投影 | `Lantern.run`、`RelationAxis`、`reduce_conditions`、`ProjectionRecord` | 统一恢复入口 |
 | 二次投影 | `InteractionFit`、关系递归、条件树 | 统一的元投影输入和结果协议 |
 | 轴库 | `Axis`、`Rule`、`Principle`、`Operator`、`DynamicAxisCatalog`、`DynamicRuleCatalog` | 领域标签、角度标签和版本指纹 |

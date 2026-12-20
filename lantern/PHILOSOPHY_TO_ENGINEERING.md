@@ -339,6 +339,15 @@ status 描述本次观察是 known、unknown、conflict 还是 outside。lifecyc
 - **规则层**描述原则和运算，回答为什么可以这样推导。
 - **记忆层**保存任务摘要、已验证结果和调用历史，回答过去做过什么。
 
+跨任务查询由 `EvidenceIndex` 承担。它只接收公开的 `AgentState.evidence` 和 `AgentState.claims`，按任务、对象、版本、轴、来源范围、投影和生命周期筛选。相同身份的记录可以重复合并，不同内容复用同一身份会被拒绝。
+
+    index = EvidenceIndex().merge_state(runtime.state)
+    records = index.find_evidence(subject="sample", axis="amount")
+    claims = index.find_claims(projection_id="projection-task-1-1")
+
+索引本身不读取原始材料，也不把一次历史答案升级成事实。它只负责定位可回放的证据描述，下一次投影仍需依据当前规则和来源范围重新验证。
+索引的 `to_dict()` 结果可以交给 `JsonStateStore` 保存，读取后通过 `EvidenceIndex.from_dict()` 恢复。
+
 Memory 可以提高连续任务的效率，但它不能替代 EvidenceRecord。一个对话摘要只有在指向来源、对象范围和材料版本后，才可能进入可复用证据结构。
 
 ### 6.5 知识库的查询方式

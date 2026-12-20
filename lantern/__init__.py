@@ -15,7 +15,7 @@ from .framework import (Challenge, Contrast, Lantern, Task, Rule, Limits, Operat
                         ConditionReviewLink, plan_conditions, reduce_conditions, compose, synthesize,
                         ActionProposal, ActionResult, AgentEvent, AgentRuntime, AgentState,
                         AgentTask, DynamicAxisCatalog, DynamicModuleInfo, DynamicModuleManager, DynamicModuleSnapshot,
-                        DerivedClaim, DynamicModuleSpec, DynamicRuleCatalog, EvidenceRecord, ModuleEvent, ProjectionRecord,
+                        DerivedClaim, DynamicModuleSpec, DynamicRuleCatalog, EvidenceIndex, EvidenceRecord, ModuleEvent, ProjectionRecord,
                         ReadOnlyToolRegistry, ToolSpec)
 from .framework import JsonStateStore
 
@@ -27,7 +27,7 @@ __all__ = ["Axis", "Case", "Decision", "Space", "Model", "Projection", "Record",
            "ConditionReduction", "ConditionCandidate", "ConditionPlan", "condition_candidate",
            "plan_conditions", "reduce_conditions", "compose", "synthesize", "AgentTask",
            "ToolSpec", "ActionProposal", "ActionResult", "AgentEvent", "AgentState",
-           "EvidenceRecord", "DerivedClaim",
+           "EvidenceRecord", "DerivedClaim", "EvidenceIndex",
            "ReadOnlyToolRegistry", "AgentRuntime", "DynamicModuleSpec", "DynamicModuleManager",
            "DynamicModuleInfo", "DynamicModuleSnapshot", "ModuleEvent", "DynamicAxisCatalog",
            "DynamicRuleCatalog", "JsonStateStore", "ProjectionRecord"]

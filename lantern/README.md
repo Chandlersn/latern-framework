@@ -158,7 +158,7 @@ Lantern 中的知识库主要是投影证据层。它保存支撑投影过程和
 | 管理条件候选身份 | ConditionCandidate、ReviewBatch.link |
 | 管理 Agent 任务 | AgentTask、ActionProposal、AgentRuntime |
 | 动态插拔能力 | DynamicModuleSpec、DynamicModuleManager |
-| 保存投影证据和派生结论 | EvidenceRecord、DerivedClaim、AgentState.evidence、AgentState.claims |
+| 保存和检索投影证据 | EvidenceRecord、DerivedClaim、EvidenceIndex、AgentState.evidence、AgentState.claims |
 | 保存和恢复状态 | JsonStateStore |
 
 最小领域可以直接从 Axis 开始。
