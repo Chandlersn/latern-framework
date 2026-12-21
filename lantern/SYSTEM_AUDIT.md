@@ -171,7 +171,7 @@
 
 ### M0 · 基线冻结（已完成）
 
-基线提交为 `d51fbb3`，当前全套 595 项测试通过，compileall 和 git diff 检查通过。
+基线提交为 `d51fbb3`，当前全套 602 项测试通过，compileall 和 git diff 检查通过。
 
 ### M1 · 强化验证分区身份（已完成）
 
@@ -185,9 +185,9 @@
 
 `OperationTrigger` 限定五种缺口类型与各自允许的模板；`triggers_from_findings` / `triggers_from_reduction` 映射现有 reflection/contrast/conditions 缺口。`generate_candidates` 无触发不生成，只从登记 Principle 与批准模板产出并先过静态审查；`grade_candidate` 按 fit/validation/test/direction 分级，失败留 dormant 反例；`benefit_eligible` 要求 validated 且真实参与推导才计收益。新增 9 项测试。
 
-### M4 · 候选运算接入动态骨架
+### M4 · 候选运算接入动态骨架（已完成）
 
-只有 validated 候选可以进入版本化规则目录。启用产生新领域版本，旧版本保持可回放。候选状态、来源、审批、指纹和撤回历史必须进入事件与 bundle。
+`ActivationRecord` 与 `OperationActivationManager` 已落地。只有 validated 候选可激活；可执行回调只由可信 `rule_factory` 注入且必须保留候选 Principle。激活产生新不可变 Lantern 版本，base 不含新规则；撤回产生新代次、标 withdrawn，但旧版本可 resolve 回放、候选与来源保留，导出无回调。新增 7 项测试。
 
 ### M5 · 固定独立实验矩阵
 
@@ -203,4 +203,4 @@
 
 ## 五、当前下一步
 
-下一轮做 M4：候选运算接入动态骨架。只有 validated 候选能进入版本化规则目录，启用产生新领域版本，旧版本保持可回放；未验证候选不能被 Lantern.run 或条件执行层使用，撤回保留候选与失败反例。
+下一轮做 M5：固定独立实验矩阵。冻结 training/calibration/validation/test 四类分区，比较原策略、候选策略和回退策略；记录覆盖、成本、误报、漏报、搜索完成度和模型请求角色。测试答案不能反向改维度。
