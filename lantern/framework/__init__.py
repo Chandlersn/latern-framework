@@ -37,6 +37,8 @@ from .plugin import PluginManifest, ProjectionPlugin, ProjectionRequest, Project
 from .conditions import (ConditionCandidate, ConditionExecution, ConditionGroup,
                          ConditionOutcome, ConditionPlan, ConditionReduction, ConditionSession, ConditionTree,
                          condition_candidate, calibrate_candidate, plan_conditions, reduce_conditions)
+from .operation_candidates import (APPROVED_TEMPLATES, OperationCandidate,
+                                   OperationCandidateReview, review_candidate)
 
 __all__ = ["SearchResult", "stop_reason", "PartitionIdentity", "partition_independence", "Axis", "Field", "Principle", "Schema", "Lantern", "Task", "Rule",
            "Limits", "Operator", "compose", "schema_rules", "Observation",
@@ -58,6 +60,7 @@ __all__ = ["SearchResult", "stop_reason", "PartitionIdentity", "partition_indepe
            "ConditionOutcome", "ConditionGroup", "ConditionTree", "ConditionReduction", "ConditionExecution", "ConditionSession",
            "ConditionCandidate", "ConditionPlan", "condition_candidate", "calibrate_candidate", "plan_conditions",
            "reduce_conditions",
+           "APPROVED_TEMPLATES", "OperationCandidate", "OperationCandidateReview", "review_candidate",
            "PluginManifest", "ProjectionRequest", "ProjectionResponse", "ProjectionPlugin",
            "RouteReview", "synthesize", "DimensionHypothesis", "DimensionRequest",
            "Finding", "Reflection", "Trial", "Evolution", "Block", "Reduction", "Structure",

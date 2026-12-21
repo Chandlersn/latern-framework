@@ -1,0 +1,166 @@
+"""Grounded, non-executable candidates for new operations.
+
+A model or a discovery pass may submit an OperationCandidate as data. It never
+carries callbacks and is never executable. A statically validated candidate can
+later be compiled into an Operator by trusted code, provided the operation is
+not already covered by an equivalent registered operator.
+"""
+
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+
+from ..theory import Principle
+from .contracts import Exportable, PartitionIdentity, fingerprint, name, names
+
+# Only approved templates may appear. Arbitrary expressions and code are never
+# accepted as candidate operations.
+APPROVED_TEMPLATES = ("ratio", "difference", "product", "order", "before", "is", "cut")
+
+_CANDIDATE_STATES = ("proposed", "validated", "dormant", "rejected", "superseded")
+
+
+def _type(value):
+    """Return a non-empty role/unit pair, or raise."""
+    if not isinstance(value, tuple) or len(value) != 2:
+        raise ValueError("operation slots must be (role, unit) pairs")
+    role, unit = value
+    name(role)
+    name(unit)
+    return role, unit
+
+
+@dataclass(frozen=True)
+class OperationCandidate(Exportable):
+    """A portable proposal for a new operation, with its evidence boundary."""
+
+    key: str
+    template: str
+    inputs: tuple[tuple[str, str], ...]
+    output: tuple[str, str]
+    input_scope: str
+    output_scope: str
+    principle: Principle
+    rationale: str
+    source_scope: str
+    partitions: tuple[PartitionIdentity, ...]
+    status: str = "proposed"
+    rejected_reason: str | None = field(default=None, metadata={"optional": True})
+
+    def __post_init__(self):
+        name(self.key)
+        name(self.rationale)
+        name(self.source_scope)
+        name(self.input_scope)
+        name(self.output_scope)
+        if self.template not in APPROVED_TEMPLATES:
+            raise ValueError("unknown operation template")
+        if not isinstance(self.inputs, tuple) or not self.inputs:
+            raise ValueError("an operation candidate needs at least one input slot")
+        for slot in self.inputs:
+            _type(slot)
+        _type(self.output)
+        # Ratio and difference compare like quantities: their two inputs must
+        # share a unit. Cross-unit combinations need a separately registered
+        # cross-domain principle and are not accepted as a generic template.
+        if self.template in ("ratio", "difference") and len(self.inputs) == 2:
+            if self.inputs[0][1] != self.inputs[1][1]:
+                raise ValueError("ratio and difference require matching input units")
+        if not isinstance(self.principle, Principle):
+            raise ValueError("an operation candidate needs a registered Principle")
+        if not isinstance(self.partitions, tuple) or not self.partitions:
+            raise ValueError("an operation candidate needs partition identities")
+        if any(not isinstance(p, PartitionIdentity) for p in self.partitions):
+            raise ValueError("candidate partitions must be PartitionIdentity values")
+        if len({p.source for p in self.partitions}) < 2:
+            raise ValueError("an operation candidate needs more than one partition source")
+        if self.status not in _CANDIDATE_STATES:
+            raise ValueError("unknown operation candidate status")
+        if self.rejected_reason is not None:
+            name(self.rejected_reason)
+        # No callable may ever be attached to a candidate.
+        for value in self.__dict__.values():
+            if callable(value):
+                raise TypeError("operation candidates cannot carry executable callbacks")
+
+    @classmethod
+    def from_dict(cls, payload):
+        """Rebuild a candidate from exported data. Callbacks are never accepted."""
+        if not isinstance(payload, Mapping):
+            raise TypeError("candidate payload must be a mapping")
+        principle_payload = payload.get("principle")
+        if isinstance(principle_payload, Principle):
+            principle = principle_payload
+        elif isinstance(principle_payload, dict):
+            principle = Principle(**principle_payload)
+        else:
+            raise ValueError("candidate payload needs a principle")
+        partitions = tuple(PartitionIdentity(**p) if isinstance(p, dict) else p
+                           for p in payload.get("partitions", ()))
+        return cls(
+            payload["key"], payload["template"],
+            tuple(tuple(slot) for slot in payload["inputs"]),
+            tuple(payload["output"]), payload["input_scope"], payload["output_scope"],
+            principle, payload["rationale"], payload["source_scope"], partitions,
+            payload.get("status", "proposed"), payload.get("rejected_reason"),
+        )
+
+    @property
+    def fingerprint(self):
+        return fingerprint(self)
+
+    @property
+    def signature(self):
+        """Stable identity used to detect equivalent registered operators."""
+        return (self.template, self.inputs, self.output,
+                self.input_scope, self.output_scope, self.principle.key)
+
+    def equivalent_to(self, operator):
+        """Return True when an Operator already covers this candidate."""
+        expected = self.signature
+        actual = (getattr(operator, "key", None), tuple(getattr(operator, "inputs", ())),
+                  getattr(operator, "output", None))
+        return (actual[0] == expected[0] and actual[1] == expected[1]
+                and actual[2] == expected[2])
+
+
+@dataclass(frozen=True)
+class OperationCandidateReview(Exportable):
+    """Static review outcome. Does not compile or execute the candidate."""
+
+    fingerprint: str
+    status: str
+    reasons: tuple[str, ...]
+    equivalent_operators: tuple[str, ...]
+
+    def __post_init__(self):
+        name(self.fingerprint)
+        if self.status not in ("accepted", "rejected", "duplicate"):
+            raise ValueError("unknown candidate review status")
+        object.__setattr__(self, "reasons", tuple(name(r) for r in self.reasons))
+        object.__setattr__(self, "equivalent_operators", tuple(self.equivalent_operators))
+
+
+def review_candidate(candidate, operators=()):
+    """Check a candidate against static gates and existing operators.
+
+    The function decides only eligibility. Compiling an Operator, if any, is a
+    separate trusted step and is deliberately not performed here.
+    """
+    if not isinstance(candidate, OperationCandidate):
+        raise TypeError("review_candidate needs an OperationCandidate")
+    reasons = []
+    if candidate.status == "rejected":
+        reasons.append("candidate already rejected")
+    if candidate.status == "superseded":
+        reasons.append("candidate superseded")
+    if candidate.partitions and len({p.source for p in candidate.partitions}) < 2:
+        reasons.append("no independent partition source")
+    duplicates = tuple(op.key for op in operators
+                       if candidate.equivalent_to(op))
+    if duplicates:
+        status = "duplicate"
+    elif reasons:
+        status = "rejected"
+    else:
+        status = "accepted"
+    return OperationCandidateReview(candidate.fingerprint, status, tuple(reasons), duplicates)
