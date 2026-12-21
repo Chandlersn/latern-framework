@@ -171,7 +171,7 @@
 
 ### M0 · 基线冻结（已完成）
 
-基线提交为 `d51fbb3`，当前全套 602 项测试通过，compileall 和 git diff 检查通过。
+基线提交为 `d51fbb3`，当前全套 611 项测试通过，compileall 和 git diff 检查通过。
 
 ### M1 · 强化验证分区身份（已完成）
 
@@ -189,9 +189,9 @@
 
 `ActivationRecord` 与 `OperationActivationManager` 已落地。只有 validated 候选可激活；可执行回调只由可信 `rule_factory` 注入且必须保留候选 Principle。激活产生新不可变 Lantern 版本，base 不含新规则；撤回产生新代次、标 withdrawn，但旧版本可 resolve 回放、候选与来源保留，导出无回调。新增 7 项测试。
 
-### M5 · 固定独立实验矩阵
+### M5 · 固定独立实验矩阵（已完成）
 
-冻结 training、calibration、validation、test 四类分区，比较原策略、候选策略和回退策略。记录覆盖、成本、误报、漏报、搜索完成度和模型请求角色。测试答案不能反向改维度。
+`ExperimentSplit` 要求四个不同 source 的 PartitionIdentity，固定后不可变；`record()` 只收开发期结果，`finalize()` 一次性注入测试标签，测试答案不能反改维度。`StrategyResult` 分别记录覆盖、读取/核查/条件成本、误报、漏报、搜索完成度、模型请求与角色，模型不可写答案/规则/收益。对照按正确率优先、成本次之选优，保留通过/失败/无法区分。新增 9 项测试。
 
 ### M6 · DSH 宿主真实装配验收
 
@@ -203,4 +203,4 @@
 
 ## 五、当前下一步
 
-下一轮做 M5：固定独立实验矩阵。冻结 training/calibration/validation/test 四类分区，比较原策略、候选策略和回退策略；记录覆盖、成本、误报、漏报、搜索完成度和模型请求角色。测试答案不能反向改维度。
+下一轮做 M6：DSH 宿主真实装配验收。验证源码→构建→patch/junction→进程→新会话工具面→真实调用→结果回放的完整链路，以旧代码产不出的特征值判定生效，不能只看退出码或探针状态。
