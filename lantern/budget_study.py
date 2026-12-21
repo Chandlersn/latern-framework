@@ -225,7 +225,7 @@ def score(meta, reports, batch, plans, checks, held):
     for level in LEVELS:
         main, risk = (plans[level, k] for k in ("detected", "errors"))
         k = min(len(main.selected), len(risk.selected))
-        result = dict(percent=level, budget=main.budget, detected=count(main.selected),
+        result = dict(percent=level, budget=main.read_budget, detected=count(main.selected),
                       errors=count(risk.selected))
         if len(main.selected) != len(risk.selected):
             result["common"] = dict(detected=count(main.selected[:k]), errors=count(risk.selected[:k]))

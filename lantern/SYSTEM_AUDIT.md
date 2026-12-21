@@ -92,11 +92,9 @@
 - 回退必须保留候选级别的原因和批次级别的原因。
 - 回退时应保留调用者原本指定的复查目标，例如 `detected` 或 `errors`，不能悄悄改成默认目标。
 
-### P1 两种成本尚未形成资源模型
+### 已完成 P1 两种成本尚未形成资源模型
 
-`ConditionCandidate.cost` 表示条件树的计算成本，`ReviewOffer.cost` 表示实际读取成本。当前接入只用后者进行分配，前者仅作为元数据。两个成本单位没有明确的联合预算，也没有记录条件计算是否已经发生或可以复用。
-
-这个选择本身可以成立，但必须明确表达为双资源模型。否则调用者会误以为一个预算同时覆盖了条件检查和材料读取。
+`ReviewBatch.plan_conditions(condition_budget, read_budget, links)` 现在使用两个独立预算：候选按其 `cost` 在 `condition_budget` 内分配（激活哪些候选），offer 按报价在 `read_budget` 内分配（读取哪些复查）。两预算不抵扣，任一预算的余量不能支付另一项。`ReviewPlan` 公开 `read_budget`、`condition_budget`、`estimated_cost`、`estimated_condition_cost`、`condition_selected`；`ReviewRun` 公开 `spent` 与 `condition_spent`。旧单预算签名已删除。条件搜索未完成时不激活候选，不静默退回部分选择。
 
 **验收要求**
 

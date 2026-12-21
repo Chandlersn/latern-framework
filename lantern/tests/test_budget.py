@@ -141,10 +141,30 @@ class BudgetTests(TestCase):
         self.assertEqual(batch.plan(2, reward=2, read_cost=1).selected, ())
         self.assertEqual(batch.plan(2, reward=3, read_cost=1).selected, (0,))
         self.assertEqual(batch.plan(2, objective="errors", false_cost=3).selected, (0,))
-        for args in (dict(budget=-1), dict(budget=True), dict(budget=1, false_cost=-1),
-                     dict(budget=0, reward=0), dict(budget=1, objective="truth")):
+        for args in (dict(read_budget=-1), dict(read_budget=True),
+                     dict(read_budget=1, false_cost=-1),
+                     dict(read_budget=0, reward=0), dict(read_budget=1, objective="truth")):
             with self.assertRaises(ValueError):
                 batch.plan(**args)
+
+    def test_two_budgets_do_not_offset_each_other(self):
+        sessions = self.start("dual-A", 0), self.start("dual-B", 1)
+        batch = self.policy.prepare(sessions)
+        links = (
+            batch.link(0, ConditionCandidate("high", 99, 3., "ready", "sign", (1,), 1.)),
+            batch.link(1, ConditionCandidate("low", 1, 2., "ready", "sign", (1,), 1.)),
+        )
+        # Generous read budget cannot pay for an unaffordable condition.
+        poor_condition = batch.plan_conditions(0, 100, links)
+        self.assertEqual((poor_condition.condition_selected, poor_condition.selected), ((), ()))
+        # Generous condition budget cannot pay for an unaffordable read.
+        poor_read = batch.plan_conditions(100, 0, links)
+        self.assertEqual((poor_read.condition_selected, poor_read.selected),
+                         (("high", "low"), ()))
+        # Raising only the condition budget leaves the read budget untouched.
+        raised = batch.plan_conditions(100, 1, links)
+        self.assertEqual(raised.read_budget, 1)
+        self.assertEqual(raised.estimated_cost, 1)
 
     def test_condition_links_only_change_offer_ranking(self):
         sessions = self.start("condition-A", 0), self.start("condition-B", 1)
@@ -154,20 +174,25 @@ class BudgetTests(TestCase):
             batch.link(0, ConditionCandidate("high", 99, 3., "ready", "sign", (1,), 1.)),
             batch.link(1, ConditionCandidate("low", 1, 2., "ready", "sign", (1,), 1.)),
         )
-        plan = batch.plan_conditions(1, links)
+        # With enough condition budget both candidates are activated and the
+        # higher calibrated value wins the single read slot.
+        plan = batch.plan_conditions(100, 1, links)
         self.assertEqual(baseline.selected, (1,))
         self.assertEqual((plan.objective, plan.selected, plan.estimated_cost,
                           plan.strategy, plan.fallback),
                          ("conditions", (0,), 1, "conditions", False))
+        self.assertEqual(plan.condition_selected, ("high", "low"))
+        self.assertEqual(plan.estimated_condition_cost, 100)
         self.assertEqual(self.calls, [("condition-A", "a"), ("condition-B", "a")])
         run = plan.execute()
-        self.assertEqual((run.spent, self.calls[-1]), (1, ("condition-A", "b")))
+        self.assertEqual((run.spent, run.condition_spent, self.calls[-1]),
+                         (1, 100, ("condition-A", "b")))
 
     def test_condition_mapping_failure_falls_back_or_can_be_strict(self):
         batch = self.policy.prepare([self.start("condition-C", 0), self.start("condition-D", 1)])
         candidate = ConditionCandidate("guard", 1, 2., "ready", "sign", (1,), 1.)
         bad = (ConditionReviewLink(0, candidate, question="a different question"),)
-        fallback = batch.plan_conditions(1, bad)
+        fallback = batch.plan_conditions(1, 1, bad)
         self.assertEqual((fallback.selected, fallback.reasons, fallback.fallback_reason,
                           fallback.strategy, fallback.fallback),
                          (batch.plan(1).selected, batch.plan(1).reasons,
@@ -176,7 +201,7 @@ class BudgetTests(TestCase):
                           fallback.to_dict()["fallback_reason"]),
                          ("review", True, "question_changed"))
         with self.assertRaises(ValueError):
-            batch.plan_conditions(1, bad, fallback=False)
+            batch.plan_conditions(1, 1, bad, fallback=False)
 
     def test_condition_search_limit_falls_back_without_partial_selection(self):
         batch = self.policy.prepare([self.start("condition-E", 0), self.start("condition-F", 1)])
@@ -186,14 +211,14 @@ class BudgetTests(TestCase):
             batch.link(0, ConditionCandidate("first", 1, 5., "ready", "sign", (1,), 1.)),
             batch.link(1, ConditionCandidate("second", 1, 4., "ready", "sign", (1,), 1.)),
         )
-        fallback = batch.plan_conditions(2, links, search_limit=1)
-        self.assertEqual((fallback.selected, fallback.reasons, fallback.fallback_reason,
-                          fallback.strategy, fallback.fallback),
-                         (batch.plan(2).selected, batch.plan(2).reasons,
-                          "condition_search_limit", "review", True))
-        strict = batch.plan_conditions(2, links, search_limit=1, fallback=False)
-        self.assertEqual(strict.selected, ())
-        self.assertEqual(strict.reasons, ("search_limit", "search_limit"))
+        # The search limit applies to the condition allocation. An incomplete
+        # condition search activates no candidate, so no offer gets a condition
+        # ranking; it must not silently fall through to a partial selection.
+        limited = batch.plan_conditions(2, 2, links, search_limit=1)
+        self.assertEqual((limited.selected, limited.condition_selected,
+                          limited.strategy, limited.fallback), ((), (), "conditions", False))
+        strict = batch.plan_conditions(2, 2, links, search_limit=1, fallback=False)
+        self.assertEqual((strict.selected, strict.condition_selected), ((), ()))
 
     def test_bound_condition_links_carry_batch_path_and_source_identities(self):
         batch = self.policy.prepare([self.start("bound-A", 0), self.start("bound-B", 1)])
@@ -210,7 +235,7 @@ class BudgetTests(TestCase):
         self.assertEqual(link.path_fingerprint, batch.offers[0].path_fingerprint)
         self.assertTrue({"candidate_fingerprint", "batch_fingerprint",
                          "path_fingerprint", "source_scope"}.issubset(link.to_dict()))
-        self.assertEqual(batch.plan_conditions(1, (link,)).selected, (0,))
+        self.assertEqual(batch.plan_conditions(1, 1, (link,)).selected, (0,))
 
     def test_a_bound_link_from_another_batch_falls_back_with_a_public_reason(self):
         batch = self.policy.prepare([self.start("bound-C", 0), self.start("bound-D", 1)])
@@ -218,22 +243,22 @@ class BudgetTests(TestCase):
         link = batch.link(0, candidate)
         changed = replace(batch, offers=(replace(batch.offers[0], question="changed"),
                                          batch.offers[1]))
-        fallback = changed.plan_conditions(1, (link,))
+        fallback = changed.plan_conditions(1, 1, (link,))
         self.assertEqual(fallback.fallback_reason, "batch_changed")
         with self.assertRaises(ValueError):
-            changed.plan_conditions(1, (link,), fallback=False)
+            changed.plan_conditions(1, 1, (link,), fallback=False)
 
     def test_original_review_plan_can_be_reused_as_the_fallback_baseline(self):
         batch = self.policy.prepare([self.start("bound-E", 0), self.start("bound-F", 1)])
         baseline = batch.plan(1, objective="errors")
         bad = (ConditionReviewLink(0, ConditionCandidate("guard", 1, 2., "ready", "sign", (1,), 1.),
                                    question="changed"),)
-        fallback = batch.plan_conditions(1, bad, fallback_plan=baseline)
+        fallback = batch.plan_conditions(1, 1, bad, fallback_plan=baseline)
         self.assertEqual((fallback.objective, fallback.selected, fallback.fallback_reason),
                          ("errors", baseline.selected, "question_changed"))
         other = self.policy.prepare([self.start("bound-G", 0)]).plan(1)
         with self.assertRaises(ValueError):
-            batch.plan_conditions(1, bad, fallback_plan=other)
+            batch.plan_conditions(1, 1, bad, fallback_plan=other)
 
     def test_reference_calibration_and_subjects_cannot_be_interchanged(self):
         r = self.rows[0]

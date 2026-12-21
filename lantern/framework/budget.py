@@ -110,20 +110,25 @@ class ConditionReviewLink(Exportable):
 class ReviewRun(Exportable):
     checks: Mapping[int, Challenge]
     stale: tuple[int, ...]
-    spent: int
+    spent: int  # actual read cost
+    condition_spent: int = 0  # actual condition-computation cost
 
 
 @dataclass(frozen=True)
 class ReviewPlan(Exportable):
-    budget: int
+    read_budget: int
+    condition_budget: int
     objective: str
     reward: int
     false_cost: int
     read_cost: int
-    estimated_cost: int
+    estimated_cost: int  # estimated read cost
+    estimated_condition_cost: int
     selected: tuple[int, ...]
     reasons: tuple[str, ...]
     _jobs: tuple = _private()
+    _condition_costs: tuple = _private()  # costs of the selected condition candidates
+    condition_selected: tuple[str, ...] = ()
     _batch_fingerprint: str | None = field(default=None, repr=False, compare=False,
                                            metadata={"private": True})
     fallback_reason: str | None = field(default=None, metadata={"optional": True})
@@ -140,7 +145,7 @@ class ReviewPlan(Exportable):
                 continue
             checks[i] = check
             spent += check.spent
-        return ReviewRun(frozen(checks), tuple(stale), spent)
+        return ReviewRun(frozen(checks), tuple(stale), spent, sum(self._condition_costs))
 
 
 class _LinkValidationError(ValueError):
@@ -226,11 +231,11 @@ class ReviewBatch(Exportable):
             source_scope=self.source_scope,
         )
 
-    def plan(self, budget, *, objective="detected", reward=1, false_cost=0, read_cost=0):
+    def plan(self, read_budget, *, objective="detected", reward=1, false_cost=0, read_cost=0):
         """Compare expected benefits on the same scale as false alarms and read costs."""
         if objective not in ("detected", "errors"):
             raise ValueError("请指定 detected 或 errors")
-        if (any(type(n) is not int or n < 0 for n in (budget, reward, false_cost, read_cost))
+        if (any(type(n) is not int or n < 0 for n in (read_budget, reward, false_cost, read_cost))
                 or reward == 0):
             raise ValueError("预算和代价需要非负整数，收益须为正整数")
         reasons = [o.status for o in self.offers]
@@ -245,37 +250,41 @@ class ReviewBatch(Exportable):
             benefit = Fraction(reward*hits - false_cost*h.false_alarms, h.assessed) - read_cost*o.cost
             if benefit <= 0:
                 reasons[i] = "no_gain"
-            elif o.cost > budget:
+            elif o.cost > read_budget:
                 reasons[i] = "deferred"
             else:
                 choices.append((i, o.cost, benefit))
-        paid = _allocate(choices, budget, self._limits.search_limit)
+        paid = _allocate(choices, read_budget, self._limits.search_limit)
         for i, _, _ in choices:
             reasons[i] = "search_limit" if paid is None else "deferred"
         selected = tuple(free) + (paid or ())
         for i in selected:
             reasons[i] = "selected"
         jobs = tuple((i, *self._tickets[i], self._limits, self._scope) for i in selected)
-        plan = ReviewPlan(budget, objective, reward, false_cost, read_cost,
-                          sum(self.offers[i].cost for i in selected),
-                          selected, tuple(reasons), jobs)
+        plan = ReviewPlan(read_budget, 0, objective, reward, false_cost, read_cost,
+                          sum(self.offers[i].cost for i in selected), 0,
+                          selected, tuple(reasons), jobs, (), ())
         return replace(plan, _batch_fingerprint=self.fingerprint)
 
-    def plan_conditions(self, budget, links, *, search_limit=None, fallback=True,
-                        fallback_plan=None):
-        """Use calibrated condition values to rank this batch's review offers.
+    def plan_conditions(self, condition_budget, read_budget, links, *, search_limit=None,
+                        fallback=True, fallback_plan=None):
+        """Rank review offers with two independent budgets.
 
-        A link is explicit.  Its ``offer`` index selects a quoted review and
-        its candidate supplies the externally calibrated value.  The review's
-        quoted cost is used for the shared reading budget.  This method never
-        reads a session or changes an answer.  Invalid links and an incomplete
-        exact allocation fall back to the ordinary detected-review plan by
-        default.  Set ``fallback=False`` to receive a strict condition plan
-        with no paid selections in those cases.
+        ``condition_budget`` bounds which condition candidates are activated
+        (each candidate spends its own ``cost``); ``read_budget`` bounds which
+        quoted offers are read.  The two budgets never offset each other: a
+        surplus of one cannot pay for the other.  Only links whose candidate
+        is activated may use condition values for ranking; other offers keep
+        their ordinary status.  This method never reads a session or changes
+        an answer.  Invalid links and an incomplete exact allocation fall back
+        to the ordinary detected-review plan by default.
         """
         if type(fallback) is not bool:
             raise TypeError("fallback must be a boolean")
-        baseline = self._baseline(budget, fallback_plan)
+        for label, value in (("condition_budget", condition_budget), ("read_budget", read_budget)):
+            if type(value) is not int or value < 0:
+                raise ValueError(f"{label} must be a non-negative integer")
+        baseline = self._baseline(read_budget, fallback_plan)
         if search_limit is None:
             search_limit = self._limits.search_limit
         if type(search_limit) is not int or search_limit < 1:
@@ -284,7 +293,7 @@ class ReviewBatch(Exportable):
             links = tuple(links)
             if not links:
                 return baseline if fallback else self._condition_plan(
-                    budget, (), search_limit)
+                    condition_budget, read_budget, (), search_limit)
             if any(not isinstance(link, ConditionReviewLink) for link in links):
                 raise _LinkValidationError("invalid_link", "links must contain ConditionReviewLink values")
             offers = set()
@@ -305,19 +314,33 @@ class ReviewBatch(Exportable):
                                                "condition link question does not match the review offer")
                 offers.add(link.offer)
                 candidates.add(link.candidate.key)
-            return self._condition_plan(budget, links, search_limit, baseline, fallback)
+            # Condition allocation is independent of reading: candidates are
+            # bought with their own cost under condition_budget only.
+            from .conditions import plan_conditions as allocate_conditions
+            allocation = allocate_conditions(
+                tuple(link.candidate for link in links), condition_budget,
+                search_limit=search_limit)
+            active = set(allocation.selected)
+            activated = tuple(link for link in links if link.candidate.key in active)
+            plan = self._condition_plan(
+                condition_budget, read_budget, activated, search_limit, baseline, fallback)
+            condition_costs = tuple(
+                link.candidate.cost for link in activated if link.candidate.key in active)
+            return replace(
+                plan, condition_selected=allocation.selected,
+                estimated_condition_cost=sum(condition_costs), _condition_costs=condition_costs)
         except (TypeError, ValueError) as error:
             if fallback:
                 reason = getattr(error, "code", "invalid_condition_mapping")
                 return replace(baseline, fallback_reason=reason, strategy="review", fallback=True)
             raise
 
-    def _baseline(self, budget, fallback_plan):
+    def _baseline(self, read_budget, fallback_plan):
         if fallback_plan is None:
-            return self.plan(budget)
+            return self.plan(read_budget)
         if not isinstance(fallback_plan, ReviewPlan):
             raise TypeError("fallback_plan must be a ReviewPlan")
-        if fallback_plan.budget != budget:
+        if fallback_plan.read_budget != read_budget:
             raise ValueError("fallback_plan budget does not match requested budget")
         if fallback_plan._batch_fingerprint != self.fingerprint:
             raise ValueError("fallback_plan belongs to another review batch")
@@ -334,10 +357,11 @@ class ReviewBatch(Exportable):
         if link.source_scope is not None and link.source_scope != self.source_scope:
             raise _LinkValidationError("source_changed", "condition link source scope changed")
 
-    def _condition_plan(self, budget, links, search_limit, baseline=None, fallback=True):
+    def _condition_plan(self, condition_budget, read_budget, links, search_limit,
+                        baseline=None, fallback=True):
         """Build the condition-ranked plan after structural link checks."""
         if baseline is None:
-            baseline = self.plan(budget)
+            baseline = self.plan(read_budget)
         reasons = [offer.status for offer in self.offers]
         free = [i for i, offer in enumerate(self.offers) if offer.status == "cached"]
         choices = []
@@ -362,11 +386,11 @@ class ReviewBatch(Exportable):
                 raise ValueError("a ready review offer must have a non-negative integer cost")
             if offer.cost == 0:
                 free.append(i)
-            elif offer.cost > budget:
+            elif offer.cost > read_budget:
                 reasons[i] = "deferred"
             else:
                 choices.append((i, offer.cost, Fraction(str(candidate.value))))
-        paid = _allocate(choices, budget, search_limit)
+        paid = _allocate(choices, read_budget, search_limit)
         if paid is None:
             if fallback:
                 return replace(baseline, fallback_reason="condition_search_limit",
@@ -374,20 +398,20 @@ class ReviewBatch(Exportable):
             for i, _, _ in choices:
                 reasons[i] = "search_limit"
             selected = tuple(free)
-            return self._finish_condition_plan(budget, selected, reasons, search_limit)
+            return self._finish_condition_plan(condition_budget, read_budget, selected, reasons)
         for i, _, _ in choices:
             reasons[i] = "deferred"
         selected = tuple(free) + tuple(paid)
-        return self._finish_condition_plan(budget, selected, reasons, search_limit)
+        return self._finish_condition_plan(condition_budget, read_budget, selected, reasons)
 
-    def _finish_condition_plan(self, budget, selected, reasons, search_limit):
+    def _finish_condition_plan(self, condition_budget, read_budget, selected, reasons):
         selected = tuple(dict.fromkeys(selected))
         for i in selected:
             reasons[i] = "selected"
         jobs = tuple((i, *self._tickets[i], self._limits, self._scope) for i in selected)
-        plan = ReviewPlan(budget, "conditions", 1, 0, 0,
-                          sum(self.offers[i].cost for i in selected),
-                          selected, tuple(reasons), jobs,
+        plan = ReviewPlan(read_budget, condition_budget, "conditions", 1, 0, 0,
+                          sum(self.offers[i].cost for i in selected), 0,
+                          selected, tuple(reasons), jobs, (), (),
                           strategy="conditions")
         return replace(plan, _batch_fingerprint=self.fingerprint)
 
