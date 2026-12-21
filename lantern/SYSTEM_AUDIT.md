@@ -113,9 +113,9 @@
 - 验证方向冲突、支持不足或收益区间跨过零时，候选自动降为不可用。
 - 先保留调用方显式收益接口，直到新生成器通过对照测试。
 
-### P2 条件树缺少运行时绑定层
+### 已完成 P2 条件树缺少运行时绑定层
 
-条件树使用整数题号和 `0/1` 映射。它还没有描述题号如何绑定到实际观察字段、未知值如何处理、来源冲突如何处理，以及某个分支的条件读取是否已经存在于会话中。当前它适合离线分析，尚未成为可直接执行的询问计划。
+`ConditionSession` 通过 `InquirySession.condition_tree(reduction, bindings)` 把题号绑定到领域轴。执行时已记录的观察或事实以零成本复用，新条件经会话 reader 写入同一观察链并计读取成本。`ConditionExecution` 报告 `status`（settled/unbound/needs_evidence/条件观察状态/stale/unresolved）、`label`、`next_condition`、`reason`、`read`、`reused`、`spent`、`scope`。绑定绑定到 app 版本、主体和修订号，scope 变化后旧绑定进入 `stale` 且说明 `scope_changed`。执行不创建正式问题、不改任务或答案；只有复查核查能触发撤回。
 
 **验收要求**
 

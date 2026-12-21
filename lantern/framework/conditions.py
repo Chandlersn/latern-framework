@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from functools import lru_cache
 from itertools import combinations, product
@@ -95,6 +95,122 @@ class ConditionTree(Exportable):
                 raise ValueError("条件回答不在这棵树的分支中")
             node = child
         return node.label
+
+
+@dataclass(frozen=True)
+class ConditionExecution(Exportable):
+    """One runtime step of an executed condition tree. Never a formal answer."""
+
+    status: str
+    label: str | None = None
+    next_condition: int | None = None
+    reason: str | None = None
+    read: tuple[str, ...] = ()
+    reused: tuple[str, ...] = ()
+    spent: int = 0
+    scope: tuple | None = None
+
+
+class ConditionSession:
+    """Execute a condition tree inside an InquirySession's read/evidence chain.
+
+    Condition numbers bind to domain axis keys. Answers already recorded by the
+    session (or supplied as facts) are reused at zero cost; new answers go
+    through the session reader and become ordinary observations. Execution never
+    calls the projection planner or changes a formal answer. The binding is
+    scoped to one app version, subject and revision; a different scope makes the
+    previous state unavailable until the caller rebinds.
+    """
+
+    def __init__(self, session, reduction, bindings):
+        from .contracts import Observation
+        self._session = session
+        self._reduction = reduction
+        if not isinstance(bindings, Mapping) or not bindings:
+            raise ValueError("bindings must map condition numbers to axis keys")
+        for question, axis_key in bindings.items():
+            if type(question) is not int or question < 0:
+                raise ValueError("condition numbers must be non-negative integers")
+            if not isinstance(axis_key, str) or not axis_key.strip():
+                raise ValueError("bound axis keys must be non-empty text")
+        self._bindings = dict(bindings)
+        task = session._last_task
+        self._scope = (getattr(session._app, "version", None),
+                       task.subject if task else None,
+                       task.revision if task else None)
+        self._answers = {}
+        self._status = "active"
+
+    @property
+    def scope(self):
+        return self._scope
+
+    def _current_scope(self):
+        task = self._session._last_task
+        return (getattr(self._session._app, "version", None),
+                task.subject if task else None,
+                task.revision if task else None)
+
+    def advance(self, answers=None):
+        """Advance one step, reading only conditions not already recorded."""
+        from .contracts import Observation
+        if self._status == "stale":
+            return ConditionExecution("stale", reason="scope_changed", scope=self._scope)
+        if self._current_scope() != self._scope:
+            self._status = "stale"
+            return ConditionExecution("stale", reason="scope_changed", scope=self._scope)
+        if answers is not None:
+            if not isinstance(answers, Mapping):
+                raise TypeError("answers must be a mapping from condition number to bit")
+            for question, bit in answers.items():
+                if question not in self._bindings:
+                    raise ValueError("answer refers to an unbound condition")
+                if type(bit) is not int or bit not in (0, 1):
+                    raise ValueError("condition answers must be 0 or 1")
+                self._answers[question] = bit
+        session = self._session
+        tree = self._reduction.tree
+        question = tree.next_condition(self._answers)
+        if question is None:
+            label = tree.label_for(self._answers)
+            if label is None or tree.unresolved:
+                return ConditionExecution("unresolved", label=label,
+                                          reason="unresolved_branch", scope=self._scope)
+            return ConditionExecution("settled", label=label, scope=self._scope)
+        if question not in self._bindings:
+            return ConditionExecution("unbound", next_condition=question,
+                                      reason="no_axis_binding", scope=self._scope)
+        axis_key = self._bindings[question]
+        axis = getattr(session._app, "axes", {}).get(axis_key)
+        if axis is None:
+            return ConditionExecution("unbound", next_condition=question,
+                                      reason="axis_not_registered", scope=self._scope)
+        obs = session._observations.get(axis_key)
+        if obs is None and session._facts.get(axis_key) is not None:
+            obs = Observation("known", session._facts[axis_key], session._last_task.subject)
+        if obs is not None:
+            if obs.status != "known":
+                return ConditionExecution(obs.status, next_condition=question,
+                                          reason="condition_observation_" + obs.status,
+                                          reused=(axis_key,), scope=self._scope)
+            self._answers[question] = 1 if obs.value else 0
+            result = self.advance()  # continue on the settled branch; no extra read
+            return replace(result, reused=(axis_key,) + result.reused)
+        reader = session._reader
+        if reader is None:
+            return ConditionExecution("needs_evidence", next_condition=question,
+                                      reason="no_reader", scope=self._scope)
+        obs = reader(session._last_task, axis)
+        if not isinstance(obs, Observation):
+            raise TypeError("reader must return an Observation")
+        session._observations[axis_key] = obs
+        if obs.status != "known":
+            return ConditionExecution(obs.status, next_condition=question,
+                                      reason="condition_observation_" + obs.status,
+                                      read=(axis_key,), spent=axis.cost, scope=self._scope)
+        self._answers[question] = 1 if obs.value else 0
+        result = self.advance()
+        return replace(result, read=(axis_key,) + result.read, spent=axis.cost + result.spent)
 
 
 @dataclass(frozen=True)

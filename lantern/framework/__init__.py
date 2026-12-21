@@ -33,8 +33,8 @@ from .runtime import AgentRuntime
 from .state_store import JsonStateStore
 from .tool_runtime import ReadOnlyToolRegistry
 from .plugin import PluginManifest, ProjectionPlugin, ProjectionRequest, ProjectionResponse
-from .conditions import (ConditionCandidate, ConditionGroup, ConditionOutcome,
-                         ConditionPlan, ConditionReduction, ConditionTree,
+from .conditions import (ConditionCandidate, ConditionExecution, ConditionGroup,
+                         ConditionOutcome, ConditionPlan, ConditionReduction, ConditionSession, ConditionTree,
                          condition_candidate, calibrate_candidate, plan_conditions, reduce_conditions)
 
 __all__ = ["Axis", "Field", "Principle", "Schema", "Lantern", "Task", "Rule",
@@ -54,7 +54,7 @@ __all__ = ["Axis", "Field", "Principle", "Schema", "Lantern", "Task", "Rule",
            "DynamicModuleManager", "DynamicModuleInfo", "DynamicModuleSnapshot", "ModuleEvent",
            "EvidenceIndex",
            "DynamicAxisCatalog", "DynamicRuleCatalog", "JsonStateStore", "ProjectionRecord",
-           "ConditionOutcome", "ConditionGroup", "ConditionTree", "ConditionReduction",
+           "ConditionOutcome", "ConditionGroup", "ConditionTree", "ConditionReduction", "ConditionExecution", "ConditionSession",
            "ConditionCandidate", "ConditionPlan", "condition_candidate", "calibrate_candidate", "plan_conditions",
            "reduce_conditions",
            "PluginManifest", "ProjectionRequest", "ProjectionResponse", "ProjectionPlugin",

@@ -5,6 +5,7 @@ from threading import Lock
 
 from .challenge import challenge
 from .contracts import Focus, Limits, frozen
+from .conditions import ConditionReduction
 from .contrast import Contrast, inquiry_gaps
 from .distillation import distill
 from .evolution import _prepare, _route_key, _search
@@ -120,6 +121,17 @@ class InquirySession:
             return check
         finally:
             self._lock.release()
+
+    def condition_tree(self, reduction, bindings):
+        """Bind a frozen condition tree to domain axes for runtime execution.
+
+        Execution reuses this session's recorded observations and reads new
+        conditions through the same reader. It never changes the formal answer.
+        """
+        from .conditions import ConditionSession
+        if not isinstance(reduction, ConditionReduction):
+            raise TypeError("reduction must be a ConditionReduction")
+        return ConditionSession(self, reduction, bindings)
 
     def distill(self, *questions, max_axes=None, limits=Limits()):
         """Build an independent memory for these tasks or all verified questions."""

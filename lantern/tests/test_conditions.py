@@ -173,5 +173,75 @@ class TestCandidateCalibration(unittest.TestCase):
         self.assertNotEqual(before.fingerprint, after.fingerprint)
 
 
+class TestConditionRuntime(unittest.TestCase):
+    """A bound tree runs through the session's own read/evidence chain."""
+
+    def app_with_reader(self):
+        from .. import Axis, Lantern, Task
+        from ..framework import Observation
+        app = Lantern((Axis("a", "a"), Axis("b", "b"), Axis("c", "c")),
+                      rules=(), version="v1")
+        calls = []
+
+        def reader(task, axis):
+            calls.append(axis.key)
+            return Observation("known", 1 if axis.key == "a" else 0, "probe")
+
+        session = app.session(reader=reader)
+        session._last_task = Task("probe", ("x",))
+        return app, session, calls
+
+    def reduction(self):
+        return reduce_conditions(table((0, 0, 0, 0, 1, 1, 2, 2)), objective="exact")
+
+    def test_reads_once_and_reuses_recorded_observations(self):
+        from ..framework import Observation
+        app, session, calls = self.app_with_reader()
+        bound = session.condition_tree(self.reduction(), {1: "a", 2: "b", 3: "c"})
+        first = bound.advance()
+        self.assertEqual((first.status, first.label), ("settled", "1/10"))
+        self.assertEqual((first.read, first.spent), (("a", "b"), 2))
+        self.assertEqual(calls, ["a", "b"])
+        # A second binding over the same session reuses both observations.
+        again = session.condition_tree(self.reduction(), {1: "a", 2: "b", 3: "c"})
+        second = again.advance()
+        self.assertEqual((second.status, second.label, second.spent), ("settled", "1/10", 0))
+        self.assertEqual((second.read, second.reused), ((), ("a", "b")))
+        self.assertEqual(calls, ["a", "b"])
+
+    def test_scope_change_makes_previous_binding_stale(self):
+        from .. import Task
+        app, session, calls = self.app_with_reader()
+        bound = session.condition_tree(self.reduction(), {1: "a", 2: "b", 3: "c"})
+        self.assertEqual(bound.scope, ("v1", "probe", "1"))
+        session._last_task = Task("probe", ("x",), revision="2")
+        stale = bound.advance()
+        self.assertEqual((stale.status, stale.reason), ("stale", "scope_changed"))
+        self.assertEqual(calls, [])
+
+    def test_unbound_condition_reports_reason_after_bound_read(self):
+        app, session, calls = self.app_with_reader()
+        bound = session.condition_tree(self.reduction(), {1: "a"})
+        step = bound.advance()
+        # Condition 1 is bound and read; the next branch (2) is unbound.
+        self.assertEqual((step.status, step.next_condition, step.reason),
+                         ("unbound", 2, "no_axis_binding"))
+        self.assertEqual((step.read, step.spent), (("a",), 1))
+        self.assertEqual(calls, ["a"])
+
+    def test_execution_does_not_change_formal_answers_or_questions(self):
+        app, session, calls = self.app_with_reader()
+        before_questions = tuple(session._questions)
+        before_task = session._last_task
+        bound = session.condition_tree(self.reduction(), {1: "a", 2: "b", 3: "c"})
+        step = bound.advance()
+        self.assertEqual(step.status, "settled")
+        # New condition answers become ordinary observations in the evidence
+        # chain, but no formal question, task or answer is created or changed.
+        self.assertEqual(tuple(session._questions), before_questions)
+        self.assertIs(session._last_task, before_task)
+        self.assertEqual(set(session._observations), {"a", "b"})
+
+
 if __name__ == "__main__":
     unittest.main()
