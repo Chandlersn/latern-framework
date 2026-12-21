@@ -5,6 +5,7 @@ from ..theory import Field, Principle, Schema
 from .adapters import ModelProposer, TextReader
 from .agnes import AgnesClient, AgnesError
 from .bindings import Operator, compose, schema_rules, synthesize
+from .contracts import SearchResult, stop_reason
 from .contracts import (Comparison, Cycle, DimensionHypothesis, DimensionRequest, EvidenceQuestion,
                         Finding, Focus, FollowUp, FrontierPoint, Gap, GoalAudit, Limits, Memory, Observation,
                         Plan, Premise, PremiseFinding, PremisePath, PremiseReport, PremiseRequirement, Proposal,
@@ -37,7 +38,7 @@ from .conditions import (ConditionCandidate, ConditionExecution, ConditionGroup,
                          ConditionOutcome, ConditionPlan, ConditionReduction, ConditionSession, ConditionTree,
                          condition_candidate, calibrate_candidate, plan_conditions, reduce_conditions)
 
-__all__ = ["Axis", "Field", "Principle", "Schema", "Lantern", "Task", "Rule",
+__all__ = ["SearchResult", "stop_reason", "Axis", "Field", "Principle", "Schema", "Lantern", "Task", "Rule",
            "Limits", "Operator", "compose", "schema_rules", "Observation",
            "Proposal", "Review", "Cycle", "Result", "Memory", "Selection",
            "Plan", "Step", "TextReader", "ModelProposer", "Gap", "GoalAudit", "Route",

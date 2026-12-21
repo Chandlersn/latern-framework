@@ -70,6 +70,8 @@ def process(app, subject, revision, goals, facts, saved=None, confirm=(), reader
 
 `facts` 是原始维度名到值的映射。允许非空文本、有限数值和布尔值，缺失用 `None`。宿主可直接传入事实，也可提供按需读取的 `reader(task, axis)`。两者同时使用时，已有值优先。
 
+跨模块比较停止原因时，使用 `SearchResult.of(value)` 投影交互报告、条件约简、条件预算计划和复查计划。`status` 保留各模块自己的状态名，`stop_reason` 给出统一语义：`settled`、`limit`、`insufficient`、`conflict`、`unavailable`、`pending`。统一投影只提供公共停止词汇和数量，不替代原对象的领域解释。
+
 | 阶段 | 运行约束 | 在每轮 `Cycle` 中查看 |
 |---|---|---|
 | 观察 | 只向可达的原始问题请求证据，同一字段在一次运行内最多读取一次 | `observed` |

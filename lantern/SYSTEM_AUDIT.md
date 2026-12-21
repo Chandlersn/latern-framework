@@ -134,9 +134,9 @@
 - 验证目标默认要求独立分区，使用同一分区时明确标记为内部一致性检查。
 - 支持不足与方向冲突继续保持不同状态。
 
-### P2 各投影模块的状态和结果契约还不统一
+### 已完成 P2 各投影模块的状态和结果契约还不统一
 
-关系递归、交互拟合、条件精简和复查分配都有自己的状态集合、搜索计数和回退逻辑。它们都遵守不声称未完成最优的原则，但调用方需要逐个理解 `status`、`complete`、`optimal`、`search_limit` 和 `fallback` 的差异。
+`SearchResult` 提供统一的搜索结果投影：`status` 保留各模块原状态，`stop_reason` 派生统一停止语义（settled/limit/insufficient/conflict/unavailable/pending），另含 `domain`、`candidates`、`search_limit`、`complete`、`executable`、`spent`。`SearchResult.of()` 支持 `InteractionReport`、`ConditionReduction`、`ConditionPlan` 和 `ReviewPlan`，不修改原对象也不抹平领域字段。`stop_reason(status)` 是共享的粗粒度派生函数。调用方现在可以跨模块比较停止原因，仍可读原对象获取领域解释。
 
 **验收要求**
 

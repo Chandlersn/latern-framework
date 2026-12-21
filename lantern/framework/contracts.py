@@ -591,3 +591,73 @@ class Comparison(Exportable):
         protected, score = self.reference or (peak.protected, peak.score)
         return next((p for p in self.frontier if p.protected == protected
                      and p.score >= score-answer_loss), None)
+
+
+_STOP_MARKERS = (
+    ("limit", ("limit", "round_limit", "read_limit", "search_limit", "capacity")),
+    ("insufficient", ("insufficient", "sparse", "no_grid", "no_pair", "no_candidate", "no_gain")),
+    ("conflict", ("conflict", "inconsistent", "outside", "fragile")),
+    ("unavailable", ("unavailable", "stale", "not_applicable", "already_reviewed")),
+    ("pending", ("needs_", "pending", "unknown", "no_observation")),
+)
+
+
+def stop_reason(status):
+    """Coarse, shared stopping semantics derived from a module's own status.
+
+    The original status is preserved verbatim by SearchResult; this projection
+    only lets callers compare stop reasons across modules without flattening
+    each module's domain explanation.
+    """
+    if not isinstance(status, str) or not status:
+        raise ValueError("status must be non-empty text")
+    for reason, markers in _STOP_MARKERS:
+        if any(marker in status for marker in markers):
+            return reason
+    return "settled"
+
+
+@dataclass(frozen=True)
+class SearchResult(Exportable):
+    """A uniform projection over a module's search/result state.
+
+    Domain fields stay in the source object; this carries only the shared
+    stopping vocabulary plus the numbers callers need to compare modules.
+    """
+
+    status: str
+    stop_reason: str
+    domain: str
+    candidates: int | None = None
+    search_limit: int | None = None
+    complete: bool | None = None
+    executable: bool | None = None
+    spent: int | None = None
+
+    @classmethod
+    def of(cls, value):
+        """Project any supported module result. Returns None for other values."""
+        from .interaction import InteractionReport
+        from .conditions import ConditionReduction, ConditionPlan
+        from .budget import ReviewPlan
+        if isinstance(value, InteractionReport):
+            return cls(value.status, stop_reason(value.status), "interaction",
+                       candidates=value.candidates, spent=value.spent,
+                       executable=value.status in ("validated", "recursive", "reference_agreement"))
+        if isinstance(value, ConditionReduction):
+            return cls(value.status, stop_reason(value.status), "conditions",
+                       candidates=value.candidates, search_limit=value.search_limit,
+                       complete=value.tree_complete,
+                       executable=value.status in ("ready", "validated"))
+        if isinstance(value, ConditionPlan):
+            return cls("complete" if value.complete else "search_limit",
+                       stop_reason("search_limit" if not value.complete else "settled"),
+                       "condition_plan", candidates=len(value.candidates),
+                       complete=value.complete, spent=value.spent,
+                       executable=bool(value.selected) and value.complete)
+        if isinstance(value, ReviewPlan):
+            status = "fallback" if value.fallback else "settled"
+            return cls(status, stop_reason(value.fallback_reason or status), "review",
+                       complete=not value.fallback,
+                       executable=bool(value.selected))
+        return None
