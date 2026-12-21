@@ -187,8 +187,20 @@ const RELATIONS_PARAMETERS = {
   required: ['counts', 'errors'],
 }
 
+const PARTITION_IDENTITY_SCHEMA = {
+  type: 'object',
+  properties: {
+    source: { type: 'string', minLength: 1 },
+    version: { type: 'string', minLength: 1 },
+    fingerprint: { type: 'string', minLength: 1 },
+  },
+  required: ['source', 'version', 'fingerprint'],
+  additionalProperties: false,
+}
+
 const CONDITIONS_PARAMETERS = {
   type: 'object',
+  $defs: { partitionIdentity: PARTITION_IDENTITY_SCHEMA },
   properties: {
     mode: { type: 'string', enum: ['reduce', 'plan'] },
     fit_counts: { type: 'array', items: { type: 'integer', minimum: 1 } },
@@ -209,6 +221,13 @@ const CONDITIONS_PARAMETERS = {
     },
     calibrate_cost: { type: 'integer', minimum: 1, description: 'Optional candidate cost override.' },
     calibrate_source_scope: { type: 'string', description: 'Optional source scope for the generated candidate.' },
+    fit_partition: { $ref: '#/$defs/partitionIdentity' },
+    validation_partition: { $ref: '#/$defs/partitionIdentity' },
+    test_partition: { $ref: '#/$defs/partitionIdentity' },
+    allow_internal_validation: {
+      type: 'boolean',
+      description: 'Explicitly accept same-source validation as internal consistency only.',
+    },
   },
   required: [],
 }

@@ -32,8 +32,8 @@ from .framework.axis_quality import AxisFeedback, AxisQualityPolicy, AxisQuality
 from .framework.conditions import (ConditionCandidate, calibrate_candidate,
                                    plan_conditions, reduce_conditions)
 from .framework import (AgentState, AgnesClient, EvidenceIndex, InquirySession,
-                        JsonStateStore, Lantern, ProjectionPlugin, ProjectionRequest,
-                        Recut, RiskTable, Task)
+                        JsonStateStore, Lantern, PartitionIdentity, ProjectionPlugin,
+                        ProjectionRequest, Recut, RiskTable, Task)
 from .framework.relations import contrast, direction_margin
 from .framework.agent_contracts import AxisSpec
 
@@ -334,6 +334,17 @@ def _condition_table(payload, prefix, cuts):
     return tuple(normalized_counts), tuple(normalized_errors)
 
 
+def _partition(payload, key):
+    """Parse an optional partition identity from a JSON payload."""
+    value = payload.get(key)
+    if value is None:
+        return None
+    if not isinstance(value, Mapping):
+        raise ValueError(f"{key} must be a mapping with source, version and fingerprint")
+    return PartitionIdentity(value.get("source"), value.get("version"),
+                              value.get("fingerprint"))
+
+
 def _conditions(payload):
     """Run condition reduction or budget planning from JSON aggregate tables."""
     mode = payload.get("mode", "reduce")
@@ -373,13 +384,17 @@ def _conditions(payload):
     validation_counts, validation_errors = _condition_table(
         validation_payload, "validation", cuts)
     table = RiskTable(cuts, fit_counts, fit_errors, validation_counts,
-                      validation_errors, (), 0.0)
+                      validation_errors, (), 0.0,
+                      _partition(payload, "fit_partition"),
+                      _partition(payload, "validation_partition"),
+                      _partition(payload, "test_partition"))
     reduction = reduce_conditions(
         table,
         projected=tuple(payload.get("projected", ())),
         objective=payload.get("objective", "sign"),
         min_support=payload.get("min_support", 4),
         search_limit=payload.get("search_limit", 10000),
+        allow_internal_validation=bool(payload.get("allow_internal_validation", False)),
     )
     response = {"mode": "reduce", "reduction": reduction.to_dict()}
     calibrate_key = payload.get("calibrate_key")

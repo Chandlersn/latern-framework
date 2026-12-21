@@ -25,8 +25,8 @@
 
 ### 当前工程基线
 
-- 当前提交：`d51fbb3`
-- 测试：566 项全绿
+- 基线提交：`d51fbb3`；当前阶段提交见 git log
+- 测试：574 项全绿
 - `compileall`：通过
 - `git diff --check`：通过
 - 现有 P1/P2 阶段：候选身份、双资源预算、候选收益、条件树运行时、统一搜索结果、公共数据类校验均已完成。
@@ -52,11 +52,13 @@
 
 目标是把当前代码固定成可回滚基线。
 
-完成情况：当前提交 `d51fbb3`，566 项测试通过，编译和差异检查通过。后续改动都从该提交继续，实验数据和计划文档单独记录。
+完成情况：基线提交 `d51fbb3`，编译和差异检查通过。后续改动都在该基线上继续，实验数据和计划文档单独记录。
 
-### M1 · 强化验证分区身份（下一阶段）
+### M1 · 强化验证分区身份（已完成）
 
 目标是让“验证通过”同时具备数值依据和材料身份依据。
+
+实现：`PartitionIdentity(source, version, fingerprint)` 进入 `RiskTable` 的 fit/validation/test 身份字段；`validation_independence()` 和 `partition_independence()` 返回 independent/internal/unknown；`validated` 目标默认要求独立分区，同源只能通过 `allow_internal_validation` 显式接受，未知身份降级；分区身份进入 `ConditionReduction` 状态和指纹；plugin_host 与 DSH schema 支持分区透传。新增 8 项测试，包含同源不同划分指纹仍判 internal 的反例。
 
 范围：
 
@@ -72,7 +74,7 @@
 - 分区来源或版本变化会使旧结果进入 stale/unavailable。
 - 所有现有条件精简和关系测试保持通过，并增加重叠分区反例。
 
-### M2 · 建立“有依据的运算候选”契约
+### M2 · 建立“有依据的运算候选”契约（下一阶段）
 
 目标是把“新维度”与“新运算”分开。候选运算先是公开、可审计、不可执行的数据。
 

@@ -661,3 +661,41 @@ class SearchResult(Exportable):
                        complete=not value.fallback,
                        executable=bool(value.selected))
         return None
+
+
+@dataclass(frozen=True)
+class PartitionIdentity(Exportable):
+    """Provenance of one data partition used by a fitted/validated table.
+
+    ``source`` identifies the material set, ``version`` its revision and
+    ``fingerprint`` the exact split. Two partitions with the same source are
+    internal checks, not independent validation, even when their cell counts
+    differ.
+    """
+
+    source: str
+    version: str
+    fingerprint: str
+
+    def __post_init__(self):
+        name(self.source)
+        name(self.version)
+        name(self.fingerprint)
+
+    @property
+    def identity(self):
+        return (self.source, self.version, self.fingerprint)
+
+
+def partition_independence(fit, validation):
+    """Classify validation evidence as independent, internal or unknown.
+
+    Returns (status, source). ``fit`` and ``validation`` are PartitionIdentity
+    values or None. Missing identity is reported as unknown rather than being
+    silently treated as independent.
+    """
+    if fit is None or validation is None:
+        return "unknown", "unlabelled"
+    if fit.source == validation.source:
+        return "internal", fit.source
+    return "independent", f"{fit.source}|{validation.source}"

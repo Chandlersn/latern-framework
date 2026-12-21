@@ -10,7 +10,7 @@ from typing import Mapping, NamedTuple
 
 from ..discovery import Projection
 from ..theory import Principle
-from .contracts import Exportable, frozen
+from .contracts import Exportable, PartitionIdentity, frozen, partition_independence
 from .relations import HIGHER, OrderCheck, RelationAxis, contrast, direction_margin, signs
 
 
@@ -39,6 +39,9 @@ class RiskTable(Exportable):
     validation_errors: tuple[int, ...]
     probabilities: tuple[float, ...]
     validation_loss: float
+    fit_partition: PartitionIdentity | None = field(default=None, metadata={"optional": True})
+    validation_partition: PartitionIdentity | None = field(default=None, metadata={"optional": True})
+    test_partition: PartitionIdentity | None = field(default=None, metadata={"optional": True})
 
     def __post_init__(self):
         if not isinstance(self.cuts, tuple):
@@ -47,6 +50,13 @@ class RiskTable(Exportable):
         if len(set(numbers)) != len(numbers):
             raise ValueError("cut question numbers must be distinct")
         cells = 1 << len(self.cuts)
+        for label, partition in (
+            ("fit_partition", self.fit_partition),
+            ("validation_partition", self.validation_partition),
+            ("test_partition", self.test_partition),
+        ):
+            if partition is not None and not isinstance(partition, PartitionIdentity):
+                raise TypeError(f"{label} must be a PartitionIdentity or None")
         for label, values in (
             ("fit_counts", self.fit_counts), ("fit_errors", self.fit_errors),
             ("validation_counts", self.validation_counts),
@@ -70,6 +80,10 @@ class RiskTable(Exportable):
             raise ValueError("probabilities must be finite")
         if not isfinite(self.validation_loss):
             raise ValueError("validation loss must be finite")
+
+    def validation_independence(self):
+        """Return (status, source) for fit vs validation partition identity."""
+        return partition_independence(self.fit_partition, self.validation_partition)
 
     def relation(self, sample="fit"):
         """Project empirical cell rates, independently of the fitted probabilities."""

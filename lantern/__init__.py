@@ -10,7 +10,7 @@ from .reprojection import Question, Reprojection, Summary
 from .future import ThresholdBook, ThresholdSpace
 from .separation import QuestionBank
 from .architecture import architecture_manifest, layers_for
-from .framework import SearchResult, stop_reason
+from .framework import SearchResult, stop_reason, PartitionIdentity, partition_independence
 from .framework import (Challenge, Contrast, Lantern, Task, Rule, Limits, Operator, Premise, PremiseRequirement,
                         Principle, ReviewPolicy, ConditionCandidate, ConditionGroup, ConditionOutcome,
                         ConditionPlan, ConditionReduction, ConditionTree, ConditionExecution, ConditionSession,
@@ -24,7 +24,7 @@ from .framework import (Challenge, Contrast, Lantern, Task, Rule, Limits, Operat
                         ProjectionResponse, ProjectionPlugin)
 from .framework import JsonStateStore
 
-__all__ = ["SearchResult", "stop_reason", "Axis", "Case", "Decision", "Space", "Model", "Projection", "Record",
+__all__ = ["SearchResult", "stop_reason", "PartitionIdentity", "partition_independence", "Axis", "Case", "Decision", "Space", "Model", "Projection", "Record",
            "balance", "discover", "distinguish", "refine", "Field", "FieldPlan", "Schema", "hypotheses",
            "Question", "Reprojection", "Summary", "QuestionBank", "ThresholdBook", "ThresholdSpace",
            "Challenge", "Contrast", "Lantern", "Task", "Rule", "Limits", "Operator", "Premise", "PremiseRequirement",

@@ -171,11 +171,11 @@
 
 ### M0 · 基线冻结（已完成）
 
-当前提交为 `d51fbb3`，全套 566 项测试通过，compileall 和 git diff 检查通过。
+基线提交为 `d51fbb3`，当前全套 574 项测试通过，compileall 和 git diff 检查通过。
 
-### M1 · 强化验证分区身份（下一阶段）
+### M1 · 强化验证分区身份（已完成）
 
-为 `RiskTable` 增加 fit、validation、test 的来源标识、分区版本和划分指纹。`validated` 目标默认要求独立分区，同源数据只能标为内部一致性检查。分区重叠、支持不足和方向冲突必须分别报告。
+`PartitionIdentity` 已进入 `RiskTable` 的 fit/validation/test 身份字段。`validation_independence()` 返回 independent/internal/unknown，`validated` 目标默认要求独立分区；同源填充降级为 `validation_internal`，未知身份降级为 `validation_independence_unknown`，只有显式 `allow_internal_validation` 才接受同源内部检查。分区身份进入 `ConditionReduction` 状态和指纹，plugin_host 与 DSH schema 已支持透传。新增 8 项测试，含同源不同划分指纹仍判 internal 的反例。
 
 ### M2 · 建立有依据的运算候选契约
 
@@ -203,4 +203,4 @@
 
 ## 五、当前下一步
 
-下一轮只做 M1。完成验证分区身份前，不实现自动新运算、不运行新的收益对照矩阵，也不让条件树或交互关系接管正式答案和复查排序。
+下一轮做 M2：建立有依据的运算候选契约。完成候选契约前，不让模型直接提交可执行回调，不用字段相关性替代学科依据，也不让条件树或交互关系接管正式答案和复查排序。

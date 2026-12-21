@@ -237,6 +237,8 @@ class ConditionReduction(Exportable):
     unsupported_outcomes: tuple[int, ...] = ()
     tree_states: int = 0
     tree_complete: bool = True
+    validation_independence: str = "unknown"
+    validation_source: str = "unlabelled"
 
     def next_condition(self, observed):
         """Choose the next condition from already recorded branch answers."""
@@ -618,17 +620,21 @@ def _build_tree(outcomes, remaining, key, search_limit):
 
 
 def reduce_conditions(fit_table, validation_table=None, *, projected=(),
-                      objective="sign", min_support=4, search_limit=10000):
+                      objective="sign", min_support=4, search_limit=10000,
+                      allow_internal_validation=False):
     """Reduce conditions while preserving an exact value, its sign, or validated signs.
 
     The reduction never reads new evidence. It only groups cells from a frozen
     RiskTable and returns an adaptive tree over the same recorded conditions.
+    ``validated`` needs independent partition identity unless the caller
+    explicitly accepts internal consistency checks.
     """
     projected = _validate_input(fit_table, validation_table, projected, objective,
                                 min_support, search_limit)
     fit_axis = _axis(fit_table, "fit", projected)
     validation_source = validation_table or fit_table
     val_axis = _axis(validation_source, "validation", projected)
+    independence, independence_source = validation_source.validation_independence()
     remaining = tuple(fit_axis.remaining)
     fit_support = _supports(fit_table, "fit", projected, remaining)
     val_support = _supports(validation_source, "validation", projected, remaining)
@@ -660,13 +666,20 @@ def reduce_conditions(fit_table, validation_table=None, *, projected=(),
     if groups is None:
         raise AssertionError("完整条件必须能区分每个二分格")
     status = "validated" if objective == "validated" else "ready"
+    independence_ok = (independence == "independent"
+                       or allow_internal_validation and independence == "internal")
+    if objective == "validated" and not independence_ok:
+        status = ("validation_internal" if independence == "internal"
+                  else "validation_independence_unknown")
     if unsupported:
         status = "insufficient_support"
     elif objective == "validated" and conflicts:
         status = "validation_conflict"
     candidates = 0
     retained = fallback
-    if not unsupported and not (objective == "validated" and conflicts):
+    blocked = (objective == "validated"
+               and (conflicts or not independence_ok))
+    if not unsupported and not blocked:
         found = None
         for size in range(len(remaining)+1):
             for subset in combinations(remaining, size):
@@ -700,4 +713,5 @@ def reduce_conditions(fit_table, validation_table=None, *, projected=(),
         tree.query_cost, fixed_cost/total_weight if total_weight else 0,
         tree.query_cost/total_weight if total_weight else 0,
         conflicts, unsupported, tree_states, tree_complete,
+        independence, independence_source,
     )
