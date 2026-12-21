@@ -1,8 +1,10 @@
 - insert:
     - id: lantern-projection
-      name: ./lantern-plugin.mjs
+      name: lantern-dsh-plugin
       config:
-        root: 'D:\探索'
-        python: 'D:\探索\.venv\Scripts\python.exe'
+        # Set LANTERN_ROOT / LANTERN_PYTHON in the host environment, or replace
+        # these two values in the profile patch after installation.
+        root: !!js process.env.LANTERN_ROOT ?? process.cwd()
+        python: !!js process.env.LANTERN_PYTHON ?? 'python'
         maxTokens: 1024
         timeoutMs: 120000

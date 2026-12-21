@@ -32,10 +32,52 @@ function subprocessRuntime(spawned = []) {
   }
 }
 
+function systemPromptRuntime(sections = []) {
+  return {
+    getSectionOrder() { return 3050 },
+    section(definition) {
+      sections.push(definition)
+      return () => {}
+    },
+  }
+}
+
+function hangingSubprocessRuntime(calls) {
+  return {
+    async resolveExecutable(command) {
+      assert.equal(command, 'python')
+      return 'python'
+    },
+    spawn(spec) {
+      let release
+      const aborted = new Promise((resolve) => { release = resolve })
+      spec.signal.addEventListener('abort', release, { once: true })
+      return {
+        stdin: { write() {}, end() {} },
+        stdout: {
+          [Symbol.asyncIterator]() {
+            return {
+              async next() {
+                await aborted
+                return { done: true, value: undefined }
+              },
+            }
+          },
+        },
+        done: Promise.resolve({ exitCode: null, signal: 'SIGTERM' }),
+        terminate() { calls.push('terminate') },
+      }
+    },
+  }
+}
+
 test('registers a DSH tool and routes Lantern observations through the current model', async () => {
   const registered = []
+  const promptSections = []
+  let modelSelections = 0
   const ctx = {
     tools: { register(definition) { registered.push(definition); return () => {} } },
+    systemPrompt: systemPromptRuntime(promptSections),
     subprocess: subprocessRuntime(),
     llm: {
       async *stream(options) {
@@ -52,7 +94,9 @@ test('registers a DSH tool and routes Lantern observations through the current m
   }
   apply(ctx, { root: 'D:\\探索', python: 'python' })
   assert.equal(name, 'lantern-projection')
-  assert.deepEqual(inject, ['llm', 'tools', 'subprocess'])
+  assert.deepEqual(inject, ['llm', 'tools', 'subprocess', 'systemPrompt'])
+  assert.equal(promptSections.length, 1)
+  assert.match(promptSections[0].text(), /lantern_project/)
   assert.equal(registered.length, 8)
   assert.deepEqual(
     registered.map((definition) => definition.name),
@@ -85,11 +129,15 @@ test('registers a DSH tool and routes Lantern observations through the current m
     documents: { note: 'The amount is 7.' },
   }, {
     signal: new AbortController().signal,
-    agent: { model: { current: () => ({ provider: 'mock', model: 'mock' }) } },
+    agent: { model: { current: () => {
+      modelSelections += 1
+      return { provider: 'mock', model: 'mock' }
+    } } },
   })
   assert.equal(result.result.status, 'resolved')
   assert.deepEqual(result.result.answers, { amount: '7' })
   assert.deepEqual(result.host_model, { provider: 'mock', model: 'mock' })
+  assert.equal(modelSelections, 1)
 })
 
 test('local tools list architecture and distill a fact-only session without a model', async () => {
@@ -97,6 +145,7 @@ test('local tools list architecture and distill a fact-only session without a mo
   const spawned = []
   const ctx = {
     tools: { register(definition) { registered.push(definition); return () => {} } },
+    systemPrompt: systemPromptRuntime(),
     subprocess: subprocessRuntime(spawned),
     llm: { async *stream() { throw new Error('local tools must not call the model') } },
   }
@@ -138,6 +187,7 @@ test('local operations forward the configured distill state directory', async ()
   const spawned = []
   const ctx = {
     tools: { register(definition) { registered.push(definition); return () => {} } },
+    systemPrompt: systemPromptRuntime(),
     subprocess: subprocessRuntime(spawned),
     llm: { async *stream() { throw new Error('local tools must not call the model') } },
   }
@@ -152,10 +202,29 @@ test('local operations forward the configured distill state directory', async ()
   assert.deepEqual(spawned[0].argv.slice(-2), ['--state-dir', 'D:\\lantern-test-state'])
 })
 
+test('local operations terminate the host when the plugin timeout expires', async () => {
+  const registered = []
+  const calls = []
+  const ctx = {
+    tools: { register(definition) { registered.push(definition); return () => {} } },
+    systemPrompt: systemPromptRuntime(),
+    subprocess: hangingSubprocessRuntime(calls),
+    llm: { async *stream() { throw new Error('timeout test must not call the model') } },
+  }
+  apply(ctx, { python: 'python', timeoutMs: 5 })
+  await assert.rejects(
+    () => registered.find((definition) => definition.name === 'lantern_architecture')
+      .execute({}, { signal: new AbortController().signal }),
+    /Lantern host closed before returning a response/,
+  )
+  assert.deepEqual(calls, ['terminate'])
+})
+
 test('extended deterministic tools execute without the model', async () => {
   const registered = []
   const ctx = {
     tools: { register(definition) { registered.push(definition); return () => {} } },
+    systemPrompt: systemPromptRuntime(),
     subprocess: subprocessRuntime(),
     llm: { async *stream() { throw new Error('deterministic tools must not call the model') } },
   }

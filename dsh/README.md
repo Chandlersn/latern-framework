@@ -1,7 +1,7 @@
 # Lantern DSH 插件
 
-这个目录是可链接到 DeepSeek Harness 的本地 bundle。bundle 名称是
-`lantern-projection`，它把 Lantern 的七个工具注册到宿主 Agent，并让
+这个目录是可链接到 DeepSeek Harness 的本地 bundle。安装包名是
+`lantern-dsh-plugin`，bundle 行 ID 是 `lantern-projection`。它把 Lantern 的八个工具注册到宿主 Agent，并让
 `lantern_project` 通过 DSH 的 `ctx.llm.stream()` 调用当前 Agent 已选中的模型。
 
 ## 工具清单
@@ -15,22 +15,30 @@
 | `lantern_axis_quality` | 记录轴反馈并计算质量分和生命周期状态 | 否 |
 | `lantern_relations` | 计算二元表的 contrast 和 direction margin | 否 |
 | `lantern_conditions` | 约简条件或按预算选择条件候选 | 否 |
+| `lantern_review_operation` | 静态审查有依据的运算候选，不编译也不执行 | 否 |
 
-工具参数都使用标准 JSON Schema。七个工具共享同一个 Python JSON-lines
-host，`lantern_project` 之外的六个工具不会触发模型调用。
+工具参数都使用标准 JSON Schema。八个工具共享同一个 Python JSON-lines
+host，`lantern_project` 之外的七个工具不会触发模型调用。
 
 ## 安装到 DSH
 
-在 DSH 的插件管理器中安装本地目录 `D:\探索\dsh`。如果使用 profile 文件，
-加入一个 `file:` 依赖并启用 bundle。安装或配置生效后重启 DSH，或者在启用
-HMR 的 profile 中重新加载 bundle。
+在 DSH 的插件管理器中安装本地目录 `D:\探索\dsh`。命令行安装可以使用
+`dsh plugin --profile <profile> add D:\探索\dsh`，安装器会读取
+`package.json` 的 bundle 声明并把 `lantern-dsh-plugin` 加入 profile。
+安装或配置生效后重启 DSH，或者在启用 HMR 的 profile 中重新加载 bundle。
 
 如果只想在本地 profile 做一次验证，可以使用仓库附带的
 `profile.patch.yml`，例如 `dsh --profile web --patch D:\探索\dsh\profile.patch.yml`。
 这个 patch 直接挂载本地插件文件，适合先验证工具注册和实时模型调用。
 
-`cordis.patch.yml` 默认把 Lantern 根目录写成 `D:\探索`。复制仓库到其他位置时，
-将 `root` 改为仓库根目录。`python` 可改成 Python 可执行文件的绝对路径。
+`cordis.patch.yml` 只是本仓库的可运行示例。复制仓库到其他位置或安装到另一台机器时，
+如果使用源码，将 bundle 配置中的 `root` 改为仓库根目录，`python` 改为包含
+`lantern-framework` 的 Python 可执行文件。如果先把 Python 包安装到虚拟环境，
+`python` 指向该环境即可，`root` 只需是可访问的工作目录。也可以设置
+`LANTERN_ROOT` 和 `LANTERN_PYTHON` 环境变量，让默认配置在 headless 启动中生效。
+这个 npm bundle 不会替宿主安装 Python 运行时或写入凭据。
+需要独立安装 Python 核心时，可以在仓库根目录执行 `python -m pip install .`，再让
+`LANTERN_PYTHON` 指向同一个解释器。
 如果要启用跨会话 distill memory，可以在 bundle config 中增加 `stateDir`，并在
 调用 `lantern_distill` 时传入 `store_key`。后续会话使用同一个 `store_key` 和
 `restore: true` 读取并校验保存的状态。
@@ -61,9 +69,9 @@ DSH 模型读取证据，并返回带证据链的结果。
 
 `lantern_architecture` 可以按 layer key 过滤，`lantern_evidence` 接收此前
 `lantern_project` 返回的 bundle，`lantern_distill` 接收 facts、axes 和 goals。
-这六个工具只使用本地确定性代码。
+这七个工具只使用本地确定性代码。
 
-这些工具在 Python host 中对应八个 operation，其中 `describe` 是元数据 operation。
+这些工具在 Python host 中对应九个 operation，其中 `describe` 是元数据 operation。
 
 | operation | 对应工具 | 说明 |
 | --- | --- | --- |
@@ -75,12 +83,14 @@ DSH 模型读取证据，并返回带证据链的结果。
 | `axis_quality` | `lantern_axis_quality` | 应用轴注册、反馈和生命周期状态 |
 | `relations` | `lantern_relations` | 计算精确 contrast 和最小方向余量 |
 | `conditions` | `lantern_conditions` | 执行条件约简或预算规划 |
+| `review_operation` | `lantern_review_operation` | 审查不可执行的运算候选 |
 
 ## 当前边界
 
 JSON 工具参数不承载可执行 Python `Rule`。需要动态规则时，先在宿主侧注册安全
 模块，再通过 Python `ProjectionPlugin(modules=...)` 或后续 DSH 模块适配层接入。
-插件子进程使用 DSH 的 `subprocess` 服务，遵守取消和清理生命周期。architecture
+插件子进程使用 DSH 的 `subprocess` 服务，遵守取消、超时和清理生命周期。系统提示会在
+工具可见时说明 Lantern 的适用场景，但普通任务仍由宿主 Agent 自己决定是否调用。architecture
 查询会在当前 bundle 生命周期内按参数缓存，相同查询不会重复创建 Python 子进程。
 evidence 和 distill 仍保持每次调用的进程隔离。distill memory 只有在配置 `stateDir`
 并传入 `store_key` 后才会跨会话保存。

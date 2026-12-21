@@ -85,6 +85,26 @@ response = plugin.project(request)
 
 这组契约可以直接封装为 Python 插件，也可以映射到 stdio、HTTP 或 MCP 的 JSON 请求。未来的宿主适配器只需要转换任务和材料，不需要重复实现轴选择、证据链和验证机制。
 
+## 独立适配器的最小要求
+
+一个可以单独安装到 Agent 的适配器只需要完成四件事。
+
+1. 把宿主任务转换成 `ProjectionRequest`，并为每份材料提供稳定的来源键和版本标识。
+2. 把宿主当前模型包装成 `observe` / `propose` 结构化调用，保留宿主的取消、权限和模型选择。
+3. 把 `ProjectionResponse` 作为结构化工具结果返回，至少保留 `result`、`manifest` 和 `bundle`。
+4. 在宿主自己的状态系统中保存 `bundle`，或明确丢弃它。不能把未经核查的模型文本直接写入长期记忆。
+
+适配器不应复制 Lantern 的规则、证据或验证实现。没有模型能力时仍应提供
+`describe` 以及 `architecture`、`evidence`、`distill`、`axis_quality`、`relations`、
+`conditions` 和 `review_operation` 等确定性 operation。这样 Agent 可以先检查能力和已有证据，
+再决定是否发起模型投影。
+
+DSH 的实现位于 `dsh/lantern-plugin.mjs`。它是一个无第三方依赖的 Cordis bundle，
+通过 `ctx.subprocess` 启动 `lantern.plugin_host`，通过 `agent.model.current()` 冻结当前模型路由，
+并将 `observe` / `propose` 请求桥接回同一个 Agent。安装包只包含 JS bundle 和 patch，
+Python 核心可以使用源码 checkout，也可以预先安装到虚拟环境。项目根目录与解释器由
+bundle 配置或 `LANTERN_ROOT`、`LANTERN_PYTHON` 提供。
+
 ## stdio JSON 接入
 
 当前已经提供 JSON Lines 进程适配器。每行输入一个 JSON 对象，每行返回一个 JSON 对象。请求可以带 `id`，响应会原样回传这个 ID，便于宿主做并发关联和重试审计。适配器不会把调试信息写入标准输出。
@@ -101,8 +121,8 @@ response = plugin.project(request)
 
 `describe` 返回核心 `PluginManifest` 和 host operation 清单。`project` 接收
 `ProjectionRequest` 的 JSON 形状，并返回 `ProjectionResponse`。`architecture`、
-`evidence`、`distill`、`axis_quality`、`relations` 和 `conditions` 是不需要模型的
-本地 operation。模型提供方默认为确定性输入。
+`evidence`、`distill`、`axis_quality`、`relations`、`conditions` 和
+`review_operation` 是不需要模型的本地 operation。模型提供方默认为确定性输入。
 需要使用 Agnes 时，可以把 provider 设为 `agnes`，或在启动进程时指定默认 provider。
 
 host 可以通过 `--state-dir` 配置 distill 状态目录。`distill` 请求传入 `store_key`
@@ -125,6 +145,7 @@ DSH bundle 会在自身生命周期内缓存相同参数的 `architecture` 查�
 | `axis_quality` | `lantern_axis_quality` | store、specs、feedback、statuses |
 | `relations` | `lantern_relations` | counts、errors |
 | `conditions` | `lantern_conditions` | fit/validation tables 或 candidates |
+| `review_operation` | `lantern_review_operation` | candidate、operators |
 
 `distill` 的恢复请求可以只提供 `store_key` 和 `restore: true`，其余蒸馏输入会从
 状态目录中的版本化种子恢复。
