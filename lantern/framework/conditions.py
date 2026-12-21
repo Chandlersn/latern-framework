@@ -152,6 +152,12 @@ class ConditionCandidate(Exportable):
     adaptive_average: float
     source_scope: str | None = field(default=None, metadata={"optional": True})
     reduction_fingerprint: str | None = field(default=None, metadata={"optional": True})
+    # Provenance for a generated value. "caller" means the value was supplied
+    # explicitly and is NOT evidence of real detection benefit.
+    value_formula: str = field(default="caller", metadata={"optional": True})
+    value_partitions: tuple[str, ...] = field(default=(), metadata={"optional": True})
+    value_support: int = field(default=0, metadata={"optional": True})
+    value_uncertainty: float | None = field(default=None, metadata={"optional": True})
 
     @property
     def fingerprint(self):
@@ -165,6 +171,10 @@ class ConditionCandidate(Exportable):
             "adaptive_average": self.adaptive_average,
             "source_scope": self.source_scope,
             "reduction_fingerprint": self.reduction_fingerprint,
+            "value_formula": self.value_formula,
+            "value_partitions": self.value_partitions,
+            "value_support": self.value_support,
+            "value_uncertainty": self.value_uncertainty,
         })
 
     @property
@@ -204,6 +214,66 @@ def condition_candidate(key, reduction, value, cost=None, source_scope=None):
                               reduction.objective, reduction.retained,
                               reduction.adaptive_average, source_scope,
                               reduction.fingerprint)
+
+
+def calibrate_candidate(key, reduction, *, cost=None, source_scope=None):
+    """Derive a candidate benefit from a frozen reduction's validation cells.
+
+    The value is computed only from the fit/validation material already sealed
+    inside ``reduction``. Held-out labels, the caller's expectations and the
+    allocation result never enter this function. The formula is deliberately
+    simple and replayable: the support-weighted share of validation cells whose
+    direction agrees with the fit, times the distinction the retained
+    conditions add (fewer groups on the same table means more information).
+    A candidate is marked unavailable when the reduction reports direction
+    conflicts, insufficient support, an incomplete search, or when the value
+    interval crosses zero.
+    """
+    if not isinstance(reduction, ConditionReduction):
+        raise TypeError("calibration requires a ConditionReduction")
+    if not isinstance(key, str) or not key.strip():
+        raise ValueError("候选标识不能为空")
+    status = reduction.status
+    if reduction.validation_conflicts or reduction.unsupported_outcomes \
+            or not reduction.tree_complete or status in ("validation_conflict", "insufficient_support"):
+        status = "unavailable"
+    # Support-weighted agreement between fit and validation directions.
+    total = 0
+    agreed = 0
+    for cell in reduction.outcomes:
+        support = max(1, cell.validation_support or cell.fit_support)
+        total += support
+        if cell.validation_sign is None or cell.fit_sign == cell.validation_sign:
+            agreed += support
+    valuation = Fraction(agreed, total) if total else Fraction(0)
+    # Distinction: full Cartesian cells over the retained outcomes vs groups.
+    full_cells = len(reduction.outcomes)
+    groups = max(1, len(reduction.groups))
+    distinction = Fraction(full_cells, groups) if groups else Fraction(0)
+    raw = valuation * distinction
+    # An unusable candidate carries no benefit, so callers that read value
+    # without checking status cannot accidentally rank it as evidence.
+    value = float(raw) if status != "unavailable" else 0.0
+    if value <= 0:
+        status = "unavailable"
+    # Uncertainty: coarser when validation support is thin.
+    min_support = min((cell.validation_support or cell.fit_support)
+                      for cell in reduction.outcomes) if reduction.outcomes else 0
+    uncertainty = (1.0 / min_support) if min_support else None
+    partitions = ("fit", "validation") if reduction.objective == "validated" else ("fit",)
+    if source_scope is not None and (not isinstance(source_scope, str) or not source_scope.strip()):
+        raise ValueError("候选来源范围必须是非空文本")
+    candidate_cost = cost if cost is not None else max(1, ceil(reduction.adaptive_average))
+    if type(candidate_cost) is not int or candidate_cost < 1:
+        raise ValueError("候选成本需要正整数")
+    return ConditionCandidate(
+        key, candidate_cost, value, status, reduction.objective, reduction.retained,
+        reduction.adaptive_average, source_scope, reduction.fingerprint,
+        value_formula="validation_agreement_times_distinction",
+        value_partitions=partitions,
+        value_support=total,
+        value_uncertainty=uncertainty,
+    )
 
 
 def plan_conditions(candidates, budget, *, search_limit=10000):

@@ -66,6 +66,17 @@ test('registers a DSH tool and routes Lantern observations through the current m
     assert.equal(definition.parameters.type, 'object')
     assert.ok(Array.isArray(definition.parameters.required))
   }
+  // AxisSpec.from_dict requires an exact six-key payload. The tool schema must
+  // demand all six keys, otherwise an agent following the schema always fails.
+  const specSchema = registered
+    .find((definition) => definition.name === 'lantern_axis_quality')
+    .parameters.properties.specs.items
+  assert.deepEqual(specSchema.required, [
+    'axis', 'version', 'domains', 'angles', 'applicability', 'evidence_policy',
+  ])
+  assert.equal(specSchema.additionalProperties, false)
+  assert.deepEqual(specSchema.properties.evidence_policy.enum,
+    ['source_required', 'source_optional', 'derived_only'])
   const result = await registered[0].execute({
     subject: 'dsh-test',
     goals: ['amount'],

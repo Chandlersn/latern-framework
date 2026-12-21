@@ -6,7 +6,7 @@ import json
 import unittest
 
 from .. import Projection
-from ..framework import Recut, RiskTable, plan_conditions, reduce_conditions
+from ..framework import Recut, RiskTable, calibrate_candidate, plan_conditions, reduce_conditions
 
 
 def table(errors, validation=None, counts=(10,)*8):
@@ -121,6 +121,56 @@ class TestConditionReduction(unittest.TestCase):
         self.assertEqual(result, table((0, 8, 8, 0, 8, 0, 0, 8),
                                        counts=(16,)*8).reduce_conditions(
                                            projected=(1,), objective="sign"))
+
+
+class TestCandidateCalibration(unittest.TestCase):
+    """Generated benefits come from frozen fit/validation material only."""
+
+    def test_calibration_is_deterministic_and_carries_provenance(self):
+        reduction = reduce_conditions(table((0, 0, 0, 0, 1, 1, 2, 2)), objective="exact")
+        a = calibrate_candidate("wide", reduction, cost=2)
+        b = calibrate_candidate("wide", reduction, cost=2)
+        self.assertEqual((a.value, a.fingerprint), (b.value, b.fingerprint))
+        self.assertEqual(a.value_formula, "validation_agreement_times_distinction")
+        self.assertEqual(a.value_partitions, ("fit",))
+        self.assertEqual(a.value_support, 80)
+        self.assertAlmostEqual(a.value_uncertainty, 0.1)
+        self.assertEqual(a.status, "ready")
+        self.assertGreater(a.value, 0)
+
+    def test_direction_flip_makes_candidate_unavailable_and_unrankable(self):
+        reduction = reduce_conditions(table((1, 2, 2, 3, 1, 2, 2, 3),
+                                            (1, 2, 2, 3, 1, 2, 1, 0)),
+                                      objective="validated")
+        candidate = calibrate_candidate("conflict", reduction)
+        self.assertEqual(reduction.status, "validation_conflict")
+        self.assertEqual(candidate.status, "unavailable")
+        self.assertEqual(candidate.value, 0.0)
+        self.assertEqual(plan_conditions((candidate,), 5).selected, ())
+
+    def test_insufficient_support_makes_candidate_unavailable(self):
+        reduction = reduce_conditions(table((1, 2, 2, 3, 1, 2, 2, 3), counts=(3,)*8),
+                                      objective="sign")
+        candidate = calibrate_candidate("sparse", reduction)
+        self.assertEqual(candidate.status, "unavailable")
+        self.assertEqual(candidate.value, 0.0)
+
+    def test_generator_has_no_label_input_channel(self):
+        # Structural guarantee: calibrate_candidate accepts only a frozen
+        # reduction plus identity/cost, so held-out labels cannot enter at all.
+        import inspect
+        params = inspect.signature(calibrate_candidate).parameters
+        self.assertNotIn("labels", params)
+        self.assertNotIn("rows", params)
+        self.assertNotIn("held", params)
+
+    def test_generated_value_does_not_depend_on_allocation_or_caller_hint(self):
+        reduction = reduce_conditions(table((0, 0, 0, 0, 1, 1, 2, 2)), objective="exact")
+        before = calibrate_candidate("wide", reduction, cost=2)
+        plan_conditions((before,), 1)
+        after = calibrate_candidate("wide", reduction, cost=2, source_scope="scope")
+        self.assertEqual(before.value, after.value)
+        self.assertNotEqual(before.fingerprint, after.fingerprint)
 
 
 if __name__ == "__main__":

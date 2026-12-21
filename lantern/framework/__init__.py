@@ -35,7 +35,7 @@ from .tool_runtime import ReadOnlyToolRegistry
 from .plugin import PluginManifest, ProjectionPlugin, ProjectionRequest, ProjectionResponse
 from .conditions import (ConditionCandidate, ConditionGroup, ConditionOutcome,
                          ConditionPlan, ConditionReduction, ConditionTree,
-                         condition_candidate, plan_conditions, reduce_conditions)
+                         condition_candidate, calibrate_candidate, plan_conditions, reduce_conditions)
 
 __all__ = ["Axis", "Field", "Principle", "Schema", "Lantern", "Task", "Rule",
            "Limits", "Operator", "compose", "schema_rules", "Observation",
@@ -55,7 +55,7 @@ __all__ = ["Axis", "Field", "Principle", "Schema", "Lantern", "Task", "Rule",
            "EvidenceIndex",
            "DynamicAxisCatalog", "DynamicRuleCatalog", "JsonStateStore", "ProjectionRecord",
            "ConditionOutcome", "ConditionGroup", "ConditionTree", "ConditionReduction",
-           "ConditionCandidate", "ConditionPlan", "condition_candidate", "plan_conditions",
+           "ConditionCandidate", "ConditionPlan", "condition_candidate", "calibrate_candidate", "plan_conditions",
            "reduce_conditions",
            "PluginManifest", "ProjectionRequest", "ProjectionResponse", "ProjectionPlugin",
            "RouteReview", "synthesize", "DimensionHypothesis", "DimensionRequest",

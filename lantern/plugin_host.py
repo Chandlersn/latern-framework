@@ -29,7 +29,8 @@ from .architecture import architecture_manifest
 from .core import Axis
 from .discovery import Projection
 from .framework.axis_quality import AxisFeedback, AxisQualityPolicy, AxisQualityStore
-from .framework.conditions import ConditionCandidate, plan_conditions, reduce_conditions
+from .framework.conditions import (ConditionCandidate, calibrate_candidate,
+                                   plan_conditions, reduce_conditions)
 from .framework import (AgentState, AgnesClient, EvidenceIndex, InquirySession,
                         JsonStateStore, Lantern, ProjectionPlugin, ProjectionRequest,
                         Recut, RiskTable, Task)
@@ -381,6 +382,16 @@ def _conditions(payload):
         search_limit=payload.get("search_limit", 10000),
     )
     response = {"mode": "reduce", "reduction": reduction.to_dict()}
+    calibrate_key = payload.get("calibrate_key")
+    if calibrate_key is not None:
+        if not isinstance(calibrate_key, str) or not calibrate_key.strip():
+            raise ValueError("calibrate_key must be a non-empty string")
+        candidate = calibrate_candidate(
+            calibrate_key, reduction,
+            cost=payload.get("calibrate_cost"),
+            source_scope=payload.get("calibrate_source_scope"),
+        )
+        response["candidate"] = candidate.to_dict()
     observed = payload.get("observed")
     if observed is not None:
         if not isinstance(observed, Mapping):

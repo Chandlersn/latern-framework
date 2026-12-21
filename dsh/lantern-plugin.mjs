@@ -150,13 +150,19 @@ const AXIS_SPEC = {
       },
       required: ['key', 'question'],
     },
-    version: { type: 'string' },
-    domains: { type: 'array', items: { type: 'string' } },
-    angles: { type: 'array', items: { type: 'string' } },
-    applicability: { type: 'array', items: { type: 'string' } },
-    evidence_policy: { type: 'string' },
+    version: { type: 'string', description: 'Spec version label.' },
+    domains: { type: 'array', items: { type: 'string' }, description: 'Horizontal knowledge domains this axis belongs to.' },
+    angles: { type: 'array', items: { type: 'string' }, description: 'Abstract projection angles this axis applies.' },
+    applicability: { type: 'array', items: { type: 'string' }, description: 'Scenarios where this axis is applicable.' },
+    evidence_policy: {
+      type: 'string',
+      enum: ['source_required', 'source_optional', 'derived_only'],
+      description: 'Evidence policy. Typical value: source_required.',
+    },
   },
-  required: ['axis'],
+  // AxisSpec.from_dict requires an exact six-key payload; partial or extra keys fail.
+  required: ['axis', 'version', 'domains', 'angles', 'applicability', 'evidence_policy'],
+  additionalProperties: false,
 }
 
 const AXIS_QUALITY_PARAMETERS = {
@@ -197,6 +203,12 @@ const CONDITIONS_PARAMETERS = {
     observed: { type: 'object' },
     budget: { type: 'integer', minimum: 0 },
     candidates: { type: 'array', items: { type: 'object' } },
+    calibrate_key: {
+      type: 'string',
+      description: 'Generate a candidate benefit from the frozen reduction (no caller value).',
+    },
+    calibrate_cost: { type: 'integer', minimum: 1, description: 'Optional candidate cost override.' },
+    calibrate_source_scope: { type: 'string', description: 'Optional source scope for the generated candidate.' },
   },
   required: [],
 }

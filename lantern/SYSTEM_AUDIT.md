@@ -104,9 +104,9 @@
 - 规划结果同时报告两种预计成本和实际消耗。
 - 默认模式继续保持旧 `ReviewBatch.plan` 的单一读取预算行为。
 
-### P1 候选收益仍由调用方任意提供
+### 已完成 P1 候选收益仍由调用方任意提供
 
-`condition_candidate` 接受外部传入的 `value`。接口要求它来自冻结拟合或验证材料，但没有生成器、置信范围、独立验证记录或校准协议。当前系统可以安全地排序一个数值，却不能证明这个数值代表真实的漏报收益。
+`calibrate_candidate(key, reduction, *, cost, source_scope)` 从冻结的 `ConditionReduction` 生成候选收益：按验证格的支持量加权，取拟合/验证方向一致比例乘以 retained 条件保留的区分度；候选记录 `value_formula`、`value_partitions`、`value_support`、`value_uncertainty` 和冻结 reduction 指纹。方向冲突、支持不足、搜索未完成或值不大于零时候选进入 `unavailable` 且 `value=0`，规划不会选取。生成器签名不含任何标签入口，留出标签在结构上无法进入。显式 `condition_candidate` 接口保留，但生成的候选带可回放溯源。plugin_host 的 `conditions` operation 可用 `calibrate_key` 在 reduction 之后直接生成候选。
 
 **验收要求**
 
