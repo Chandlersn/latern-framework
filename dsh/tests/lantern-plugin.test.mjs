@@ -53,12 +53,13 @@ test('registers a DSH tool and routes Lantern observations through the current m
   apply(ctx, { root: 'D:\\探索', python: 'python' })
   assert.equal(name, 'lantern-projection')
   assert.deepEqual(inject, ['llm', 'tools', 'subprocess'])
-  assert.equal(registered.length, 7)
+  assert.equal(registered.length, 8)
   assert.deepEqual(
     registered.map((definition) => definition.name),
     [
       'lantern_project', 'lantern_architecture', 'lantern_evidence', 'lantern_distill',
       'lantern_axis_quality', 'lantern_relations', 'lantern_conditions',
+      'lantern_review_operation',
     ],
   )
   // Standard JSON Schema: object root with a top-level required array.

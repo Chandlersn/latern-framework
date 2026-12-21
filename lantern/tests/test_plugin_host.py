@@ -37,7 +37,7 @@ class PluginHostTests(unittest.TestCase):
         self.assertEqual(
             [item["name"] for item in described["host_operations"]],
             ["describe", "project", "architecture", "evidence", "distill",
-             "axis_quality", "relations", "conditions"],
+             "axis_quality", "relations", "conditions", "review_operation"],
         )
 
         projected = handle({"id": "project-1", "operation": "project",

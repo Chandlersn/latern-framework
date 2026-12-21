@@ -31,6 +31,7 @@ from .discovery import Projection
 from .framework.axis_quality import AxisFeedback, AxisQualityPolicy, AxisQualityStore
 from .framework.conditions import (ConditionCandidate, calibrate_candidate,
                                    plan_conditions, reduce_conditions)
+from .framework.operation_candidates import OperationCandidate, review_candidate
 from .framework import (AgentState, AgnesClient, EvidenceIndex, InquirySession,
                         JsonStateStore, Lantern, PartitionIdentity, ProjectionPlugin,
                         ProjectionRequest, Recut, RiskTable, Task)
@@ -53,6 +54,7 @@ HOST_OPERATION_SPECS = (
     {"name": "axis_quality", "kind": "quality", "requires_model": False},
     {"name": "relations", "kind": "relation", "requires_model": False},
     {"name": "conditions", "kind": "reduction", "requires_model": False},
+    {"name": "review_operation", "kind": "quality", "requires_model": False},
 )
 HOST_OPERATION_NAMES = tuple(item["name"] for item in HOST_OPERATION_SPECS)
 
@@ -417,6 +419,28 @@ def _conditions(payload):
     return response
 
 
+def _review_operation(payload):
+    """Statically review an inert operation candidate without compiling it."""
+    candidate_payload = payload.get("candidate")
+    if not isinstance(candidate_payload, Mapping):
+        raise ValueError("review_operation requires a candidate mapping")
+    candidate = OperationCandidate.from_dict(candidate_payload)
+    raw_operators = payload.get("operators", ())
+    if not isinstance(raw_operators, (tuple, list)):
+        raise ValueError("operators must be a list")
+    operators = []
+    for item in raw_operators:
+        if not isinstance(item, Mapping):
+            raise ValueError("operators must contain mappings")
+        operators.append(type("_OperatorRef", (), {
+            "key": item.get("key"),
+            "inputs": tuple(tuple(slot) for slot in item.get("inputs", ())),
+            "output": tuple(item.get("output", ())),
+        })())
+    review = review_candidate(candidate, operators)
+    return {"review": review.to_dict(), "candidate_fingerprint": candidate.fingerprint}
+
+
 LOCAL_OPERATION_HANDLERS = {
     "architecture": _architecture,
     "evidence": _evidence,
@@ -424,6 +448,7 @@ LOCAL_OPERATION_HANDLERS = {
     "axis_quality": _axis_quality,
     "relations": _relations,
     "conditions": _conditions,
+    "review_operation": _review_operation,
 }
 
 

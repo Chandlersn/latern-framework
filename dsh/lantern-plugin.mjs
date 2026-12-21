@@ -198,6 +198,61 @@ const PARTITION_IDENTITY_SCHEMA = {
   additionalProperties: false,
 }
 
+const REVIEW_OPERATION_PARAMETERS = {
+  type: 'object',
+  $defs: {
+    partitionIdentity: PARTITION_IDENTITY_SCHEMA,
+    principle: {
+      type: 'object',
+      properties: {
+        key: { type: 'string', minLength: 1 },
+        discipline: { type: 'string', minLength: 1 },
+        premise: { type: 'string', minLength: 1 },
+        condition: { type: 'string', minLength: 1 },
+        prediction: { type: 'string', minLength: 1 },
+        refutation: { type: 'string', minLength: 1 },
+        source: { type: 'string', minLength: 1 },
+      },
+      required: ['key', 'discipline', 'premise', 'condition', 'prediction', 'refutation', 'source'],
+      additionalProperties: false,
+    },
+    candidate: {
+      type: 'object',
+      properties: {
+        key: { type: 'string', minLength: 1 },
+        template: { type: 'string', enum: ['ratio', 'difference', 'product', 'order', 'before', 'is', 'cut'] },
+        inputs: { type: 'array', minItems: 1, items: { type: 'array', minItems: 2, maxItems: 2, items: { type: 'string', minLength: 1 } } },
+        output: { type: 'array', minItems: 2, maxItems: 2, items: { type: 'string', minLength: 1 } },
+        input_scope: { type: 'string', minLength: 1 },
+        output_scope: { type: 'string', minLength: 1 },
+        principle: { $ref: '#/$defs/principle' },
+        rationale: { type: 'string', minLength: 1 },
+        source_scope: { type: 'string', minLength: 1 },
+        partitions: { type: 'array', minItems: 1, items: { $ref: '#/$defs/partitionIdentity' } },
+        status: { type: 'string', enum: ['proposed', 'validated', 'dormant', 'rejected', 'superseded'] },
+        rejected_reason: { type: 'string' },
+      },
+      required: ['key', 'template', 'inputs', 'output', 'input_scope', 'output_scope', 'principle', 'rationale', 'source_scope', 'partitions'],
+      additionalProperties: false,
+    },
+  },
+  properties: {
+    candidate: { $ref: '#/$defs/candidate' },
+    operators: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          key: { type: 'string' },
+          inputs: { type: 'array', items: { type: 'array', items: { type: 'string' } } },
+          output: { type: 'array', items: { type: 'string' } },
+        },
+      },
+    },
+  },
+  required: ['candidate'],
+}
+
 const CONDITIONS_PARAMETERS = {
   type: 'object',
   $defs: { partitionIdentity: PARTITION_IDENTITY_SCHEMA },
@@ -526,6 +581,17 @@ export function apply(ctx, config = {}) {
     timeoutMs,
     async execute(args, exec) {
       return executeLocal('conditions', args, exec)
+    },
+  })
+
+  ctx.tools.register({
+    name: 'lantern_review_operation',
+    description: 'Statically review an inert operation candidate against evidence and registered operators; never compiles or executes it.',
+    parameters: REVIEW_OPERATION_PARAMETERS,
+    output: OUTPUT,
+    timeoutMs,
+    async execute(args, exec) {
+      return executeLocal('review_operation', args, exec)
     },
   })
 }
