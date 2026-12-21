@@ -96,7 +96,17 @@ test('registers a DSH tool and routes Lantern observations through the current m
   assert.equal(name, 'lantern-projection')
   assert.deepEqual(inject, ['llm', 'tools', 'subprocess', 'systemPrompt'])
   assert.equal(promptSections.length, 1)
-  assert.match(promptSections[0].text(), /lantern_project/)
+  const guidance = promptSections[0].text()
+  assert.match(guidance, /lantern_project/)
+  // Intervention boundary is measured, not generic: invoke when the next read
+  // depends on the previous answer, low-order views tie, or agreement may hide
+  // a shared premise; skip single-step well-determined questions.
+  assert.match(guidance, /next observation depends on the previous answer/)
+  assert.match(guidance, /low-order views all look the same/)
+  assert.match(guidance, /Do not invoke Lantern for a single-step/)
+  // Cost and non-generalization are stated, not hidden behind "uncertain".
+  assert.match(guidance, /false alarm/)
+  assert.match(guidance, /never generalize a constructed result/)
   assert.equal(registered.length, 8)
   assert.deepEqual(
     registered.map((definition) => definition.name),
