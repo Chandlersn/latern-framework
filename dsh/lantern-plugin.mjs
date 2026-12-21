@@ -25,43 +25,180 @@ const OUTPUT = {
   }],
 }
 
+const AXES = {
+  type: 'array',
+  description: 'Projection axes. Each axis has a key and a question.',
+  items: {
+    type: 'object',
+    properties: {
+      key: { type: 'string' },
+      question: { type: 'string' },
+      cost: { type: 'number' },
+      fields: { type: 'array', items: { type: 'string' } },
+    },
+    required: ['key', 'question'],
+  },
+}
+
 const PARAMETERS = {
-  subject: {
-    type: 'string',
-    required: true,
-    description: 'Stable subject name for this projection.',
-  },
-  goals: {
-    type: 'array',
-    required: true,
-    description: 'Axis keys whose values should be established.',
-    items: { type: 'string' },
-  },
-  axes: {
-    type: 'array',
-    required: true,
-    description: 'Projection axes. Each axis has a key and a question.',
-    items: {
+  type: 'object',
+  properties: {
+    subject: { type: 'string', description: 'Stable subject name for this projection.' },
+    goals: {
+      type: 'array',
+      description: 'Axis keys whose values should be established.',
+      items: { type: 'string' },
+    },
+    axes: AXES,
+    axis_specs: {
+      type: 'array',
+      description: 'Optional metadata specs used by the axis quality gate.',
+      items: { type: 'object' },
+    },
+    quality_store: {
       type: 'object',
+      description: 'Optional AxisQualityStore state used to filter explicit axes.',
+    },
+    include_unrated: { type: 'boolean' },
+    minimum_axis_score: { type: 'number', minimum: 0, maximum: 1 },
+    documents: {
+      type: 'object',
+      description: 'Evidence documents keyed by a short source name.',
+    },
+    facts: {
+      type: 'object',
+      description: 'Already established axis values. These skip model observation.',
+    },
+    revision: { type: 'string', description: 'Evidence revision label.' },
+    task_id: { type: 'string', description: 'Durable task identifier.' },
+    workspace: { type: 'string', description: 'Workspace label for the runtime bundle.' },
+  },
+  required: ['subject', 'goals'],
+}
+
+const ARCHITECTURE_PARAMETERS = {
+  type: 'object',
+  properties: {
+    layers: {
+      type: 'array',
+      description: 'Optional list of layer keys to keep (e.g. kernel, reasoning).',
+      items: { type: 'string' },
+    },
+  },
+  required: [],
+}
+
+const EVIDENCE_PARAMETERS = {
+  type: 'object',
+  properties: {
+    bundles: {
+      type: 'array',
+      description: 'Prior lantern_project bundle objects to index.',
+      items: { type: 'object' },
+    },
+    filters: {
+      type: 'object',
+      description: 'Optional find_evidence / find_claim filters.',
       properties: {
-        key: { type: 'string', required: true },
-        question: { type: 'string', required: true },
-        cost: { type: 'number' },
-        fields: { type: 'array', items: { type: 'string' } },
+        evidence: { type: 'object' },
+        claims: { type: 'object' },
       },
     },
   },
-  documents: {
-    type: 'object',
-    description: 'Evidence documents keyed by a short source name.',
+  required: ['bundles'],
+}
+
+const DISTILL_PARAMETERS = {
+  type: 'object',
+  properties: {
+    subject: { type: 'string', description: 'Subject for the distilled memory.' },
+    goals: { type: 'array', items: { type: 'string' } },
+    axes: AXES,
+    facts: { type: 'object', description: 'Known observation values.' },
+    version: { type: 'string', description: 'Domain version label.' },
+    replay: { type: 'boolean', description: 'Re-derive each goal from the distilled memory.' },
+    withhold: {
+      description: 'Axis key or list of axis keys to withhold and re-check.',
+      oneOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }],
+    },
+    store_key: {
+      type: 'string',
+      description: 'Optional durable key. Requires bundle config.stateDir.',
+    },
+    restore: {
+      type: 'boolean',
+      description: 'Load and verify a previously stored distill memory.',
+    },
   },
-  facts: {
-    type: 'object',
-    description: 'Already established axis values. These skip model observation.',
+  required: [],
+  anyOf: [
+    { required: ['subject', 'goals', 'axes', 'facts'] },
+    { required: ['store_key', 'restore'] },
+  ],
+}
+
+const AXIS_SPEC = {
+  type: 'object',
+  properties: {
+    axis: {
+      type: 'object',
+      properties: {
+        key: { type: 'string' },
+        question: { type: 'string' },
+        cost: { type: 'integer', minimum: 1 },
+        fields: { type: 'array', items: { type: 'string' } },
+      },
+      required: ['key', 'question'],
+    },
+    version: { type: 'string' },
+    domains: { type: 'array', items: { type: 'string' } },
+    angles: { type: 'array', items: { type: 'string' } },
+    applicability: { type: 'array', items: { type: 'string' } },
+    evidence_policy: { type: 'string' },
   },
-  revision: { type: 'string', description: 'Evidence revision label.' },
-  task_id: { type: 'string', description: 'Durable task identifier.' },
-  workspace: { type: 'string', description: 'Workspace label for the runtime bundle.' },
+  required: ['axis'],
+}
+
+const AXIS_QUALITY_PARAMETERS = {
+  type: 'object',
+  properties: {
+    store: { type: 'object' },
+    policy: { type: 'object' },
+    specs: { type: 'array', items: AXIS_SPEC },
+    feedback: { type: 'array', items: { type: 'object' } },
+    statuses: { oneOf: [{ type: 'object' }, { type: 'array', items: { type: 'object' } }] },
+    filter: { type: 'object' },
+  },
+  required: [],
+}
+
+const RELATIONS_PARAMETERS = {
+  type: 'object',
+  properties: {
+    counts: { type: 'array', items: { type: 'integer', minimum: 1 } },
+    errors: { type: 'array', items: { type: 'integer', minimum: 0 } },
+  },
+  required: ['counts', 'errors'],
+}
+
+const CONDITIONS_PARAMETERS = {
+  type: 'object',
+  properties: {
+    mode: { type: 'string', enum: ['reduce', 'plan'] },
+    fit_counts: { type: 'array', items: { type: 'integer', minimum: 1 } },
+    fit_errors: { type: 'array', items: { type: 'integer', minimum: 0 } },
+    validation_counts: { type: 'array', items: { type: 'integer', minimum: 1 } },
+    validation_errors: { type: 'array', items: { type: 'integer', minimum: 0 } },
+    cut_keys: { type: 'array', items: { type: 'string' } },
+    projected: { type: 'array', items: { type: 'integer', minimum: 1 } },
+    objective: { type: 'string', enum: ['exact', 'sign', 'validated'] },
+    min_support: { type: 'integer', minimum: 1 },
+    search_limit: { type: 'integer', minimum: 1 },
+    observed: { type: 'object' },
+    budget: { type: 'integer', minimum: 0 },
+    candidates: { type: 'array', items: { type: 'object' } },
+  },
+  required: [],
 }
 
 function configValue(config, key, fallback) {
@@ -166,6 +303,55 @@ async function readJsonLine(state, stream) {
   }
 }
 
+async function runLocalOperation(ctx, exec, operation, request, config) {
+  // Local operations need no model bridge: they run entirely in the Python host.
+  const python = configValue(config, 'python', DEFAULT_PYTHON)
+  const root = configValue(config, 'root', DEFAULT_ROOT)
+  const executable = await ctx.subprocess.resolveExecutable(python, undefined, exec.signal)
+  const argv = [executable, '-m', 'lantern.plugin_host', '--provider', 'none']
+  const stateDir = configValue(config, 'stateDir', null)
+  if (stateDir) argv.push('--state-dir', stateDir)
+  const child = ctx.subprocess.spawn({
+    argv,
+    cwd: root,
+    stdio: {
+      stdin: 'pipe',
+      stdout: 'pipe',
+      stderr: { maxBytes: 64 * 1024 },
+    },
+    graceMs: Number(configValue(config, 'graceMs', DEFAULT_GRACE_MS)),
+    signal: exec.signal,
+  })
+  if (!child.stdin || !child.stdout) throw new Error('Lantern host pipes were not created')
+  const state = {
+    buffer: '',
+    decoder: new TextDecoder(),
+    iterator: child.stdout[Symbol.asyncIterator](),
+  }
+  const initial = {
+    id: `dsh-${Date.now()}`,
+    operation,
+    request,
+  }
+  try {
+    child.stdin.write(jsonLine(initial))
+    while (true) {
+      const record = await readJsonLine(state, child.stdout)
+      if (record?.type === 'model_request') {
+        throw new Error(`${operation} unexpectedly requested a model call`)
+      }
+      if (record?.ok !== true) {
+        throw new Error(record?.error?.message ?? `Lantern ${operation} failed`)
+      }
+      return record.response
+    }
+  } finally {
+    child.stdin.end()
+    if (exec.signal?.aborted) child.terminate()
+    await child.done.catch(() => undefined)
+  }
+}
+
 async function runProjection(ctx, exec, args, config) {
   const python = configValue(config, 'python', DEFAULT_PYTHON)
   const root = configValue(config, 'root', DEFAULT_ROOT)
@@ -218,14 +404,97 @@ async function runProjection(ctx, exec, args, config) {
 }
 
 export function apply(ctx, config = {}) {
+  const timeoutMs = Number(configValue(config, 'timeoutMs', DEFAULT_TIMEOUT_MS))
+  const localOperationCache = new Map()
+
+  async function executeLocal(operation, args, exec) {
+    if (operation !== 'architecture') return runLocalOperation(ctx, exec, operation, args, config)
+    const key = JSON.stringify(args ?? {})
+    if (localOperationCache.has(key)) return localOperationCache.get(key)
+    const pending = runLocalOperation(ctx, exec, operation, args, config)
+    localOperationCache.set(key, pending)
+    try {
+      return await pending
+    } catch (error) {
+      localOperationCache.delete(key)
+      throw error
+    }
+  }
+
   ctx.tools.register({
     name: 'lantern_project',
     description: 'Run Lantern multi-axis projection with the current DSH Agent model and return evidence-backed claims.',
     parameters: PARAMETERS,
     output: OUTPUT,
-    timeoutMs: Number(configValue(config, 'timeoutMs', DEFAULT_TIMEOUT_MS)),
+    timeoutMs,
     async execute(args, exec) {
       return runProjection(ctx, exec, args, config)
+    },
+  })
+
+  ctx.tools.register({
+    name: 'lantern_architecture',
+    description: 'List Lantern canonical functional layers, boundaries and public entrypoints as data.',
+    parameters: ARCHITECTURE_PARAMETERS,
+    output: OUTPUT,
+    timeoutMs,
+    async execute(args, exec) {
+      return executeLocal('architecture', args, exec)
+    },
+  })
+
+  ctx.tools.register({
+    name: 'lantern_evidence',
+    description: 'Index prior lantern_project bundles and query evidence records and derived claims by provenance.',
+    parameters: EVIDENCE_PARAMETERS,
+    output: OUTPUT,
+    timeoutMs,
+    async execute(args, exec) {
+      return executeLocal('evidence', args, exec)
+    },
+  })
+
+  ctx.tools.register({
+    name: 'lantern_distill',
+    description: 'Rebuild a session from facts, distill a minimal memory, then replay it and test withholding each axis.',
+    parameters: DISTILL_PARAMETERS,
+    output: OUTPUT,
+    timeoutMs,
+    async execute(args, exec) {
+      return executeLocal('distill', args, exec)
+    },
+  })
+
+  ctx.tools.register({
+    name: 'lantern_axis_quality',
+    description: 'Register axis specifications, apply typed feedback, and return lifecycle quality scores.',
+    parameters: AXIS_QUALITY_PARAMETERS,
+    output: OUTPUT,
+    timeoutMs,
+    async execute(args, exec) {
+      return executeLocal('axis_quality', args, exec)
+    },
+  })
+
+  ctx.tools.register({
+    name: 'lantern_relations',
+    description: 'Calculate exact binary-table contrast and worst-case direction margin.',
+    parameters: RELATIONS_PARAMETERS,
+    output: OUTPUT,
+    timeoutMs,
+    async execute(args, exec) {
+      return executeLocal('relations', args, exec)
+    },
+  })
+
+  ctx.tools.register({
+    name: 'lantern_conditions',
+    description: 'Reduce recorded binary conditions or allocate a calibrated condition budget.',
+    parameters: CONDITIONS_PARAMETERS,
+    output: OUTPUT,
+    timeoutMs,
+    async execute(args, exec) {
+      return executeLocal('conditions', args, exec)
     },
   })
 }

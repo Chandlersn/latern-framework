@@ -10,10 +10,12 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
+from math import isfinite
 
 from ..core import Axis
 from .adapters import ModelProposer, TextReader
-from .agent_contracts import AgentTask
+from .agent_contracts import AgentTask, AxisSpec
+from .axis_quality import AxisQualityStore
 from .contracts import Exportable, Limits, Result, Rule, Task, frozen, name, names, scalar
 from .dynamic_modules import DynamicModuleManager
 from .engine import Lantern
@@ -76,6 +78,10 @@ class ProjectionRequest(Exportable):
     rules: tuple[Rule, ...] = field(default=(), metadata={"private": True})
     axis_keys: tuple[str, ...] = ()
     capabilities: tuple[str, ...] = ()
+    axis_specs: tuple[AxisSpec, ...] = field(default=(), metadata={"private": True})
+    quality_store: AxisQualityStore | None = field(default=None, metadata={"private": True})
+    include_unrated: bool = True
+    minimum_axis_score: float = 0.0
     version: str = "plugin-v1"
     permissions: tuple[str, ...] = ()
     budget: int | None = None
@@ -115,6 +121,14 @@ class ProjectionRequest(Exportable):
             axes.append(Axis(item["key"], item["question"], item.get("cost", 1),
                              tuple(fields)))
 
+        raw_axis_specs = payload.get("axis_specs", ())
+        if not isinstance(raw_axis_specs, (tuple, list)):
+            raise TypeError("projection axis_specs must be a sequence")
+        axis_specs = tuple(AxisSpec.from_dict(item) for item in raw_axis_specs)
+        raw_quality_store = payload.get("quality_store")
+        quality_store = (None if raw_quality_store is None
+                         else AxisQualityStore.from_dict(raw_quality_store))
+
         raw_limits = payload.get("limits", {})
         if not isinstance(raw_limits, Mapping):
             raise TypeError("projection limits must be a mapping")
@@ -124,6 +138,8 @@ class ProjectionRequest(Exportable):
         limits = Limits(**dict(raw_limits))
         values = dict(payload)
         values["axes"] = tuple(axes)
+        values["axis_specs"] = axis_specs
+        values["quality_store"] = quality_store
         values["limits"] = limits
         return cls(**values)
 
@@ -149,6 +165,22 @@ class ProjectionRequest(Exportable):
             raise ValueError("projection axis keys must be unique")
         capabilities = names(self.capabilities)
         permissions = names(self.permissions)
+        axis_specs = tuple(self.axis_specs)
+        if any(not isinstance(spec, AxisSpec) for spec in axis_specs):
+            raise TypeError("projection axis_specs must contain AxisSpec values")
+        if len({spec.key for spec in axis_specs}) != len(axis_specs):
+            raise ValueError("projection axis_specs must have unique keys")
+        axis_keys_set = {axis.key for axis in axes}
+        if any(spec.key not in axis_keys_set for spec in axis_specs):
+            raise ValueError("projection axis_specs must refer to explicit axes")
+        if not isinstance(self.quality_store, (AxisQualityStore, type(None))):
+            raise TypeError("projection quality_store must be an AxisQualityStore or None")
+        if type(self.include_unrated) is not bool:
+            raise TypeError("projection include_unrated must be a boolean")
+        if (type(self.minimum_axis_score) not in (int, float)
+                or not isfinite(self.minimum_axis_score)
+                or not 0 <= self.minimum_axis_score <= 1):
+            raise ValueError("projection minimum_axis_score must be between zero and one")
         if self.budget is not None and (type(self.budget) is not int or self.budget < 0):
             raise ValueError("projection budget must be a non-negative integer or None")
         if not isinstance(self.limits, Limits):
@@ -162,6 +194,7 @@ class ProjectionRequest(Exportable):
         object.__setattr__(self, "rules", rules)
         object.__setattr__(self, "axis_keys", axis_keys)
         object.__setattr__(self, "capabilities", capabilities)
+        object.__setattr__(self, "axis_specs", axis_specs)
         object.__setattr__(self, "permissions", permissions)
         object.__setattr__(self, "facts", frozen(facts))
         object.__setattr__(self, "documents", documents)
@@ -324,8 +357,21 @@ class ProjectionPlugin:
             raise ValueError("a model reader requires at least one document")
         if request.axes and (request.axis_keys or request.capabilities):
             raise ValueError("explicit axes cannot be combined with dynamic module selectors")
-        domain = (Lantern(request.axes, request.rules, version=request.version)
-                  if request.axes else None)
+        explicit_axes = request.axes
+        if explicit_axes and request.quality_store is not None:
+            specs_by_key = {spec.key: spec for spec in request.axis_specs}
+            specs = tuple(specs_by_key.get(axis.key, AxisSpec(axis))
+                          for axis in explicit_axes)
+            selected_specs = request.quality_store.filter_specs(
+                specs,
+                include_unrated=request.include_unrated,
+                minimum_score=request.minimum_axis_score,
+            )
+            if not selected_specs:
+                raise ValueError("axis quality gate selected no axes")
+            explicit_axes = tuple(spec.axis for spec in selected_specs)
+        domain = (Lantern(explicit_axes, request.rules, version=request.version)
+                  if explicit_axes else None)
         runtime = AgentRuntime(
             request.agent_task(self.manifest.plugin_id), self.registry,
             permissions=request.permissions, modules=self.modules,
@@ -341,6 +387,9 @@ class ProjectionPlugin:
             memory=memory,
             limits=request.limits,
             version=request.version,
+            quality_store=(request.quality_store if not request.axes else None),
+            include_unrated=request.include_unrated,
+            minimum_axis_score=request.minimum_axis_score,
         )
         return ProjectionResponse(self.manifest, result, runtime.export_bundle())
 

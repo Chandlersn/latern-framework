@@ -2,7 +2,9 @@
 
 ## 0. 可直接加载的实时模型插件
 
-仓库中的 `dsh/` 目录现在提供一个可链接到 DeepSeek Harness 的 bundle。它注册 `lantern_project` 工具，并通过 DSH 的真实模型服务完成 Lantern 的 `observe` 和 `propose` 调用。
+仓库中的 `dsh/` 目录现在提供一个可链接到 DeepSeek Harness 的 bundle。它注册七个 Lantern 工具。
+其中 `lantern_project` 通过 DSH 的实时模型服务完成 Lantern 的 `observe` 和 `propose` 调用，
+其余工具在受控 Python host 中执行确定性分析。
 
 ```text
 dsh/
@@ -37,6 +39,18 @@ Python lantern.plugin_host --provider host
         ▼
 证据、DerivedClaim、ProjectionResponse
 ```
+
+工具与 host operation 的对应关系如下。
+
+| DSH 工具 | host operation | 模型调用 |
+| --- | --- | --- |
+| `lantern_project` | `project` | 是 |
+| `lantern_architecture` | `architecture` | 否 |
+| `lantern_evidence` | `evidence` | 否 |
+| `lantern_distill` | `distill` | 否 |
+| `lantern_axis_quality` | `axis_quality` | 否 |
+| `lantern_relations` | `relations` | 否 |
+| `lantern_conditions` | `conditions` | 否 |
 
 插件不会读取 ChatGPT、Codex 或 DeepSeek 的密钥，也不会自行创建第二套模型客户端。`agent.model.current()` 提供的 `provider`、`model` 和可选 `reasoningEffort` 原样交给 `ctx.llm.stream()`。如果当前 Agent 没有模型选择，可以在插件配置中设置 `provider` 和 `model`。
 

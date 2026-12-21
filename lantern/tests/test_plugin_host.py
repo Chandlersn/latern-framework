@@ -2,8 +2,14 @@
 
 import io
 import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
 import unittest
 
+from .. import Axis, AxisFeedback, AxisQualityStore, AxisSpec
 from ..framework import ProjectionRequest
 from ..plugin_host import handle, serve
 
@@ -28,6 +34,11 @@ class PluginHostTests(unittest.TestCase):
         self.assertTrue(described["ok"])
         self.assertEqual(described["id"], "describe-1")
         self.assertEqual(described["manifest"]["plugin_id"], "lantern.projection")
+        self.assertEqual(
+            [item["name"] for item in described["host_operations"]],
+            ["describe", "project", "architecture", "evidence", "distill",
+             "axis_quality", "relations", "conditions"],
+        )
 
         projected = handle({"id": "project-1", "operation": "project",
                             "request": self.request()})
@@ -50,6 +61,240 @@ class PluginHostTests(unittest.TestCase):
         self.assertTrue(rows[0]["ok"])
         self.assertEqual(rows[1]["error"]["code"], "invalid_json")
         self.assertTrue(rows[2]["ok"])
+
+    def test_serve_routes_local_operations_and_keeps_processing(self):
+        stream_in = io.StringIO(
+            json.dumps({"operation": "architecture", "request": {"layers": ["kernel"]}})
+            + "\n"
+            + json.dumps({
+                "operation": "distill",
+                "request": {
+                    "subject": "release",
+                    "goals": ["status"],
+                    "axes": [{"key": "status", "question": "what is the status"}],
+                    "facts": {"status": "ready"},
+                },
+            })
+            + "\n"
+            + json.dumps({"operation": "evidence", "request": {"bundles": []}})
+            + "\n"
+            + json.dumps({"operation": "architecture", "request": {"layers": "kernel"}})
+            + "\n"
+        )
+        stream_out = io.StringIO()
+        self.assertEqual(serve(stream_in, stream_out), 4)
+        rows = [json.loads(line) for line in stream_out.getvalue().splitlines()]
+        self.assertTrue(rows[0]["ok"])
+        self.assertEqual(rows[0]["response"]["manifest"]["layers"][0]["key"], "kernel")
+        self.assertTrue(rows[1]["ok"])
+        self.assertEqual(rows[1]["response"]["status"], "ready")
+        self.assertTrue(rows[2]["ok"])
+        self.assertEqual(rows[2]["response"]["index"]["evidence_count"], 0)
+        self.assertFalse(rows[3]["ok"])
+        self.assertEqual(rows[3]["error"]["code"], "architecture_failed")
+
+    def test_evidence_indexes_a_projection_bundle_and_rejects_bad_bundle(self):
+        projected = handle({"operation": "project", "request": self.request()})
+        indexed = handle({
+            "operation": "evidence",
+            "request": {"bundles": [projected["response"]["bundle"]]},
+        })
+        self.assertTrue(indexed["ok"])
+        self.assertEqual(indexed["response"]["index"]["evidence_count"], 1)
+        self.assertEqual(indexed["response"]["index"]["claim_count"], 1)
+
+        invalid = handle({"operation": "evidence", "request": {"bundles": [{}]}})
+        self.assertFalse(invalid["ok"])
+        self.assertEqual(invalid["error"]["code"], "evidence_failed")
+
+    def test_distill_can_restore_a_versioned_state_across_host_calls(self):
+        request = {
+            "subject": "release",
+            "goals": ["status"],
+            "axes": [{"key": "status", "question": "what is the status"}],
+            "facts": {"status": "ready"},
+            "store_key": "release-status",
+            "withhold": ["status"],
+        }
+        with TemporaryDirectory() as state_dir:
+            saved = handle({"operation": "distill", "request": request}, state_dir=state_dir)
+            self.assertTrue(saved["ok"])
+            self.assertFalse(saved["response"]["restored"])
+            restored = handle({
+                "operation": "distill",
+                "request": {
+                    "store_key": "release-status",
+                    "restore": True,
+                    "withhold": ["status"],
+                },
+            }, state_dir=state_dir)
+            self.assertTrue(restored["ok"])
+            self.assertTrue(restored["response"]["restored"])
+            self.assertEqual(restored["response"]["to_dict"], saved["response"]["to_dict"])
+
+        missing_dir = handle({"operation": "distill", "request": request})
+        self.assertFalse(missing_dir["ok"])
+        self.assertEqual(missing_dir["error"]["code"], "distill_failed")
+
+    def test_distill_state_survives_two_cli_processes(self):
+        fresh = {
+            "operation": "distill",
+            "request": {
+                "subject": "release",
+                "goals": ["status"],
+                "axes": [{"key": "status", "question": "what is the status"}],
+                "facts": {"status": "ready"},
+                "store_key": "cli-release",
+            },
+        }
+        restore = {
+            "operation": "distill",
+            "request": {"store_key": "cli-release", "restore": True},
+        }
+        with TemporaryDirectory() as state_dir:
+            command = [sys.executable, "-m", "lantern.plugin_host", "--state-dir", state_dir]
+            first = subprocess.run(
+                command,
+                cwd=Path(__file__).resolve().parents[2],
+                input=(json.dumps(fresh) + "\n").encode("ascii"),
+                capture_output=True,
+                check=False,
+            )
+            self.assertEqual(first.returncode, 0, first.stderr.decode("utf-8", "replace"))
+            first_row = json.loads(first.stdout.decode("utf-8"))
+            self.assertTrue(first_row["ok"])
+
+            second = subprocess.run(
+                command,
+                cwd=Path(__file__).resolve().parents[2],
+                input=(json.dumps(restore) + "\n").encode("ascii"),
+                capture_output=True,
+                check=False,
+            )
+            self.assertEqual(second.returncode, 0, second.stderr.decode("utf-8", "replace"))
+            second_row = json.loads(second.stdout.decode("utf-8"))
+            self.assertTrue(second_row["ok"])
+            self.assertTrue(second_row["response"]["restored"])
+            self.assertEqual(second_row["response"]["to_dict"], first_row["response"]["to_dict"])
+
+    def test_quality_relations_and_conditions_operations(self):
+        spec = AxisSpec(Axis("money.origin", "where did the money arrangement originate"),
+                        version="v1", domains=("economics",), angles=("historical",))
+        feedback = AxisFeedback(
+            "feedback-1", spec.key, spec.fingerprint, "task-1", "economics@r1",
+            "wrong", "human", "projection-1",
+        )
+        quality = handle({
+            "operation": "axis_quality",
+            "request": {"specs": [spec.to_dict()], "feedback": [feedback.to_dict()]},
+        })
+        self.assertTrue(quality["ok"])
+        self.assertEqual(quality["response"]["qualities"][0]["wrong"], 1)
+        self.assertNotEqual(quality["response"]["qualities"][0]["score"], 1.0)
+
+        relation = handle({
+            "operation": "relations",
+            "request": {"counts": [10, 10, 10, 10], "errors": [1, 2, 3, 4]},
+        })
+        self.assertTrue(relation["ok"])
+        self.assertEqual(relation["response"]["cells"], 4)
+        self.assertIsInstance(relation["response"]["contrast_fraction"], str)
+
+        reduced = handle({
+            "operation": "conditions",
+            "request": {
+                "fit_counts": [10, 10, 10, 10],
+                "fit_errors": [0, 0, 1, 1],
+                "objective": "sign",
+                "min_support": 1,
+            },
+        })
+        self.assertTrue(reduced["ok"])
+        self.assertEqual(reduced["response"]["reduction"]["status"], "ready")
+
+        planned = handle({
+            "operation": "conditions",
+            "request": {
+                "mode": "plan",
+                "budget": 1,
+                "candidates": [{
+                    "key": "origin",
+                    "cost": 1,
+                    "value": 2,
+                    "status": "ready",
+                    "objective": "sign",
+                    "retained": [1],
+                    "adaptive_average": 1.0,
+                }],
+            },
+        })
+        self.assertTrue(planned["ok"])
+        self.assertEqual(planned["response"]["plan"]["selected"], ["origin"])
+
+        bad_relation = handle({
+            "operation": "relations",
+            "request": {"counts": [10], "errors": [1, 2]},
+        })
+        self.assertFalse(bad_relation["ok"])
+        self.assertEqual(bad_relation["error"]["code"], "relations_failed")
+        bad_conditions = handle({
+            "operation": "conditions",
+            "request": {"mode": "unknown"},
+        })
+        self.assertFalse(bad_conditions["ok"])
+        self.assertEqual(bad_conditions["error"]["code"], "conditions_failed")
+        bad_quality = handle({
+            "operation": "axis_quality",
+            "request": {"statuses": [{"axis_key": "missing", "status": "retired"}]},
+        })
+        self.assertFalse(bad_quality["ok"])
+        self.assertEqual(bad_quality["error"]["code"], "axis_quality_failed")
+
+        blocked = Axis("blocked", "what is blocked")
+        quality_store = (AxisQualityStore().register(AxisSpec(blocked))
+                         .set_status(blocked.key, "quarantined"))
+        gated = handle({
+            "operation": "project",
+            "request": {
+                "subject": "quality-json-demo",
+                "goals": ["status"],
+                "axes": [
+                    {"key": "status", "question": "what is the status"},
+                    {"key": "blocked", "question": "what is blocked"},
+                ],
+                "facts": {"status": "ready"},
+                "quality_store": quality_store.to_dict(),
+                "include_unrated": True,
+            },
+        })
+        self.assertTrue(gated["ok"])
+        self.assertEqual(gated["response"]["result"]["answers"], {"status": "ready"})
+
+    def test_subprocess_output_is_utf8_for_non_ascii_values(self):
+        payload = {
+            "operation": "project",
+            "request": {
+                "subject": "demo",
+                "goals": ["status"],
+                "axes": [{"key": "status", "question": "current status"}],
+                "facts": {"status": "完成"},
+            },
+        }
+        environment = os.environ.copy()
+        environment["PYTHONUTF8"] = "0"
+        environment["PYTHONIOENCODING"] = "cp936"
+        process = subprocess.run(
+            [sys.executable, "-m", "lantern.plugin_host"],
+            cwd=Path(__file__).resolve().parents[2],
+            input=(json.dumps(payload, ensure_ascii=True) + "\n").encode("ascii"),
+            capture_output=True,
+            check=False,
+            env=environment,
+        )
+        self.assertEqual(process.returncode, 0, process.stderr.decode("utf-8", "replace"))
+        output = process.stdout.decode("utf-8")
+        self.assertIn('"status":"完成"', output)
+        self.assertEqual(process.stderr, b"")
 
     def test_unknown_provider_fails_without_running_projection(self):
         reply = handle({"id": "bad-provider", "operation": "project", "provider": "other",

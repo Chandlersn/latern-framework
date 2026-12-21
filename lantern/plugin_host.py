@@ -1,11 +1,11 @@
 """JSON-lines process adapter for the Lantern ProjectionPlugin.
 
-The adapter keeps the process boundary small.  A host sends one JSON object per
-line and receives one JSON object per line.  It supports ``describe`` and
-``project`` operations.  A process can use deterministic facts or the optional
-Agnes provider selected by the request or command-line default.  A host
-provider can also use a nested JSON-lines handshake to call the embedding
-Agent's current model.
+The adapter keeps the process boundary small. A host sends one JSON object per
+line and receives one JSON object per line. The operation registry below is the
+single source for the host-visible operation names and their model policy. A
+process can use deterministic facts or the optional Agnes provider selected by
+the request or command-line default. A host provider can also use a nested
+JSON-lines handshake to call the embedding Agent's current model.
 """
 
 from __future__ import annotations
@@ -14,11 +14,51 @@ import argparse
 import json
 import sys
 from collections.abc import Mapping
+from fractions import Fraction
 
-from .framework import AgnesClient, ProjectionPlugin, ProjectionRequest
+# JSON-lines output must be UTF-8 on every platform. On Windows the child's
+# stdout defaults to the system locale (GBK), which corrupts non-ASCII fields.
+try:
+    sys.stdout.reconfigure(encoding="utf-8", errors="strict")
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+except (AttributeError, ValueError):
+    # Streams without reconfigure (e.g. captured StringIO in tests) are left as-is.
+    pass
+
+from .architecture import architecture_manifest
+from .core import Axis
+from .discovery import Projection
+from .framework.axis_quality import AxisFeedback, AxisQualityPolicy, AxisQualityStore
+from .framework.conditions import ConditionCandidate, plan_conditions, reduce_conditions
+from .framework import (AgentState, AgnesClient, EvidenceIndex, InquirySession,
+                        JsonStateStore, Lantern, ProjectionPlugin, ProjectionRequest,
+                        Recut, RiskTable, Task)
+from .framework.relations import contrast, direction_margin
+from .framework.agent_contracts import AxisSpec
 
 
 MAX_LINE_BYTES = 2 * 1024 * 1024
+
+
+# These are host operations, distinct from PluginManifest.capabilities. The
+# latter describes the core projection plugin, while this registry describes
+# the JSON-lines surface exposed by a host such as DSH.
+HOST_OPERATION_SPECS = (
+    {"name": "describe", "kind": "metadata", "requires_model": False},
+    {"name": "project", "kind": "projection", "requires_model": True},
+    {"name": "architecture", "kind": "metadata", "requires_model": False},
+    {"name": "evidence", "kind": "index", "requires_model": False},
+    {"name": "distill", "kind": "memory", "requires_model": False},
+    {"name": "axis_quality", "kind": "quality", "requires_model": False},
+    {"name": "relations", "kind": "relation", "requires_model": False},
+    {"name": "conditions", "kind": "reduction", "requires_model": False},
+)
+HOST_OPERATION_NAMES = tuple(item["name"] for item in HOST_OPERATION_SPECS)
+
+
+def host_operation_manifest():
+    """Return the host operation contract as JSON-compatible data."""
+    return [dict(item) for item in HOST_OPERATION_SPECS]
 
 
 class HostModel:
@@ -71,6 +111,296 @@ def _error(code, message, request_id=None):
     return response
 
 
+def _architecture(payload):
+    """Return the canonical layer map as data; no runtime context required."""
+    manifest = architecture_manifest()
+    layers = manifest["layers"]
+    only = payload.get("layers")
+    if only is not None:
+        if not isinstance(only, (tuple, list)) or any(not isinstance(v, str) for v in only):
+            raise ValueError("layers must be a list of layer keys")
+        wanted = set(only)
+        layers = [layer for layer in layers if layer["key"] in wanted]
+    return {"manifest": {**manifest, "layers": layers}}
+
+
+def _evidence(payload):
+    """Index prior projection bundles and answer provenance queries."""
+    bundles = payload.get("bundles", ())
+    if not isinstance(bundles, (tuple, list)):
+        raise ValueError("bundles must be a list of projection bundles")
+    index = EvidenceIndex()
+    for bundle in bundles:
+        agent = bundle.get("agent") if isinstance(bundle, Mapping) else None
+        if not isinstance(agent, Mapping):
+            raise ValueError("each bundle must contain an agent mapping")
+        index = index.merge_state(_bundle_state(agent))
+    filters = payload.get("filters", {})
+    if not isinstance(filters, Mapping):
+        raise ValueError("filters must be a mapping")
+    evidence_filters = filters.get("evidence", {})
+    claim_filters = filters.get("claims", {})
+    if not isinstance(evidence_filters, Mapping) or not isinstance(claim_filters, Mapping):
+        raise ValueError("evidence and claim filters must be mappings")
+    return {"index": {"fingerprint": index.fingerprint,
+                      "evidence_count": len(index.evidence),
+                      "claim_count": len(index.claims)},
+            "evidence": [item.to_dict() for item in index.find_evidence(**evidence_filters)],
+            "claims": [item.to_dict() for item in index.find_claims(**claim_filters)]}
+
+
+def _bundle_state(agent):
+    """Restore the public AgentState an EvidenceIndex can consume."""
+    return AgentState.from_dict(dict(agent))
+
+
+def _distill(payload, *, state_dir=None):
+    """Rebuild a session, optionally persist it, then replay/withhold once."""
+    store_key = payload.get("store_key")
+    if store_key is not None and (not isinstance(store_key, str) or not store_key):
+        raise ValueError("store_key must be a non-empty string")
+    restore = payload.get("restore", False)
+    if type(restore) is not bool:
+        raise ValueError("restore must be a boolean")
+    if restore and store_key is None:
+        raise ValueError("restore requires store_key")
+    if store_key is not None and state_dir is None:
+        raise ValueError("store_key requires a configured state directory")
+    store = JsonStateStore(state_dir) if store_key is not None else None
+    if restore:
+        saved = store.load(store_key)
+        if not isinstance(saved, Mapping) or set(saved) != {"format", "request", "result"}:
+            raise ValueError("distill state has an unexpected envelope")
+        if saved["format"] != "lantern.distill.v1":
+            raise ValueError("distill state format is unsupported")
+        seed = saved["request"]
+        if not isinstance(seed, Mapping):
+            raise ValueError("distill state request must be a mapping")
+        replay_payload = dict(seed)
+        replay_payload["replay"] = payload.get("replay", True)
+        replay_payload["withhold"] = payload.get("withhold", ())
+        report = _distill(replay_payload)
+        if report["to_dict"] != saved["result"]:
+            raise ValueError("distill state digest mismatch")
+        report["store_key"] = store_key
+        report["restored"] = True
+        return report
+
+    subject = payload.get("subject", "distill")
+    goals = payload.get("goals", ())
+    axes_payload = payload.get("axes", ())
+    facts = payload.get("facts", {})
+    if not isinstance(goals, (tuple, list)) or not all(isinstance(g, str) for g in goals) or not goals:
+        raise ValueError("distill requires a non-empty goals list")
+    if not isinstance(axes_payload, (tuple, list)) or not all(isinstance(a, Mapping) for a in axes_payload):
+        raise ValueError("distill axes must be a list of mappings")
+    if not isinstance(facts, Mapping):
+        raise ValueError("distill facts must be a mapping")
+    axes = tuple(Axis(a["key"], a["question"], a.get("cost", 1),
+                      tuple(a.get("fields", ()))) for a in axes_payload)
+    version = payload.get("version", "distill-v1")
+    app = Lantern(axes, version=version)
+    session = InquirySession(app, facts=dict(facts))
+    task = Task(subject, tuple(goals))
+    asked = session.ask(task)
+    memory = session.distill()
+    report = {"status": memory.status, "axes": list(memory.axes),
+              "omitted": list(memory.omitted), "cost": memory.cost,
+              "optimal": memory.optimal, "to_dict": memory.to_dict(),
+              "asked_status": asked.result.status if asked.result else None}
+    replay = payload.get("replay", True)
+    if replay:
+        replayed = memory.replay(task) if memory.status == "ready" else None
+        report["replay"] = ({"status": replayed.status,
+                             "answers": dict(replayed.answers)} if replayed else None)
+    withhold = payload.get("withhold", ())
+    if isinstance(withhold, str):
+        withhold = (withhold,)
+    if not isinstance(withhold, (tuple, list)):
+        raise ValueError("withhold must be an axis key or a list of axis keys")
+    report["without"] = {key: memory.without(key).to_dict()
+                         for key in withhold if key in memory.axes}
+    if store is not None:
+        seed = {"subject": subject, "goals": list(goals),
+                "axes": [dict(axis) for axis in axes_payload],
+                "facts": dict(facts), "version": version}
+        store.save(store_key, {"format": "lantern.distill.v1",
+                               "request": seed, "result": report["to_dict"]})
+        report["store_key"] = store_key
+        report["restored"] = False
+    return report
+
+
+def _axis_quality(payload):
+    """Apply typed axis registrations and feedback to an immutable quality store."""
+    raw_store = payload.get("store")
+    if raw_store is None:
+        policy_payload = payload.get("policy", {})
+        if not isinstance(policy_payload, Mapping):
+            raise ValueError("axis quality policy must be a mapping")
+        store = AxisQualityStore(policy=AxisQualityPolicy(**dict(policy_payload)))
+    else:
+        store = AxisQualityStore.from_dict(raw_store)
+    specs = []
+    raw_specs = payload.get("specs", ())
+    if not isinstance(raw_specs, (tuple, list)):
+        raise ValueError("axis quality specs must be a list")
+    for item in raw_specs:
+        specs.append(AxisSpec.from_dict(item))
+        store = store.register(specs[-1])
+    raw_feedback = payload.get("feedback", ())
+    if not isinstance(raw_feedback, (tuple, list)):
+        raise ValueError("axis quality feedback must be a list")
+    for item in raw_feedback:
+        if not isinstance(item, Mapping):
+            raise ValueError("axis quality feedback entries must be mappings")
+        store = store.record(AxisFeedback(**dict(item)))
+    raw_statuses = payload.get("statuses", ())
+    if isinstance(raw_statuses, Mapping):
+        raw_statuses = tuple({"axis_key": key, "status": value}
+                             for key, value in raw_statuses.items())
+    if not isinstance(raw_statuses, (tuple, list)):
+        raise ValueError("axis quality statuses must be a list or mapping")
+    for item in raw_statuses:
+        if not isinstance(item, Mapping) or set(item) != {"axis_key", "status"}:
+            raise ValueError("axis quality status entries must contain axis_key and status")
+        store = store.set_status(item["axis_key"], item["status"])
+    filter_payload = payload.get("filter")
+    filtered = ()
+    if filter_payload is not None:
+        if not isinstance(filter_payload, Mapping):
+            raise ValueError("axis quality filter must be a mapping")
+        filter_specs = tuple(AxisSpec.from_dict(item)
+                             for item in filter_payload.get("specs", ()))
+        filtered = store.filter_specs(
+            filter_specs,
+            include_unrated=filter_payload.get("include_unrated", True),
+            minimum_score=filter_payload.get("minimum_score", 0.0),
+        )
+    return {
+        "store": store.to_dict(),
+        "qualities": [item.to_dict() for item in store.qualities],
+        "eligible": [item.axis_key for item in store.qualities if item.eligible],
+        "filtered_specs": [item.to_dict() for item in filtered],
+        "fingerprint": store.fingerprint,
+    }
+
+
+def _relations(payload):
+    """Calculate exact contrast and worst-case direction margin for a binary table."""
+    counts = payload.get("counts")
+    errors = payload.get("errors")
+    if not isinstance(counts, (tuple, list)) or not isinstance(errors, (tuple, list)):
+        raise ValueError("relations counts and errors must be lists")
+    if len(counts) != len(errors) or not counts:
+        raise ValueError("relations counts and errors must have the same non-zero length")
+    normalized_counts, normalized_errors = [], []
+    for count, error in zip(counts, errors):
+        if type(count) is not int or count < 1:
+            raise ValueError("relation counts must be positive integers")
+        if type(error) is not int or error < 0 or error > count:
+            raise ValueError("relation errors must be integers between zero and count")
+        normalized_counts.append(count)
+        normalized_errors.append(error)
+    rates = tuple(Fraction(error, count)
+                  for count, error in zip(normalized_counts, normalized_errors))
+    delta = contrast(rates)
+    margin = direction_margin(tuple(normalized_counts), tuple(normalized_errors))
+    return {
+        "contrast": float(delta),
+        "contrast_fraction": str(delta),
+        "direction_margin": float(margin) if margin is not None else None,
+        "direction_margin_fraction": str(margin) if margin is not None else None,
+        "cells": len(normalized_counts),
+    }
+
+
+def _condition_table(payload, prefix, cuts):
+    counts = payload.get(f"{prefix}_counts")
+    errors = payload.get(f"{prefix}_errors")
+    if not isinstance(counts, (tuple, list)) or not isinstance(errors, (tuple, list)):
+        raise ValueError(f"{prefix}_counts and {prefix}_errors must be lists")
+    if len(counts) != len(errors) or len(counts) != 1 << len(cuts):
+        raise ValueError(f"{prefix} table must contain exactly 2**condition_count cells")
+    normalized_counts, normalized_errors = [], []
+    for count, error in zip(counts, errors):
+        if type(count) is not int or count < 1:
+            raise ValueError(f"{prefix} counts must be positive integers")
+        if type(error) is not int or error < 0 or error > count:
+            raise ValueError(f"{prefix} errors must be integers between zero and count")
+        normalized_counts.append(count)
+        normalized_errors.append(error)
+    return tuple(normalized_counts), tuple(normalized_errors)
+
+
+def _conditions(payload):
+    """Run condition reduction or budget planning from JSON aggregate tables."""
+    mode = payload.get("mode", "reduce")
+    if mode == "plan":
+        raw_candidates = payload.get("candidates", ())
+        if not isinstance(raw_candidates, (tuple, list)):
+            raise ValueError("condition candidates must be a list")
+        candidates = []
+        for item in raw_candidates:
+            if not isinstance(item, Mapping):
+                raise ValueError("condition candidates must contain mappings")
+            values = dict(item)
+            values["retained"] = tuple(values.get("retained", ()))
+            candidates.append(ConditionCandidate(**values))
+        budget = payload.get("budget")
+        return {"mode": "plan", "plan": plan_conditions(
+            tuple(candidates), budget, search_limit=payload.get("search_limit", 10000),
+        ).to_dict()}
+    if mode != "reduce":
+        raise ValueError("conditions mode must be reduce or plan")
+    fit_counts = payload.get("fit_counts")
+    if not isinstance(fit_counts, (tuple, list)) or not fit_counts:
+        raise ValueError("conditions requires fit_counts")
+    cell_count = len(fit_counts)
+    if cell_count & (cell_count - 1):
+        raise ValueError("condition tables must have a power-of-two cell count")
+    condition_count = cell_count.bit_length() - 1
+    cut_keys = payload.get("cut_keys", [f"condition-{i+1}" for i in range(condition_count)])
+    if not isinstance(cut_keys, (tuple, list)) or len(cut_keys) != condition_count:
+        raise ValueError("cut_keys must match condition_count")
+    cuts = tuple(Recut(i + 1, Projection("cut", key, threshold=0), 0)
+                 for i, key in enumerate(cut_keys))
+    fit_counts, fit_errors = _condition_table(payload, "fit", cuts)
+    validation_payload = dict(payload)
+    validation_payload.setdefault("validation_counts", fit_counts)
+    validation_payload.setdefault("validation_errors", fit_errors)
+    validation_counts, validation_errors = _condition_table(
+        validation_payload, "validation", cuts)
+    table = RiskTable(cuts, fit_counts, fit_errors, validation_counts,
+                      validation_errors, (), 0.0)
+    reduction = reduce_conditions(
+        table,
+        projected=tuple(payload.get("projected", ())),
+        objective=payload.get("objective", "sign"),
+        min_support=payload.get("min_support", 4),
+        search_limit=payload.get("search_limit", 10000),
+    )
+    response = {"mode": "reduce", "reduction": reduction.to_dict()}
+    observed = payload.get("observed")
+    if observed is not None:
+        if not isinstance(observed, Mapping):
+            raise ValueError("observed must be a mapping from condition number to bit")
+        normalized = {int(key): value for key, value in observed.items()}
+        response["next_condition"] = reduction.next_condition(normalized)
+        response["label"] = reduction.label_for(normalized)
+    return response
+
+
+LOCAL_OPERATION_HANDLERS = {
+    "architecture": _architecture,
+    "evidence": _evidence,
+    "distill": _distill,
+    "axis_quality": _axis_quality,
+    "relations": _relations,
+    "conditions": _conditions,
+}
+
+
 def _provider(payload, *, default_provider, default_model, default_timeout,
               default_max_tokens, host_model=None):
     provider = payload.get("provider", default_provider)
@@ -90,7 +420,8 @@ def _provider(payload, *, default_provider, default_model, default_timeout,
 
 
 def handle(payload, *, plugin=None, default_provider="none", default_model=None,
-           default_timeout=60, default_max_tokens=1024, host_model=None):
+           default_timeout=60, default_max_tokens=1024, host_model=None,
+           state_dir=None):
     """Handle one decoded JSON request and return one JSON-compatible reply."""
     if not isinstance(payload, Mapping):
         return _error("invalid_request", "request must be a JSON object")
@@ -99,9 +430,27 @@ def handle(payload, *, plugin=None, default_provider="none", default_model=None,
     plugin = plugin or ProjectionPlugin()
     if operation == "describe":
         return {"ok": True, "id": request_id, "operation": "describe",
-                "manifest": plugin.describe()}
+                "manifest": plugin.describe(),
+                "host_operations": host_operation_manifest()}
+    if operation in LOCAL_OPERATION_HANDLERS:
+        try:
+            request_payload = payload.get("request", {})
+            if not isinstance(request_payload, Mapping):
+                raise ValueError("request must be a mapping")
+            if operation == "distill":
+                response = _distill(request_payload, state_dir=state_dir)
+            else:
+                response = LOCAL_OPERATION_HANDLERS[operation](request_payload)
+            return {"ok": True, "id": request_id, "operation": operation,
+                    "response": response}
+        except (KeyError, OSError, PermissionError, RuntimeError, TypeError, ValueError) as error:
+            return _error(f"{operation}_failed", str(error), request_id)
+        except Exception:
+            return _error(f"{operation}_failed", "projection provider failed", request_id)
     if operation != "project":
-        return _error("invalid_operation", "operation must be describe or project", request_id)
+        return _error("invalid_operation",
+                      "operation must be one of " + ", ".join(HOST_OPERATION_NAMES),
+                      request_id)
     request_payload = payload.get("request")
     try:
         request = ProjectionRequest.from_payload(request_payload)
@@ -125,7 +474,8 @@ def handle(payload, *, plugin=None, default_provider="none", default_model=None,
 
 
 def serve(stream_in=None, stream_out=None, *, plugin=None, default_provider="none",
-          default_model=None, default_timeout=60, default_max_tokens=1024):
+          default_model=None, default_timeout=60, default_max_tokens=1024,
+          state_dir=None):
     """Serve JSON-lines requests until EOF and return the number of replies."""
     stream_in = sys.stdin if stream_in is None else stream_in
     stream_out = sys.stdout if stream_out is None else stream_out
@@ -144,7 +494,7 @@ def serve(stream_in=None, stream_out=None, *, plugin=None, default_provider="non
                         raw, stream_in, stream_out, plugin=plugin,
                         default_provider=default_provider, default_model=default_model,
                         default_timeout=default_timeout,
-                        default_max_tokens=default_max_tokens,
+                        default_max_tokens=default_max_tokens, state_dir=state_dir,
                     )
         else:
             if len(raw.encode("utf-8")) > MAX_LINE_BYTES:
@@ -154,7 +504,7 @@ def serve(stream_in=None, stream_out=None, *, plugin=None, default_provider="non
                     raw, stream_in, stream_out, plugin=plugin,
                     default_provider=default_provider, default_model=default_model,
                     default_timeout=default_timeout,
-                    default_max_tokens=default_max_tokens,
+                    default_max_tokens=default_max_tokens, state_dir=state_dir,
                 )
         stream_out.write(json.dumps(reply, ensure_ascii=False, separators=(",", ":")) + "\n")
         stream_out.flush()
@@ -190,13 +540,16 @@ def build_parser():
                         help="default provider timeout in seconds")
     parser.add_argument("--max-tokens", type=int, default=1024,
                         help="default provider output limit")
+    parser.add_argument("--state-dir",
+                        help="directory for optional cross-process distill state")
     return parser
 
 
 def main(argv=None):
     args = build_parser().parse_args(argv)
     serve(default_provider=args.provider, default_model=args.model,
-          default_timeout=args.timeout, default_max_tokens=args.max_tokens)
+          default_timeout=args.timeout, default_max_tokens=args.max_tokens,
+          state_dir=args.state_dir)
     return 0
 
 

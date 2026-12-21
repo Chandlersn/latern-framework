@@ -52,6 +52,10 @@ Lantern 不会从本地进程探测 ChatGPT、Codex 或其他宿主会话正在�
 
 Python 宿主可以在 `ProjectionRequest.rules` 中传入已经验证的 `Rule`。JSON 进程请求不接受可执行规则，进程宿主应通过 DSH 动态模块提供规则，避免把任意代码放进数据协议。
 
+显式轴也可以接收 `quality_store` 和可选的 `axis_specs`。投影开始前会按轴指纹和
+生命周期状态过滤不合格轴，未评级轴默认保留。若质量门控后没有可用轴，投影会返回
+明确错误，不会静默运行空领域。
+
 带规则的 Python 调用会经过完整的 `observe`、`propose` 和本地 `verify` 路径。模型只提出候选，规则的 `derive` 和 `verify` 仍由本地代码执行。
 
 ## DSH 动态模块
@@ -89,10 +93,41 @@ response = plugin.project(request)
 @'
 {"operation":"describe"}
 {"operation":"project","request":{"subject":"demo","goals":["amount"],"axes":[{"key":"amount","question":"what is the amount"}],"facts":{"amount":3}}}
+{"operation":"architecture","request":{"layers":["kernel"]}}
+{"operation":"evidence","request":{"bundles":[]}}
+{"operation":"distill","request":{"subject":"demo","goals":["status"],"axes":[{"key":"status","question":"what is the status"}],"facts":{"status":"ready"}}}
 '@ | uv run python -m lantern.plugin_host
 ```
 
-`describe` 返回插件清单。`project` 接收 `ProjectionRequest` 的 JSON 形状，并返回 `ProjectionResponse`。模型提供方默认为确定性输入。需要使用 Agnes 时，可以把 provider 设为 `agnes`，或在启动进程时指定默认 provider。
+`describe` 返回核心 `PluginManifest` 和 host operation 清单。`project` 接收
+`ProjectionRequest` 的 JSON 形状，并返回 `ProjectionResponse`。`architecture`、
+`evidence`、`distill`、`axis_quality`、`relations` 和 `conditions` 是不需要模型的
+本地 operation。模型提供方默认为确定性输入。
+需要使用 Agnes 时，可以把 provider 设为 `agnes`，或在启动进程时指定默认 provider。
+
+host 可以通过 `--state-dir` 配置 distill 状态目录。`distill` 请求传入 `store_key`
+时会保存版本化状态。后续请求传入同一个 `store_key` 和 `restore: true`，host 会
+重新建立会话并校验保存的蒸馏摘要。未配置状态目录时，带 `store_key` 的请求会返回
+结构化错误。
+
+DSH bundle 会在自身生命周期内缓存相同参数的 `architecture` 查询。`evidence` 和
+`distill` 仍然每次创建隔离的 host 进程，避免跨请求共享可变状态。
+
+当前 host operation 与 DSH 工具的对应关系如下。
+
+| operation | DSH 工具 | 主要输入 |
+| --- | --- | --- |
+| `describe` | host 元数据接口 | 无 |
+| `project` | `lantern_project` | subject、goals、axes、documents 或 facts |
+| `architecture` | `lantern_architecture` | 可选 layers |
+| `evidence` | `lantern_evidence` | bundles、可选 filters |
+| `distill` | `lantern_distill` | subject、goals、axes、facts |
+| `axis_quality` | `lantern_axis_quality` | store、specs、feedback、statuses |
+| `relations` | `lantern_relations` | counts、errors |
+| `conditions` | `lantern_conditions` | fit/validation tables 或 candidates |
+
+`distill` 的恢复请求可以只提供 `store_key` 和 `restore: true`，其余蒸馏输入会从
+状态目录中的版本化种子恢复。
 
 ```powershell
 $env:AGNES_API_KEY = "你的密钥"

@@ -4,7 +4,7 @@
 
 ## 一、审查证据
 
-- `python -m unittest discover -s lantern/tests -t . -p "test_*.py" -q` 通过 536 个测试。
+- `python -m unittest discover -s lantern/tests -t . -p "test_*.py" -q` 通过 545 个测试。
 - `python -m compileall -q lantern` 通过。
 - `git diff --check` 通过。
 - 条件预算与复查接入有专门的构造测试，覆盖候选排序、映射错误回退和搜索上限回退。
@@ -35,7 +35,7 @@
 - `python -m lantern` 已提供只读 CLI 的初始化、状态查看、模块列表、审批、单次工具执行、本地确定性投影和 Agnes 结构化模型投影，投影命令统一经过 `ProjectionPlugin`。
 - `ProjectionPlugin` 已提供宿主无关的清单、请求、响应和运行 bundle 契约，可复用 DSH 动态模块的自动装载和快照机制。
 - `python -m lantern architecture` 已输出与 `lantern/ARCHITECTURE.md` 对齐的功能层清单和依赖边界。
-- `python -m lantern.plugin_host` 已提供跨进程 JSON Lines `describe` 和 `project` 适配器。
+- `python -m lantern.plugin_host` 已提供跨进程 JSON Lines 八个 host operation，包含模型桥接、证据索引、蒸馏、轴质量、关系计算和条件规划。
 - 真实 Agnes 端到端验证已通过，覆盖文档观察、DSH 自动装载、模型规则提议、本地规则验证和 verified claim。
 - 宿主模型绑定已加入 `ProjectionPlugin(model_provider=...)`，支持复用宿主当前实时模型调用。
 - 动态模块已增加异步 disposer 适配和依赖卸载顺序测试。

@@ -4,7 +4,7 @@ import unittest
 from tempfile import TemporaryDirectory
 
 from ..core import Axis
-from ..framework import (AxisSpec, DynamicAxisCatalog, DynamicModuleManager,
+from ..framework import (AxisQualityStore, AxisSpec, DynamicAxisCatalog, DynamicModuleManager,
                          DynamicModuleSpec, PluginManifest, ProjectionPlugin,
                          ProjectionRequest, ProjectionResponse, JsonStateStore,
                          Principle, ReadOnlyToolRegistry, Rule)
@@ -153,6 +153,33 @@ class ProjectionPluginTests(unittest.TestCase):
         self.assertEqual(response.result.answers, {"status": "ready"})
         self.assertEqual(manager.info("status-lens").state, "active")
         self.assertEqual(response.bundle["modules"]["modules"][0]["state"], "active")
+
+    def test_quality_store_filters_explicit_axes_before_projection(self):
+        good = Axis("status", "what is the status")
+        blocked = Axis("internal", "what is the internal state")
+        quality = (AxisQualityStore().register(AxisSpec(good)).register(AxisSpec(blocked))
+                   .set_status(blocked.key, "quarantined"))
+        request = ProjectionRequest(
+            subject="quality-gated-demo",
+            goals=("status",),
+            axes=(good, blocked),
+            facts={"status": "ready"},
+            quality_store=quality,
+            include_unrated=False,
+        )
+        response = ProjectionPlugin().project(request)
+        self.assertEqual(response.status, "resolved")
+        self.assertEqual(response.result.answers, {"status": "ready"})
+
+    def test_quality_store_rejects_explicit_axis_metadata_with_wrong_fingerprint(self):
+        axis = Axis("status", "what is the status")
+        quality = AxisQualityStore().register(AxisSpec(axis, domains=("release",)))
+        request = ProjectionRequest(
+            subject="quality-fingerprint-demo", goals=("status",), axes=(axis,),
+            facts={"status": "ready"}, quality_store=quality,
+        )
+        with self.assertRaises(ValueError):
+            ProjectionPlugin().project(request)
 
 
 if __name__ == "__main__":

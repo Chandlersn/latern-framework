@@ -3,6 +3,6 @@
       name: 'D:\探索\dsh\lantern-plugin.mjs'
       config:
         root: 'D:\探索'
-        python: 'D:\Python312\python.exe'
+        python: 'D:\探索\.venv\Scripts\python.exe'
         maxTokens: 1024
         timeoutMs: 120000
