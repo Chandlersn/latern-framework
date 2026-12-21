@@ -193,14 +193,14 @@
 
 `ExperimentSplit` 要求四个不同 source 的 PartitionIdentity，固定后不可变；`record()` 只收开发期结果，`finalize()` 一次性注入测试标签，测试答案不能反改维度。`StrategyResult` 分别记录覆盖、读取/核查/条件成本、误报、漏报、搜索完成度、模型请求与角色，模型不可写答案/规则/收益。对照按正确率优先、成本次之选优，保留通过/失败/无法区分。新增 9 项测试。
 
-### M6 · DSH 宿主真实装配验收
+### M6 · DSH 宿主真实装配验收（已完成）
 
-验证源码、构建、patch/junction、进程、新会话工具面、真实调用和结果回放的完整链路。以旧代码产不出的特征值判断生效，不能只看退出码或探针状态。
+证据见 M6_ACCEPTANCE.md。装配链：bundle 是 junction 直连源码、源码与安装副本 hash 一致；宿主经 detached-restart 换 PID 并两次采样稳定。Python host 上报 9 个 operation（旧 8），M3/M4/M5 在 host 进程可完整回放；新会话 8 工具齐全含 review_operation。真实调用：review_operation 返回 duplicate + equivalent_operators=["ratio"]，conditions 返回 validation_internal + internal。判据均取旧代码产不出的值。
 
-### M7 · 多 Agent 协同（后置）
+### M7 · 多 Agent 协同（下一阶段）
 
-在 M1–M6 稳定后，建立共享 task、revision、材料版本、来源范围和结果身份的单进程协调协议，再评估跨进程调度。
+M1–M6 已稳定验收。建立共享 task、revision、材料版本、来源范围和结果身份的单进程协调协议，再评估跨进程调度；Agent 只提交带来源和规则身份的 proposal/claim。
 
 ## 五、当前下一步
 
-下一轮做 M6：DSH 宿主真实装配验收。验证源码→构建→patch/junction→进程→新会话工具面→真实调用→结果回放的完整链路，以旧代码产不出的特征值判定生效，不能只看退出码或探针状态。
+下一轮做 M7：多 Agent 协同。先做单进程可回放的共享身份协议（共享 task/revision/材料版本/来源范围/结果身份），再评估跨进程调度；Agent 只提交带来源和规则身份的 proposal/claim，汇聚只接受通过验证的结果。

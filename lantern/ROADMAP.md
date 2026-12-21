@@ -21,7 +21,7 @@
 - 用 `RelationAxis` 保存关系投影的原始计数、条件顺序和回溯链。
 - 用 `ConditionSession` 根据已知分支选择下一项已授权条件。
 - 用 `DynamicAxisCatalog`、`DynamicRuleCatalog` 和质量门控管理版本化能力。
-- 通过 DSH 插件暴露七个工具和八个 host operation。
+- 通过 DSH 插件暴露八个工具和九个 host operation（M2 增加 review_operation）。
 
 ### 当前工程基线
 
@@ -183,25 +183,26 @@
 - 真实模型输出不直接写入答案、规则或收益。
 - 结果报告同时保留通过、失败和无法区分的情况。
 
-### M6 · DSH 宿主真实装配验收（下一阶段）
+### M6 · DSH 宿主真实装配验收（已完成）
 
-目标是确认插件在真实宿主链路中可装载、可调用、可回放。
+目标是确认插件在真实宿主链路中可装载、可调用、可回放。详细证据见 [M6_ACCEPTANCE.md](M6_ACCEPTANCE.md)。
 
 检查链：
 
 `源码 → Python/JS 构建 → patch/junction → 宿主进程 → 新会话工具面 → 真实调用 → 结果回放`
 
-完成标准：
+验收结果（2026-12-21，判据均取旧代码产不出的值）：
 
-- 七个工具和八个 operation 在真实 profile 中注册。
-- 新会话可以看到最新 schema，旧会话不被误判为已更新。
-- 至少一条真实模型提议、领域核查、verified claim 和失败回退链路可回放。
-- 旧代码无法产生的特征值用于判定生效，不能只看退出码或进程状态。
-- 插件缺少可选宿主能力时核心工具继续可用，附加能力降级。
+- 装配链：bundle 是 junction 直连 `D:\探索\dsh`，源码与安装副本的 `lantern-plugin.mjs` / `cordis.patch.yml` SHA-256 一致。
+- 宿主进程：detached-restart 换 PID 22840→23432，两次采样间隔 25s 稳定；新 URL token 从 web-3080.log 末行取得。
+- Python host：describe 上报 9 个 operation（旧代码 8 个）；M3 触发生成→分级→收益、M4 激活→撤回→回放、M5 四分区矩阵→对照均在真实 host 进程可复现。
+- 新会话工具面：8 个 lantern_ 工具齐全，含 M2 新增的 `lantern_review_operation`。
+- 真实调用：`review_operation` 返回 `duplicate` + `equivalent_operators=["ratio"]`；`conditions` 返回 `validation_internal` + `validation_independence="internal"`。
+- 沿用边界：新会话才能看到最新 schema，旧会话工具面固定；可选宿主能力缺失时核心工具继续可用。
 
-### M7 · 多 Agent 协同（后置）
+### M7 · 多 Agent 协同（下一阶段）
 
-只有 M1–M6 稳定后才进入。
+M1–M6 已稳定验收，进入多 Agent 协同。
 
 最小协作协议固定：
 
