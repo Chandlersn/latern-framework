@@ -51,10 +51,12 @@ class TestRelations(unittest.TestCase):
                 pair.project(q)
         with self.assertRaises(ValueError):
             t.relation("held")
-        for bad in (replace(t, cuts=(cuts[0],)*3), replace(t, fit_counts=(0,)*8),
-                    replace(t, fit_errors=(9,)*8), replace(t, fit_errors=(1,))):
+        # Invalid aggregate tables are rejected at construction, not deferred
+        # to a later relation/planning call.
+        for changes in (dict(cuts=(cuts[0],)*3), dict(fit_counts=(0,)*8),
+                        dict(fit_errors=(9,)*8), dict(fit_errors=(1,))):
             with self.assertRaises(ValueError):
-                bad.relation()
+                replace(t, **changes)
 
     def test_every_order_and_intermediate_value_agree_with_direct_sums(self):
         for k in (3, 4, 5):

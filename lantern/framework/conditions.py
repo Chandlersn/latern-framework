@@ -275,6 +275,29 @@ class ConditionCandidate(Exportable):
     value_support: int = field(default=0, metadata={"optional": True})
     value_uncertainty: float | None = field(default=None, metadata={"optional": True})
 
+    def __post_init__(self):
+        if not isinstance(self.key, str) or not self.key.strip():
+            raise ValueError("候选标识不能为空")
+        if type(self.cost) is not int or self.cost < 1:
+            raise ValueError("候选成本需要正整数")
+        if type(self.value) not in (int, float) or not isfinite(self.value) or self.value < 0:
+            raise ValueError("候选收益需要非负有限数值")
+        if not isinstance(self.status, str) or not self.status.strip():
+            raise ValueError("候选状态不能为空")
+        if not isinstance(self.objective, str) or not self.objective.strip():
+            raise ValueError("候选目标不能为空")
+        if (not isinstance(self.retained, tuple)
+                or any(type(q) is not int or q < 0 for q in self.retained)):
+            raise ValueError("保留条件必须是非负整数元组")
+        if type(self.adaptive_average) not in (int, float) or self.adaptive_average < 0:
+            raise ValueError("自适应平均成本必须非负")
+        if type(self.value_support) is not int or self.value_support < 0:
+            raise ValueError("收益支持量必须是非负整数")
+        if self.value_uncertainty is not None and (
+                type(self.value_uncertainty) not in (int, float)
+                or not isfinite(self.value_uncertainty) or self.value_uncertainty < 0):
+            raise ValueError("收益不确定性必须是非负有限数值")
+
     @property
     def fingerprint(self):
         return fingerprint({

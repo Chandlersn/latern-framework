@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from fractions import Fraction
 from hashlib import sha256
 from itertools import combinations, product
+from math import isfinite
 from typing import Mapping, NamedTuple
 
 from ..discovery import Projection
@@ -38,6 +39,37 @@ class RiskTable(Exportable):
     validation_errors: tuple[int, ...]
     probabilities: tuple[float, ...]
     validation_loss: float
+
+    def __post_init__(self):
+        if not isinstance(self.cuts, tuple):
+            raise ValueError("cuts must be a tuple")
+        numbers = tuple(cut.question for cut in self.cuts)
+        if len(set(numbers)) != len(numbers):
+            raise ValueError("cut question numbers must be distinct")
+        cells = 1 << len(self.cuts)
+        for label, values in (
+            ("fit_counts", self.fit_counts), ("fit_errors", self.fit_errors),
+            ("validation_counts", self.validation_counts),
+            ("validation_errors", self.validation_errors),
+        ):
+            if not isinstance(values, tuple) or len(values) != cells:
+                raise ValueError(f"{label} must be a tuple of {cells} cells")
+        for counts, errors, label in (
+            (self.fit_counts, self.fit_errors, "fit"),
+            (self.validation_counts, self.validation_errors, "validation"),
+        ):
+            for count, error in zip(counts, errors):
+                if type(count) is not int or count < 1:
+                    raise ValueError(f"{label} support must be a positive integer")
+                if type(error) is not int or not 0 <= error <= count:
+                    raise ValueError(f"{label} errors must be within support")
+        if not isinstance(self.probabilities, tuple) or (
+                self.probabilities and len(self.probabilities) != cells):
+            raise ValueError("probabilities must be empty or match the cell count")
+        if any(not isfinite(p) for p in self.probabilities):
+            raise ValueError("probabilities must be finite")
+        if not isfinite(self.validation_loss):
+            raise ValueError("validation loss must be finite")
 
     def relation(self, sample="fit"):
         """Project empirical cell rates, independently of the fitted probabilities."""

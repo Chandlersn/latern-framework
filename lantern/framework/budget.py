@@ -40,6 +40,17 @@ class ReviewOffer(Exportable):
     _path_fingerprint: str | None = field(default=None, repr=False, compare=False,
                                           metadata={"private": True})
 
+    def __post_init__(self):
+        if not isinstance(self.status, str) or not self.status.strip():
+            raise ValueError("复查报价状态不能为空")
+        if self.cost is not None and (type(self.cost) is not int or self.cost < 0):
+            raise ValueError("复查报价成本必须是非负整数或 None")
+        for label, value in (("question", self.question), ("group", self.group)):
+            if value is not None and (not isinstance(value, str) or not value.strip()):
+                raise ValueError(f"{label} must be non-empty text or None")
+        if self.history is not None and not isinstance(self.history, ReviewHistory):
+            raise TypeError("history must be a ReviewHistory or None")
+
     @property
     def path_fingerprint(self):
         return self._path_fingerprint or fingerprint({
