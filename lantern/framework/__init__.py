@@ -39,6 +39,9 @@ from .conditions import (ConditionCandidate, ConditionExecution, ConditionGroup,
                          condition_candidate, calibrate_candidate, plan_conditions, reduce_conditions)
 from .operation_candidates import (APPROVED_TEMPLATES, OperationCandidate,
                                    OperationCandidateReview, review_candidate)
+from .operation_triggers import (TRIGGER_TEMPLATES, OperationTrigger, TriggeredCandidate,
+                                 triggers_from_findings, triggers_from_reduction,
+                                 generate_candidates, grade_candidate, benefit_eligible)
 
 __all__ = ["SearchResult", "stop_reason", "PartitionIdentity", "partition_independence", "Axis", "Field", "Principle", "Schema", "Lantern", "Task", "Rule",
            "Limits", "Operator", "compose", "schema_rules", "Observation",
@@ -61,6 +64,8 @@ __all__ = ["SearchResult", "stop_reason", "PartitionIdentity", "partition_indepe
            "ConditionCandidate", "ConditionPlan", "condition_candidate", "calibrate_candidate", "plan_conditions",
            "reduce_conditions",
            "APPROVED_TEMPLATES", "OperationCandidate", "OperationCandidateReview", "review_candidate",
+           "TRIGGER_TEMPLATES", "OperationTrigger", "TriggeredCandidate", "triggers_from_findings",
+           "triggers_from_reduction", "generate_candidates", "grade_candidate", "benefit_eligible",
            "PluginManifest", "ProjectionRequest", "ProjectionResponse", "ProjectionPlugin",
            "RouteReview", "synthesize", "DimensionHypothesis", "DimensionRequest",
            "Finding", "Reflection", "Trial", "Evolution", "Block", "Reduction", "Structure",

@@ -1,0 +1,227 @@
+"""Derive grounded operation candidates only from recorded structural gaps.
+
+A candidate operation is never invented from field names or training
+correlation. It must be triggered by a gap that the runtime actually observed,
+drawn from an approved template and a registered principle, then graded by
+independent evidence. Rejected candidates remain as refutable records.
+"""
+
+from dataclasses import dataclass, field
+
+from ..theory import Field, Principle
+from .contracts import Exportable, PartitionIdentity, fingerprint, name, names
+from .operation_candidates import APPROVED_TEMPLATES, OperationCandidate, review_candidate
+
+# Each gap kind permits only the templates that can address it. A gap never
+# grants permission to use an unrelated operator.
+TRIGGER_TEMPLATES = {
+    "projection_collision": ("ratio", "difference"),
+    "shared_premise": ("order", "before"),
+    "read_saturated": ("product", "ratio"),
+    "high_order_silence": ("product",),
+    "validation_conflict": ("cut", "difference"),
+}
+
+_TRIGGER_KINDS = tuple(TRIGGER_TEMPLATES)
+
+
+@dataclass(frozen=True)
+class OperationTrigger(Exportable):
+    """A recorded structural gap that may justify a new operation."""
+
+    kind: str
+    goal: str
+    evidence_ref: str
+    slots: tuple[Field, ...] = ()
+
+    def __post_init__(self):
+        if self.kind not in _TRIGGER_KINDS:
+            raise ValueError("unknown operation trigger kind")
+        name(self.goal)
+        name(self.evidence_ref)
+        if not isinstance(self.slots, tuple) or any(not isinstance(f, Field) for f in self.slots):
+            raise ValueError("trigger slots must be Field values")
+
+    @property
+    def fingerprint(self):
+        return fingerprint(self)
+
+
+@dataclass(frozen=True)
+class TriggeredCandidate(Exportable):
+    """A candidate bound to the gap that produced it."""
+
+    candidate: OperationCandidate
+    trigger: OperationTrigger
+    accepted: bool
+    reason: str = field(default="", metadata={"optional": True})
+
+    def __post_init__(self):
+        if not isinstance(self.candidate, OperationCandidate):
+            raise TypeError("candidate must be an OperationCandidate")
+        if not isinstance(self.trigger, OperationTrigger):
+            raise TypeError("trigger must be an OperationTrigger")
+        if type(self.accepted) is not bool:
+            raise TypeError("accepted must be a boolean")
+        if not isinstance(self.reason, str):
+            raise TypeError("reason must be text")
+
+    @property
+    def fingerprint(self):
+        return fingerprint(self)
+
+
+def triggers_from_findings(findings):
+    """Map reflection/contrast findings to the narrow set of gap kinds."""
+    mapping = {
+        "shared_inputs": "shared_premise",
+        "shared_principle": "shared_premise",
+        "single_path": "shared_premise",
+        "missing": "projection_collision",
+        "needs_evidence": "projection_collision",
+        "no_operator": "read_saturated",
+        "blocked": "read_saturated",
+        "outside": "read_saturated",
+    }
+    out = []
+    for item in findings:
+        kind = mapping.get(getattr(item, "reason", None))
+        if kind is None:
+            continue
+        goal = name(getattr(item, "goal", ""))
+        evidence = f"{kind}:{goal}:{getattr(item, 'reason', '')}"
+        slots = tuple(getattr(item, "fields", ()) or ())
+        out.append(OperationTrigger(kind, goal, evidence, slots))
+    return tuple(out)
+
+
+def triggers_from_reduction(reduction):
+    """A validation conflict is a concrete trigger for a new cut."""
+    if reduction is None or not getattr(reduction, "validation_conflicts", ()):
+        return ()
+    goal = getattr(reduction, "objective", "sign")
+    evidence = "validation_conflict:" + ",".join(
+        str(i) for i in reduction.validation_conflicts)
+    return (OperationTrigger("validation_conflict", goal, evidence),)
+
+
+def _pairs(fields):
+    """Group same-scope fields by their approved template slot types."""
+    by_scope = {}
+    for key, value in fields.items():
+        if not isinstance(value, Field):
+            continue
+        by_scope.setdefault(value.scope, {}).setdefault((value.role, value.unit), []).append(key)
+    return by_scope
+
+
+def generate_candidates(triggers, fields, principles, partitions, operators=()):
+    """Produce candidates only for real gaps, from registered principles.
+
+    No trigger means no candidate. Only approved templates and the supplied
+    principle catalog are used. Each candidate is statically reviewed before it
+    is returned; a rejected review is retained as a refutable record.
+    """
+    if not triggers:
+        return ()
+    if not isinstance(principles, (tuple, list)) or not principles:
+        raise ValueError("candidate generation needs a principle catalog")
+    if not all(isinstance(p, Principle) for p in principles):
+        raise ValueError("principle catalog must contain Principle values")
+    if not isinstance(partitions, (tuple, list)) or not partitions:
+        raise ValueError("candidate generation needs partition identities")
+    if not all(isinstance(p, PartitionIdentity) for p in partitions):
+        raise ValueError("partitions must be PartitionIdentity values")
+    scopes = _pairs(fields)
+    out = []
+    seen = set()
+    for trigger in triggers:
+        for template in TRIGGER_TEMPLATES[trigger.kind]:
+            if template not in APPROVED_TEMPLATES:
+                continue
+            two_input = template in ("ratio", "difference", "product", "order", "before")
+            for principle in principles:
+                for scope, pools in scopes.items():
+                    slot_types = tuple(pools)  # (role, unit) pairs, sorted by insertion
+                    if len(slot_types) < (2 if two_input else 1):
+                        continue
+                    if two_input:
+                        # Ratio and difference require the same unit; order and
+                        # before also need distinct roles. Only take pairs the
+                        # OperationCandidate static gate would accept.
+                        input_slots = []
+                        for i, first in enumerate(slot_types):
+                            for second in slot_types[i+1:]:
+                                if first[1] != second[1]:
+                                    continue
+                                if template in ("order", "before") and first[0] == second[0]:
+                                    continue
+                                input_slots.append((first, second))
+                        if not input_slots:
+                            continue
+                        chosen_slots = input_slots[0]
+                    else:
+                        chosen_slots = (slot_types[0],)
+                    base = (template, scope, principle.key, chosen_slots)
+                    if base in seen:
+                        continue
+                    seen.add(base)
+                    output = ("candidate_" + template, scope)
+                    try:
+                        candidate = OperationCandidate(
+                            key=f"{template}:{scope}:{principle.key}",
+                            template=template,
+                            inputs=chosen_slots,
+                            output=output,
+                            input_scope=scope,
+                            output_scope=scope,
+                            principle=principle,
+                            rationale=f"trigger {trigger.evidence_ref} via {principle.key}",
+                            source_scope=scope,
+                            partitions=tuple(partitions),
+                        )
+                    except (ValueError, TypeError):
+                        continue
+                    review = review_candidate(candidate, operators)
+                    accepted = review.status == "accepted"
+                    reason = "" if accepted else (
+                        review.status + ":" + ",".join(review.reasons or review.equivalent_operators))
+                    out.append(TriggeredCandidate(candidate, trigger, accepted, reason))
+    return tuple(out)
+
+
+def grade_candidate(candidate, *, fit_gain=0.0, validation_gain=0.0,
+                    test_gain=0.0, direction_consistent=False):
+    """Grade a candidate against independent evidence without changing answers.
+
+    Passing all gates yields validated. Any failure keeps it dormant with a
+    refutable reason, so a failed candidate is never silently discarded.
+    """
+    if not isinstance(candidate, OperationCandidate):
+        raise TypeError("grade_candidate needs an OperationCandidate")
+    if candidate.status == "rejected":
+        return candidate
+    from dataclasses import replace
+    gates = (
+        fit_gain > 0,
+        validation_gain > 0,
+        test_gain >= 0,
+        direction_consistent,
+    )
+    if all(gates):
+        status, reason = "validated", None
+    else:
+        status = "dormant"
+        failed = [label for label, ok in zip(
+            ("fit", "validation", "test", "direction"), gates) if not ok]
+        reason = "failed:" + ",".join(failed)
+    return replace(candidate, status=status, rejected_reason=reason)
+
+
+def benefit_eligible(candidate, *, participated):
+    """A validated candidate only counts when it actually took part in a derivation."""
+    if not isinstance(candidate, OperationCandidate):
+        raise TypeError("benefit_eligible needs an OperationCandidate")
+    if type(participated) is not bool:
+        raise TypeError("participated must be a boolean")
+    return candidate.status == "validated" and participated

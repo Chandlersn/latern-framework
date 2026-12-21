@@ -26,7 +26,7 @@
 ### 当前工程基线
 
 - 基线提交：`d51fbb3`；当前阶段提交见 git log
-- 测试：586 项全绿
+- 测试：595 项全绿
 - `compileall`：通过
 - `git diff --check`：通过
 - 现有 P1/P2 阶段：候选身份、双资源预算、候选收益、条件树运行时、统一搜索结果、公共数据类校验均已完成。
@@ -103,9 +103,11 @@
 - 类型、单位、作用域、来源和分区检查全部在进入编译器前完成。
 - 同一冻结输入重复运行得到相同候选指纹和拒绝原因。
 
-### M3 · 从结构矛盾触发候选运算（下一阶段）
+### M3 · 从结构矛盾触发候选运算（已完成）
 
 目标是让候选运算由机制反馈触发，保持“自主提出”与“凭空乱造”的边界。
+
+实现：新增 `OperationTrigger` / `TriggeredCandidate` 与 `framework/operation_triggers.py`。五种缺口类型（projection_collision/shared_premise/read_saturated/high_order_silence/validation_conflict）各自只允许一组模板；`triggers_from_findings` 与 `triggers_from_reduction` 把现有 reflection/contrast/conditions 缺口映射成触发；`generate_candidates` 无触发不生成，只从登记的 Principle 与批准模板产出，并先过静态审查；`grade_candidate` 按 fit/validation/test/direction 分级，失败留 dormant 反例；`benefit_eligible` 要求 validated 且真实参与推导才计收益。新增 9 项测试。
 
 触发来源：
 
@@ -131,7 +133,7 @@
 - 验证收益不足、方向翻转或测试退化时候选保持 dormant/rejected。
 - 通过候选只有在真实参与推导时才计入收益。
 
-### M4 · 候选运算接入动态骨架
+### M4 · 候选运算接入动态骨架（下一阶段）
 
 目标是把通过验证的候选安全地接入现有动态轴、动态规则和版本化回放。
 

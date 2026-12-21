@@ -11,7 +11,9 @@ from .future import ThresholdBook, ThresholdSpace
 from .separation import QuestionBank
 from .architecture import architecture_manifest, layers_for
 from .framework import (SearchResult, stop_reason, PartitionIdentity, partition_independence,
-                        APPROVED_TEMPLATES, OperationCandidate, OperationCandidateReview, review_candidate)
+                        APPROVED_TEMPLATES, OperationCandidate, OperationCandidateReview, review_candidate,
+                        OperationTrigger, TriggeredCandidate, generate_candidates, grade_candidate,
+                        benefit_eligible)
 from .framework import (Challenge, Contrast, Lantern, Task, Rule, Limits, Operator, Premise, PremiseRequirement,
                         Principle, ReviewPolicy, ConditionCandidate, ConditionGroup, ConditionOutcome,
                         ConditionPlan, ConditionReduction, ConditionTree, ConditionExecution, ConditionSession,
@@ -25,7 +27,7 @@ from .framework import (Challenge, Contrast, Lantern, Task, Rule, Limits, Operat
                         ProjectionResponse, ProjectionPlugin)
 from .framework import JsonStateStore
 
-__all__ = ["SearchResult", "stop_reason", "PartitionIdentity", "partition_independence", "APPROVED_TEMPLATES", "OperationCandidate", "OperationCandidateReview", "review_candidate", "Axis", "Case", "Decision", "Space", "Model", "Projection", "Record",
+__all__ = ["SearchResult", "stop_reason", "PartitionIdentity", "partition_independence", "APPROVED_TEMPLATES", "OperationCandidate", "OperationCandidateReview", "review_candidate", "OperationTrigger", "TriggeredCandidate", "generate_candidates", "grade_candidate", "benefit_eligible", "Axis", "Case", "Decision", "Space", "Model", "Projection", "Record",
            "balance", "discover", "distinguish", "refine", "Field", "FieldPlan", "Schema", "hypotheses",
            "Question", "Reprojection", "Summary", "QuestionBank", "ThresholdBook", "ThresholdSpace",
            "Challenge", "Contrast", "Lantern", "Task", "Rule", "Limits", "Operator", "Premise", "PremiseRequirement",

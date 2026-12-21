@@ -171,7 +171,7 @@
 
 ### M0 · 基线冻结（已完成）
 
-基线提交为 `d51fbb3`，当前全套 586 项测试通过，compileall 和 git diff 检查通过。
+基线提交为 `d51fbb3`，当前全套 595 项测试通过，compileall 和 git diff 检查通过。
 
 ### M1 · 强化验证分区身份（已完成）
 
@@ -181,9 +181,9 @@
 
 `OperationCandidate` 与 `OperationCandidateReview` 已落地。候选只含数据字段，不含 callable；静态闸门检查批准模板、输入输出角色/单位、ratio/difference 同单位、完整 Principle、来源范围和多来源分区。`from_dict` 支持 JSON 回放，`review_candidate` 给出 accepted/rejected/duplicate 并用 signature 检测等价运算，全程不编译、不执行。新增 12 项测试。
 
-### M3 · 从结构矛盾触发候选运算
+### M3 · 从结构矛盾触发候选运算（已完成）
 
-由投影矛盾、共同前提缺口、关系沉睡和验证冲突触发候选生成。候选只能来自已批准的表达式模板和领域原理目录，先通过静态检查，再经过拟合、验证和测试。失败候选保留反例记录。
+`OperationTrigger` 限定五种缺口类型与各自允许的模板；`triggers_from_findings` / `triggers_from_reduction` 映射现有 reflection/contrast/conditions 缺口。`generate_candidates` 无触发不生成，只从登记 Principle 与批准模板产出并先过静态审查；`grade_candidate` 按 fit/validation/test/direction 分级，失败留 dormant 反例；`benefit_eligible` 要求 validated 且真实参与推导才计收益。新增 9 项测试。
 
 ### M4 · 候选运算接入动态骨架
 
@@ -203,4 +203,4 @@
 
 ## 五、当前下一步
 
-下一轮做 M3：从结构矛盾触发候选运算。候选必须来自已批准的模板和原理目录，先过静态闸门与独立分区检查，再进行拟合、验证和测试；失败候选保留为反例资产，不让候选直接改写正式答案。
+下一轮做 M4：候选运算接入动态骨架。只有 validated 候选能进入版本化规则目录，启用产生新领域版本，旧版本保持可回放；未验证候选不能被 Lantern.run 或条件执行层使用，撤回保留候选与失败反例。
