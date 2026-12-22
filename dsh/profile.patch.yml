@@ -1,8 +1,8 @@
 - insert:
     - id: lantern-projection
-      name: 'D:\探索\dsh\lantern-plugin.mjs'
+      name: ./lantern-plugin.mjs
       config:
-        root: 'D:\探索'
-        python: 'D:\探索\.venv\Scripts\python.exe'
+        root: !!js process.env.LANTERN_ROOT ?? null
+        python: !!js process.env.LANTERN_PYTHON ?? null
         maxTokens: 1024
         timeoutMs: 120000

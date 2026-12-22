@@ -3,28 +3,27 @@
 // any directory, and a bare "python" may be a WindowsApps stub. Both root and
 // python are explicit install configuration; missing values fail loudly with
 // instructions instead of silently running a broken interpreter.
-const DEFAULT_ROOT = process.env.LANTERN_ROOT || null
-const DEFAULT_PYTHON = process.env.LANTERN_PYTHON || null
 const DEFAULT_MAX_TOKENS = 1024
 const DEFAULT_GRACE_MS = 1000
 export const DEFAULT_TIMEOUT_MS = 120000
 const MAX_LINE_BYTES = 2 * 1024 * 1024
+const MAX_STDERR_CHARS = 4096
 
 export function configValue(config, key, fallback) {
   const value = config?.[key]
   return value === undefined || value === null || value === '' ? fallback : value
 }
 
-export function requirePythonConfig(config) {
-  const python = configValue(config, 'python', DEFAULT_PYTHON)
-  const root = configValue(config, 'root', DEFAULT_ROOT)
+export function requirePythonConfig(config, env = process.env) {
+  const python = configValue(config, 'python', env.LANTERN_PYTHON)
+  const root = configValue(config, 'root', env.LANTERN_ROOT)
   if (!python || !root) {
     const missing = [!python && 'python', !root && 'root'].filter(Boolean).join(' and ')
     throw new Error(
       `Lantern needs ${missing} in the bundle config. Set LANTERN_ROOT/LANTERN_PYTHON ` +
       'or put root/python in the profile patch: root is the Lantern checkout (or ' +
-      'a workspace where lantern is importable) and python is the interpreter with ' +
-      'the lantern package installed.',
+      'a workspace where lantern is importable) and python is the interpreter ' +
+      'that can import lantern from that directory.',
     )
   }
   return { python, root }
@@ -174,7 +173,7 @@ async function callCurrentModel(ctx, exec, request, config, route = null, signal
   return response
 }
 
-async function readJsonLine(state, stream) {
+async function readJsonLine(state) {
   while (true) {
     const newline = state.buffer.indexOf('\n')
     if (newline >= 0) {
@@ -185,26 +184,67 @@ async function readJsonLine(state, stream) {
     }
     const next = await state.iterator.next()
     if (next.done) throw new Error('Lantern host closed before returning a response')
-    const bytes = typeof next.value === 'string' ? next.value : new Uint8Array(next.value)
-    state.buffer += state.decoder.decode(bytes, { stream: true })
+    state.buffer += typeof next.value === 'string'
+      ? next.value
+      : state.decoder.decode(new Uint8Array(next.value), { stream: true })
     if (new TextEncoder().encode(state.buffer).byteLength > MAX_LINE_BYTES) {
       throw new Error('Lantern host response exceeds the size limit')
     }
   }
 }
 
-export async function runLocalOperation(ctx, exec, operation, request, config) {
-  // Local operations need no model bridge: they run entirely in the Python host.
+function hostFailure(error, child, outcome) {
+  const details = []
+  if (outcome.error) details.push(outcome.error.message)
+  if (outcome.signal) details.push(`signal ${outcome.signal}`)
+  if (outcome.exitCode) details.push(`exit code ${outcome.exitCode}`)
+  // DSH collects stderr separately from the piped JSON stream. Read the tail
+  // only after done settles, since Python may close stdout before stderr drains.
+  const stderr = child.collected?.stderr?.readFrom(0)
+  const text = stderr?.text.trim()
+  if (text) {
+    const truncated = stderr.lossy || text.length > MAX_STDERR_CHARS
+    details.push(`Python stderr${truncated ? ' (truncated)' : ''}:\n${text.slice(-MAX_STDERR_CHARS)}`)
+  }
+  if (!details.length) return error
+  return new Error([error.message, ...details].join('\n'), { cause: error })
+}
+
+async function exchange(child, initial, onModelRequest) {
+  if (!child.stdin || !child.stdout) throw new Error('Lantern host pipes were not created')
+  const state = {
+    buffer: '',
+    decoder: new TextDecoder(),
+    iterator: child.stdout[Symbol.asyncIterator](),
+  }
+  child.stdin.write(jsonLine({ id: `dsh-${Date.now()}`, ...initial }))
+  while (true) {
+    const record = await readJsonLine(state)
+    if (record?.type === 'model_request') {
+      if (!onModelRequest) throw new Error(`${initial.operation} unexpectedly requested a model call`)
+      const response = await onModelRequest(record.request)
+      child.stdin.write(jsonLine({ type: 'model_response', id: record.id, ok: true, response }))
+      continue
+    }
+    if (record?.ok !== true) {
+      const operation = onModelRequest ? 'projection' : initial.operation
+      throw new Error(record?.error?.message ?? `Lantern ${operation} failed`)
+    }
+    return record.response
+  }
+}
+
+async function runHost(ctx, exec, initial, config) {
   const { python, root } = requirePythonConfig(config)
+  const route = initial.provider === 'host' ? selectionFor(exec, config) : null
   const timeoutMs = Number(configValue(config, 'timeoutMs', DEFAULT_TIMEOUT_MS))
   const scope = operationScope(exec?.signal, timeoutMs)
-  let child
   try {
     const executable = await resolveInterpreter(ctx, python, scope.signal)
-    const argv = [executable, '-m', 'lantern.plugin_host', '--provider', 'none']
-    const stateDir = configValue(config, 'stateDir', null)
+    const argv = [executable, '-m', 'lantern.plugin_host', '--provider', initial.provider ?? 'none']
+    const stateDir = !route && configValue(config, 'stateDir', null)
     if (stateDir) argv.push('--state-dir', stateDir)
-    child = ctx.subprocess.spawn({
+    const child = ctx.subprocess.spawn({
       argv,
       cwd: root,
       stdio: {
@@ -215,88 +255,37 @@ export async function runLocalOperation(ctx, exec, operation, request, config) {
       graceMs: Number(configValue(config, 'graceMs', DEFAULT_GRACE_MS)),
       signal: scope.signal,
     })
-    if (!child.stdin || !child.stdout) throw new Error('Lantern host pipes were not created')
-    const state = {
-      buffer: '',
-      decoder: new TextDecoder(),
-      iterator: child.stdout[Symbol.asyncIterator](),
+    // A failed spawn can reject done or break stdin before stdout reaches EOF.
+    const done = child.done.catch(error => ({ error }))
+    let pipeError
+    child.stdin?.on?.('error', error => { pipeError = error })
+    const onModelRequest = route
+      ? request => callCurrentModel(ctx, exec, request, config, route, scope.signal)
+      : null
+    let failure
+    let response
+    try {
+      response = await exchange(child, initial, onModelRequest)
+    } catch (error) {
+      failure = error
+    } finally {
+      child.stdin?.end()
+      if (scope.signal.aborted) child.terminate()
     }
-    const initial = {
-      id: `dsh-${Date.now()}`,
-      operation,
-      request,
-    }
-    child.stdin.write(jsonLine(initial))
-    while (true) {
-      const record = await readJsonLine(state, child.stdout)
-      if (record?.type === 'model_request') {
-        throw new Error(`${operation} unexpectedly requested a model call`)
-      }
-      if (record?.ok !== true) {
-        throw new Error(record?.error?.message ?? `Lantern ${operation} failed`)
-      }
-      return record.response
-    }
+    const outcome = await done
+    scope.signal.throwIfAborted()
+    if (failure || pipeError) throw hostFailure(failure ?? pipeError, child, outcome)
+    if (outcome.error) throw outcome.error
+    return route ? { ...response, host_model: route } : response
   } finally {
-    child?.stdin?.end()
-    if (child && scope.signal.aborted) child.terminate()
-    if (child) await child.done.catch(() => undefined)
     scope.dispose()
   }
 }
 
-export async function runProjection(ctx, exec, args, config) {
-  const { python, root } = requirePythonConfig(config)
-  const timeoutMs = Number(configValue(config, 'timeoutMs', DEFAULT_TIMEOUT_MS))
-  const scope = operationScope(exec?.signal, timeoutMs)
-  let route
-  let child
-  try {
-    route = selectionFor(exec, config)
-    const executable = await resolveInterpreter(ctx, python, scope.signal)
-    child = ctx.subprocess.spawn({
-      argv: [executable, '-m', 'lantern.plugin_host', '--provider', 'host'],
-      cwd: root,
-      stdio: {
-        stdin: 'pipe',
-        stdout: 'pipe',
-        stderr: { maxBytes: 64 * 1024 },
-      },
-      graceMs: Number(configValue(config, 'graceMs', DEFAULT_GRACE_MS)),
-      signal: scope.signal,
-    })
-    if (!child.stdin || !child.stdout) throw new Error('Lantern host pipes were not created')
-    const state = {
-      buffer: '',
-      decoder: new TextDecoder(),
-      iterator: child.stdout[Symbol.asyncIterator](),
-    }
-    const initial = {
-      id: `dsh-${Date.now()}`,
-      operation: 'project',
-      provider: 'host',
-      request: args,
-    }
-    child.stdin.write(jsonLine(initial))
-    while (true) {
-      const record = await readJsonLine(state, child.stdout)
-      if (record?.type === 'model_request') {
-        const response = await callCurrentModel(ctx, exec, record.request, config, route, scope.signal)
-        child.stdin.write(jsonLine({ type: 'model_response', id: record.id, ok: true, response }))
-        continue
-      }
-      if (record?.ok !== true) {
-        throw new Error(record?.error?.message ?? 'Lantern projection failed')
-      }
-      return {
-        ...record.response,
-        host_model: route,
-      }
-    }
-  } finally {
-    child?.stdin?.end()
-    if (child && scope.signal.aborted) child.terminate()
-    if (child) await child.done.catch(() => undefined)
-    scope.dispose()
-  }
+export function runLocalOperation(ctx, exec, operation, request, config) {
+  return runHost(ctx, exec, { operation, request }, config)
+}
+
+export function runProjection(ctx, exec, args, config) {
+  return runHost(ctx, exec, { operation: 'project', provider: 'host', request: args }, config)
 }

@@ -243,13 +243,27 @@ test('a real table distinguishes a missing measurement from text in another reco
   assert.deepEqual(result.missing, ['fourth'])
 })
 
-test('installed DSH assembles Lantern guidance in the current tool scope', {
+test('installed DSH loads the portable profile patch and scopes Lantern guidance', {
   skip: !process.env.LANTERN_DSH_ROOT && 'set LANTERN_DSH_ROOT to a DSH installation to check assembly',
 }, async () => {
   const host = createRequire(resolve(process.env.LANTERN_DSH_ROOT, 'package.json'))
   const load = key => import(pathToFileURL(host.resolve(`@deepseek-ai/${key}`)))
   const { Context } = await load('cordis')
+  const { loadOverlayPatches } = await load('dsh-app-boot')
+  const { interpolate } = await load('cordis-plugin-loader')
   const { default: SystemPrompt, renderPrompt } = await load('dsh-system-prompt')
+  const readPatch = file => loadOverlayPatches('dsh', join(root, 'dsh', file))[0].insert[0]
+  const overlay = readPatch('profile.patch.yml')
+  assert.equal(overlay.name, new URL('../lantern-plugin.mjs', import.meta.url).href)
+  assert.deepEqual(overlay.config, readPatch('cordis.patch.yml').config)
+  const configFor = env => interpolate({ process: { env } }, overlay.config)
+  assert.equal(configFor({}).root, null)
+  assert.equal(configFor({}).python, null)
+  const python = process.env.LANTERN_TEST_PYTHON || process.env.LANTERN_PYTHON ||
+    (existsSync(venv) ? venv : 'python')
+  const config = configFor({ LANTERN_ROOT: root, LANTERN_PYTHON: python })
+  assert.equal(config.root, root)
+  assert.equal(config.python, python)
   const ctx = new Context()
   try {
     await ctx.plugin(SystemPrompt)
@@ -257,14 +271,11 @@ test('installed DSH assembles Lantern guidance in the current tool scope', {
     await ctx.plugin(await load('dsh-tool-executor-native'))
     await ctx.plugin((await load('dsh-llm')).default)
     await ctx.plugin((await load('dsh-subprocess-local')).default)
-    await ctx.plugin(await import('../lantern-plugin.mjs'), {
-      root, python: process.env.LANTERN_TEST_PYTHON || process.env.LANTERN_PYTHON ||
-        (existsSync(venv) ? venv : 'python'),
-    })
+    await ctx.plugin(await import(overlay.name), config)
     // The abstract subprocess service suffices for assembly but cannot
     // launch the Python reader. Check the installed provider as well.
-    const manifest = await ctx.tools.get('lantern_architecture').execute({ layers: ['kernel'] }, {})
-    assert.equal(manifest.manifest.layers[0].key, 'kernel')
+    const manifest = await ctx.tools.get('lantern_architecture').execute({ layers: ['foundation'] }, {})
+    assert.equal(manifest.manifest.layers[0].key, 'foundation')
     const assembled = await ctx.systemPrompt.assemble()
     assert.equal(assembled.sections.filter(s => s.name === 'tool:lantern').length, 1)
     assert.match(renderPrompt(assembled), /Brainstorm distinct/)
@@ -522,6 +533,55 @@ test('local operations forward the configured distill state directory', async ()
   assert.deepEqual(spawned[0].argv.slice(-2), ['--state-dir', join(root, '.lantern', 'test-state')])
 })
 
+test('local and projection tools report Python stderr after the host closes', async () => {
+  const registered = []
+  const providers = []
+  const error = "ModuleNotFoundError: No module named 'lantern'"
+  const ctx = {
+    tools: { register(tool) { registered.push(tool) } },
+    systemPrompt: systemPromptRuntime(),
+    subprocess: {
+      async resolveExecutable(command) { return command },
+      spawn(spec) {
+        assert.deepEqual(spec.stdio.stderr, { maxBytes: 64 * 1024 })
+        providers.push(spec.argv.at(-1))
+        let close
+        let settled = false
+        const done = new Promise(resolve => {
+          close = () => setImmediate(() => {
+            settled = true
+            resolve({ exitCode: 1, signal: null })
+          })
+        })
+        return {
+          stdin: { write() {}, end: close },
+          stdout: (async function *() {})(),
+          collected: { stderr: {
+            readFrom(offset) {
+              assert.equal(offset, 0)
+              assert.equal(settled, true)
+              return { text: 'old output' + 'x'.repeat(5000) + '\n' + error + '\r\n', lossy: false }
+            },
+          } },
+          done,
+        }
+      },
+    },
+  }
+  apply(ctx, { root, python: 'py', provider: 'mock', model: 'fixture' })
+  for (const name of ['lantern_architecture', 'lantern_project']) {
+    const tool = registered.find(t => t.name === name)
+    await assert.rejects(tool.execute({}, {}), failure => {
+      assert.match(failure.message, /exit code 1/)
+      assert.match(failure.message, /Python stderr \(truncated\)/)
+      assert.doesNotMatch(failure.message, /old output/)
+      assert.ok(failure.message.endsWith(error))
+      return true
+    })
+  }
+  assert.deepEqual(providers, ['none', 'host'])
+})
+
 test('local operations terminate the host when the plugin timeout expires', async () => {
   const registered = []
   const calls = []
@@ -535,7 +595,7 @@ test('local operations terminate the host when the plugin timeout expires', asyn
   await assert.rejects(
     () => registered.find((definition) => definition.name === 'lantern_architecture')
       .execute({}, { signal: new AbortController().signal }),
-    /Lantern host closed before returning a response/,
+    { name: 'TimeoutError', message: 'Lantern operation timed out after 5ms' },
   )
   assert.deepEqual(calls, ['terminate'])
 })
@@ -621,11 +681,14 @@ test('python resolution keeps a configured real path untouched', async () => {
   assert.equal(await resolveInterpreter(ctx, configured), configured)
 })
 
-test('python config is required and names the missing fields', () => {
-  assert.throws(() => requirePythonConfig({}), /python and root/)
-  assert.throws(() => requirePythonConfig({ python: 'py' }), /root/)
-  assert.throws(() => requirePythonConfig({ root: '/tmp' }), /python/)
-  assert.deepEqual(requirePythonConfig({ python: 'py', root: '/tmp' }),
+test('python config names missing fields and prefers profile values over the host environment', () => {
+  assert.throws(() => requirePythonConfig({}, {}), /python and root/)
+  assert.throws(() => requirePythonConfig({ python: 'py' }, {}), /needs root in/)
+  assert.throws(() => requirePythonConfig({ root: '/tmp' }, {}), /needs python in/)
+  const env = { LANTERN_ROOT: '/checkout', LANTERN_PYTHON: '/venv/bin/python' }
+  assert.deepEqual(requirePythonConfig({ root: null, python: null }, env),
+    { python: '/venv/bin/python', root: '/checkout' })
+  assert.deepEqual(requirePythonConfig({ python: 'py', root: '/tmp' }, env),
     { python: 'py', root: '/tmp' })
 })
 

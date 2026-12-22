@@ -20,11 +20,16 @@ dsh/
 
 入口文件负责注册。系统提示在 [guidance.mjs](../../dsh/lib/guidance.mjs)，八个操作及参数在 [tools.mjs](../../dsh/lib/tools.mjs)，模型选择与 Python 子进程通信在 [bridge.mjs](../../dsh/lib/bridge.mjs)。安装时需要保留整个 `lib/`。可以使用 `profile.patch.yml` 直接挂载本地插件完成验证。
 
+在源码根目录启动尚未安装此 bundle 的 headless profile 时，显式传入 Python 工作目录和解释器。
+
 ```powershell
-dsh --profile headless --patch D:\探索\dsh\profile.patch.yml
+$env:LANTERN_ROOT = (Resolve-Path .).Path
+$env:LANTERN_PYTHON = (Resolve-Path .\.venv\Scripts\python.exe).Path
+dsh --profile headless --patch ./dsh/profile.patch.yml "调用 lantern_architecture 查询 foundation 层"
 ```
 
-也可以在 DSH 插件管理器中安装本地目录 `D:\探索\dsh`。`cordis.patch.yml` 是同一个 bundle 的安装入口。
+也可以在 DSH 插件管理器中安装仓库下的 `dsh/` 目录。安装入口是 `cordis.patch.yml`。
+从快捷方式启动 Web 宿主时，可在[本机 profile](../../dsh/README.md#固定一个-web-profile-的配置)中设置这两个路径，让不同目录的子代理复用同一配置。
 
 ### 实时模型调用路径
 

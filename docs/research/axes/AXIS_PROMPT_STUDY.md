@@ -55,7 +55,7 @@
 
 ## 复现与真实模型验收
 
-在仓库根目录使用下列命令。第一条只预览题目。第二条指定 DSH 安装根目录，第三条运行本地测试。第四条会使用当前 DSH 的模型和会话配置，产生模型请求与宿主会话记录。跨机器运行前核对 [headless patch](../../../dsh/profile.patch.yml) 里的插件、工作区和解释器路径。
+在仓库根目录使用下列命令。第一条只预览题目。第二条指定 DSH 安装根目录，第三条运行本地测试。第四条会使用当前 DSH 的模型和会话配置，产生模型请求与宿主会话记录。研究脚本会把源码根目录和 `.venv` 解释器传给 [headless patch](../../../dsh/profile.patch.yml)。需要其他路径时请设置 `LANTERN_ROOT` 和 `LANTERN_PYTHON`。
 
 ```powershell
 node dsh/tests/axis-prompt-study.mjs

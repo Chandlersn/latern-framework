@@ -35,27 +35,60 @@ host，`lantern_project` 之外的七个工具不会触发模型调用。
 
 ## 安装到 DSH
 
-在 DSH 的插件管理器中安装本地目录 `D:\探索\dsh`。命令行安装可以使用
-`dsh plugin --profile <profile> add D:\探索\dsh`，安装器会读取
-`package.json` 的 bundle 声明并把 `lantern-dsh-plugin` 加入 profile。
-安装或配置生效后重启 DSH，或者在启用 HMR 的 profile 中重新加载 bundle。
+在 DSH 的插件管理器中安装仓库下的 `dsh/` 目录，或在仓库根目录运行
+`dsh plugin --profile web add ./dsh`。安装器会把 `lantern-dsh-plugin` 加入 Web profile。
+这个 npm bundle 不包含 Python 运行时和 Lantern 的 Python 源码。
 
-如果只想在本地 profile 做一次验证，可以使用仓库附带的
-`profile.patch.yml`，例如 `dsh --profile web --patch D:\探索\dsh\profile.patch.yml`。
-这个 patch 直接挂载本地插件文件，适合先验证工具注册和实时模型调用。
+主会话和子代理共享宿主加载的插件。每次启动 Python 时，插件用 `root` 作为工作目录，
+用 `python` 作为解释器。请为两者指定绝对路径，确保在该目录下能导入 `lantern.plugin_host`。
+源码安装可直接从仓库根目录导入。如果用 `python -m pip install .` 独立安装了包，
+`root` 也可选其他可访问的目录。Windows 上裸命令 `python` 可能指向 WindowsApps 占位符。
 
-`root` 与 `python` 是必填安装配置，不会从会话工作目录推断。复制到另一台机器时，
-把 bundle 配置中的 `root` 设为 Lantern 源码根目录（或可 import `lantern` 的工作目录），
-`python` 设为装有 `lantern` 包的解释器。也可设置 `LANTERN_ROOT` 和
-`LANTERN_PYTHON` 环境变量，让默认配置在 headless 启动中生效。两者缺任一项，工具会
-返回明确的安装错误并指出缺哪个字段，而不是在某个随机工作目录里静默启动失败。
+### 临时启动
 
-这个 npm bundle 不包含 Python 运行时，也不会替宿主安装依赖或写入凭据。两种安装方式：
-- 源码 checkout：`root` 指向仓库根目录，`python` 指向该仓库的虚拟环境解释器。
-- 独立安装：在仓库根目录执行 `python -m pip install .`，`python` 指向安装该包的解释器，
-  `root` 设为可访问的工作目录（此时包从解释器站点目录导入，不依赖 `root` 源码）。
-注意 `python` 必须是真正装有 `lantern` 的解释器；Windows 上 `python` 常指向
-WindowsApps 占位符，此时应显式指定解释器路径或 `py` 启动器对应的真实解释器。
+在包含 `.venv` 的源码根目录打开 PowerShell，设置变量后从**同一个终端**启动宿主。
+
+```powershell
+$env:LANTERN_ROOT = (Resolve-Path .).Path
+$env:LANTERN_PYTHON = (Resolve-Path .\.venv\Scripts\python.exe).Path
+& $env:LANTERN_PYTHON -c "import sys, lantern.plugin_host as h; print(sys.executable, h.__file__)"
+dsh web
+```
+
+若目标 profile 还没有安装 bundle，可将最后一行换成
+`dsh --profile web --patch ./dsh/profile.patch.yml`，直接加载补丁旁的入口文件。
+已安装 bundle 的 profile 无需再次插入插件。
+
+### 固定一个 Web profile 的配置
+
+从快捷方式启动 DSH 时，可在本机 `~/.dsh/profiles/web/cordis.patch.yml` 中按 ID 覆盖
+已安装的插件。将下面两个路径替换为本机值。DSH 会整体替换该行的 `config`，
+请一并保留已配置的 `stateDir` 等选项。这里填写的路径优先于环境变量。
+
+```yaml
+- id: lantern-projection
+  name: lantern-dsh-plugin
+  config:
+    root: '<Lantern 源码根目录的绝对路径>'
+    python: '<虚拟环境中 Python 解释器的绝对路径>'
+    maxTokens: 1024
+    timeoutMs: 120000
+```
+
+重启 DSH 宿主后，在另一个工作目录的子代理中调用
+`lantern_architecture({"layers":["foundation"]})`，确认 `manifest.layers[0].key` 为 `foundation`。
+`--dump-config` 显示重新读取的配置，不能证明正在运行的进程已加载新代码。
+仅在子代理终端设置环境变量也不会改变已启动宿主的环境。
+
+| 现象 | 检查项 |
+| --- | --- |
+| `Lantern needs …` | 在启动宿主的环境或本机 profile 中补齐指出的字段 |
+| `ModuleNotFoundError` | 在配置的 `root` 下用配置的 `python` 执行上面的导入检查 |
+| `TimeoutError` | 查看操作耗时和 `timeoutMs` |
+
+子进程异常关闭时，错误会附上可用的退出码或信号以及 Python stderr 的最后 4096 个字符。
+截断时保留末尾的异常信息。分享日志前请检查其中的本地路径或其他敏感内容。
+
 如果要启用跨会话 distill memory，可以在 bundle config 中增加 `stateDir`，并在
 调用 `lantern_distill` 时传入 `store_key`。后续会话使用同一个 `store_key` 和
 `restore: true` 读取并校验保存的状态。
@@ -92,7 +125,7 @@ $env:LANTERN_DSH_ROOT = 'D:\dsh'
 node --test "dsh/tests/*.test.mjs"
 ```
 
-也可以在 `dsh/` 中运行 `npm test`。测试覆盖真实 DSH 系统消息组装、工具范围、分来源的引文及缺失读数。[四题对照](../docs/research/axes/AXIS_PROMPT_STUDY.md)可以单独检查模型是否会自主选轴。运行 `node dsh/tests/axis-prompt-study.mjs` 仅预览题目，追加 `--live` 后才会通过当前模型在新会话中逐题执行。运行前核对 `profile.patch.yml` 中的本机路径。
+也可以在 `dsh/` 中运行 `npm test`。测试覆盖真实 DSH 系统消息组装、工具范围、分来源的引文及缺失读数。[四题对照](../docs/research/axes/AXIS_PROMPT_STUDY.md)可以单独检查模型是否会自主选轴。运行 `node dsh/tests/axis-prompt-study.mjs` 仅预览题目，追加 `--live` 后才会通过当前模型在新会话中逐题执行。研究脚本会显式传入源码根目录和其下的 `.venv` 解释器，也可用上述两个环境变量覆盖。
 
 [首轮复核](../docs/research/axes/AXIS_SELECTION.md)分开记录漏问、重复提问和引错材料。可先导出只含问题和来源名的标注表，再按标注与真实读取逐项对照。评分逻辑在仓库的 `studies/`，由 `tests/` 中的命令调用，不随插件加载。
 

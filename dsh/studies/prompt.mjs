@@ -104,16 +104,21 @@ export function live(id, task, originals, capture = false) {
   const root = fileURLToPath(new URL('../../', import.meta.url))
   const bin = resolve(process.env.LANTERN_DSH_ROOT ?? '', 'node_modules/@deepseek-ai/dsh/lib/bin.js')
   if (!existsSync(bin)) throw new Error('Set LANTERN_DSH_ROOT to a DSH installation')
+  // This study runs from a known checkout. Pass its paths to the headless
+  // profile explicitly, even when the caller launched the study elsewhere.
+  const env = { ...process.env }
+  env.LANTERN_ROOT ||= root
+  const venv = resolve(env.LANTERN_ROOT, '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python')
+  if (!env.LANTERN_PYTHON && existsSync(venv)) env.LANTERN_PYTHON = venv
+  if (!env.LANTERN_PYTHON) throw new Error('Set LANTERN_PYTHON to the Python interpreter for this study')
   const launch = patch => spawnSync(process.execPath, [
     bin, '--profile', 'headless', '--patch', resolve(root, 'dsh/profile.patch.yml'),
     ...(patch ? ['--patch', patch] : []),
     '--json', '--permission-mode', 'read-only', task.join('\n'),
   ], {
     cwd: root, encoding: 'utf8', timeout: 180000, maxBuffer: 8 * 1024 * 1024, windowsHide: true,
-    ...(patch ? {
-      stdio: ['ignore', 'pipe', 'pipe', 'pipe'],
-      env: { ...process.env, LANTERN_STUDY_PROJECTION_PIPE: '3' },
-    } : {}),
+    env: patch ? { ...env, LANTERN_STUDY_PROJECTION_PIPE: '3' } : env,
+    ...(patch ? { stdio: ['ignore', 'pipe', 'pipe', 'pipe'] } : {}),
   })
   const child = capture ? withProjectionLog(launch) : launch()
   const events = []
