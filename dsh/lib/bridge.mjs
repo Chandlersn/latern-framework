@@ -21,9 +21,17 @@ export function configValue(config, key, fallback) {
 const WINDOWS_STUB = /[\\/]WindowsApps[\\/]python(?:3)?\.exe$/i
 
 export async function resolveInterpreter(ctx, python, signal) {
-  const executable = await ctx.subprocess.resolveExecutable(python, undefined, signal)
-  if (!WINDOWS_STUB.test(executable)) return executable
+  // The host may resolve a WindowsApps stub to a path, or reject it outright as
+  // "not found on PATH". Treat both as a failed primary candidate.
+  let primaryError = null
+  try {
+    const executable = await ctx.subprocess.resolveExecutable(python, undefined, signal)
+    if (!WINDOWS_STUB.test(executable)) return executable
+  } catch (error) {
+    primaryError = error
+  }
   for (const candidate of ['py', 'python3']) {
+    if (candidate === python) continue
     try {
       const resolved = await ctx.subprocess.resolveExecutable(candidate, undefined, signal)
       if (resolved && !WINDOWS_STUB.test(resolved)) return resolved
@@ -31,7 +39,10 @@ export async function resolveInterpreter(ctx, python, signal) {
       // Candidate not available; try the next one.
     }
   }
-  throw new Error(`Lantern requires a real Python interpreter; resolved "${python}" to the WindowsApps stub`)
+  throw new Error(
+    `Lantern requires a real Python interpreter; "${python}" was unusable` +
+    (primaryError ? ` (${primaryError.message})` : ' (WindowsApps stub)'),
+  )
 }
 
 function selectionFor(exec, config) {

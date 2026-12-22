@@ -592,6 +592,22 @@ test('python resolution falls back from WindowsApps stub to the real launcher', 
   assert.deepEqual(seen, ['python', 'py'])
 })
 
+test('python resolution recovers when primary resolution throws not-found', async () => {
+  const launcher = 'C:\\Users\\lyq\\AppData\\Local\\Programs\\Python\\Launcher\\py.exe'
+  const seen = []
+  const ctx = {
+    subprocess: {
+      async resolveExecutable(command) {
+        seen.push(command)
+        if (command === 'python') throw new Error('command "python" was not found on PATH')
+        return launcher
+      },
+    },
+  }
+  assert.equal(await resolveInterpreter(ctx, 'python'), launcher)
+  assert.deepEqual(seen, ['python', 'py'])
+})
+
 test('python resolution keeps a configured real path untouched', async () => {
   const configured = join(root, '.venv', 'Scripts', 'python.exe')
   const ctx = {
@@ -603,5 +619,16 @@ test('python resolution keeps a configured real path untouched', async () => {
     },
   }
   assert.equal(await resolveInterpreter(ctx, configured), configured)
+})
+
+test('python resolution reports all candidates failing', async () => {
+  const ctx = {
+    subprocess: {
+      async resolveExecutable() {
+        throw new Error('not found')
+      },
+    },
+  }
+  await assert.rejects(() => resolveInterpreter(ctx, 'python'), /real Python interpreter/)
 })
 
