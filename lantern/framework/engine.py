@@ -7,7 +7,7 @@ from .bindings import Domain, synthesize
 from .contracts import (Cycle, Limits, Memory, Observation, Plan, Proposal, Result, Review,
                         Rule, Step, Task, frozen, name, same)
 from .retention import checked_steps, restore, select, stages
-from .reflection import expand, reflect
+from .reasoning.reflection import expand, reflect
 from .routes import audit_routes, choose_paths, outstanding, routes_for
 
 
@@ -135,7 +135,7 @@ class Lantern:
 
     def diagnose(self, result, premise, *, origins=None):
         """Withhold one premise from an existing audit without executing the domain."""
-        from .premises import diagnose, unknown_observations
+        from .reasoning.premises import diagnose, unknown_observations
         if (not isinstance(result, Result) or result.version != self.version
                 or result.task is None or result.conflict or result.status not in
                 ("resolved", "needs_confirmation", "needs_evidence", "no_candidate")):
@@ -165,20 +165,20 @@ class Lantern:
 
     def session(self, facts=None, *, reader=None, proposer=None, bind=None):
         """Share raw observations across questions for one subject and revision."""
-        from .session import InquirySession
+        from .reasoning.session import InquirySession
         return InquirySession(self, facts, reader=reader, proposer=proposer, bind=bind)
 
     def evolve(self, task, facts=None, *, reader=None, proposer=None, bind=None,
                limits=Limits(), max_trials=8, max_new_axes=None, simplify=False,
                strategy="greedy", answer_loss=0):
         """Grow greedily, compare initial unions, or revisit branches after each gain."""
-        from .evolution import evolve
+        from .reasoning.evolution import evolve
         return evolve(self, task, facts, reader, proposer, bind, limits, max_trials, max_new_axes,
                       simplify, strategy, answer_loss)
 
     def simplify(self, task, facts=None, *, reader=None, proposer=None, limits=Limits()):
         """Find a reversible, independently replayed structure for this task."""
-        from .reduction import simplify
+        from .reasoning.reduction import simplify
         return simplify(self, task, facts, reader, proposer, limits)
 
 

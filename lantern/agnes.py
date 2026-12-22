@@ -6,7 +6,7 @@ import sys
 
 from .framework import (AgnesClient, AgnesError, AgentRuntime, AgentTask, Axis, Lantern,
                         Limits, Principle, ReadOnlyToolRegistry, Rule, Task)
-from .framework.agnes import BASE_URL, save_key
+from .framework.providers.agnes import BASE_URL, save_key
 
 
 def check(client):

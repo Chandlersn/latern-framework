@@ -30,15 +30,15 @@ from .architecture import architecture_manifest
 from .core import Axis
 from .discovery import Projection
 from .theory import Principle
-from .framework.axis_quality import AxisFeedback, AxisQualityPolicy, AxisQualityStore
-from .framework.conditions import (ConditionCandidate, calibrate_candidate,
+from .framework.agents.axis_quality import AxisFeedback, AxisQualityPolicy, AxisQualityStore
+from .framework.evaluation.conditions import (ConditionCandidate, calibrate_candidate,
                                    plan_conditions, reduce_conditions)
-from .framework.operation_candidates import OperationCandidate, review_candidate
+from .framework.operations.operation_candidates import OperationCandidate, review_candidate
 from .framework import (AgentState, AgnesClient, EvidenceIndex, InquirySession,
                         JsonStateStore, Lantern, PartitionIdentity, ProjectionPlugin,
                         ProjectionRequest, Recut, RiskTable, Task)
-from .framework.relations import contrast, direction_margin
-from .framework.agent_contracts import AxisSpec
+from .framework.evaluation.relations import contrast, direction_margin
+from .framework.agents.agent_contracts import AxisSpec
 from .framework.contracts import fingerprint
 
 

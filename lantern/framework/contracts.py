@@ -642,9 +642,9 @@ class SearchResult(Exportable):
     @classmethod
     def of(cls, value):
         """Project any supported module result. Returns None for other values."""
-        from .interaction import InteractionReport
-        from .conditions import ConditionReduction, ConditionPlan
-        from .budget import ReviewPlan
+        from .evaluation.interaction import InteractionReport
+        from .evaluation.conditions import ConditionReduction, ConditionPlan
+        from .evaluation.budget import ReviewPlan
         if isinstance(value, InteractionReport):
             return cls(value.status, stop_reason(value.status), "interaction",
                        candidates=value.candidates, spent=value.spent,

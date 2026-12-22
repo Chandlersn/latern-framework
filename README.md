@@ -1,5 +1,7 @@
 # Lantern 灯笼框架
 
+[理论原文](docs/theory/FOUNDATIONS.md) · [快速运行](#从-cli-观察运行时) · [接入 DSH](dsh/README.md) · [文档导航](docs/README.md) · [代码目录](lantern/README.md#代码目录) · [当前研究](docs/research/axes/EVIDENCE_RECOVERY.md) · [路线图](docs/project/ROADMAP.md)
+
 Lantern 的核心问题是
 
 > 面对一个复杂主题，应该从哪些角度观察，怎样让不同角度互相校验，并用尽量少的观察保留足够可靠的结论？
@@ -7,6 +9,10 @@ Lantern 的核心问题是
 它把这个问题实现成一个可审计的多维投影框架。Agent 负责行动和工具调用，Lantern 负责选择表示问题的轴、组织证据、发现轴之间的关系、验证候选维度，再把结果压缩成可以回到原始证据的最小结构。
 
 ## 先理解理论，再看代码
+
+> 我发现，各科目分类框架所呈现的知识系统就像一个灯笼一般！
+
+每门学科的学习路径像灯笼的一根骨架。越往深处走，专业分工越细。面对共同的难题，这些路径又可能重新汇聚。把问题放在灯芯上，沿途习得的知识就成了观察同一件事的不同角度。[《灯笼投影理论》](docs/theory/FOUNDATIONS.md)从这个直觉写到 Agent 怎样选轴、交叉验证和收拢判断。
 
 传统 Agent loop 通常围绕行动轨迹组织。
 
@@ -45,11 +51,13 @@ Agent loop 决定下一步做什么，Lantern loop 决定当前问题应该如�
 - **灯罩**是预算、权限、来源范围、验证条件和停止规则。它限制光线的有效范围。
 - **收拢**是经过验证和精简后，用较少轴保留原结论的过程。
 
-哲学表述中的第二种无，在工程上对应一种最小充分表示。复杂信息被折叠为少数可验证的变量和关系，同时保留展开到原始观察的路径。这里是可检验的设计目标，不是对宇宙本体的证明。
+提出者用第二个“无”形容复杂知识融会贯通后，最简与最杂可以同时存在的认知状态。工程上从中取出一个可检验的目标，让当前判断尽量简洁，同时保留回到原始材料、重新展开关系的路径。
 
 ## 维度怎样产生
 
-Lantern 不把模型随口生成的主题词直接当作新维度。一个候选维度至少要有下面的来源。
+**先问这次要判断什么，再决定从哪些角度观察。** 在 DSH 里，[系统提示词](dsh/README.md#从用户问题生成第一批轴)引导宿主从问题提出可核查的追问，合并重复读数，保留可能改变判断的证据。插件把选中的问题作为本次投影的观察轴。换一个目标，同一份材料也可以生成不同的初始骨架。
+
+当临时观察需要发展成可复用的推导关系时，候选维度还需满足以下条件。
 
 1. 已登记的学科原则或运算关系。
 2. 同一对象、过程或材料版本上的可对齐观察。
@@ -215,7 +223,7 @@ Lantern 不取代行动 loop。它提供的是行动 loop 通常没有显式表�
 
 CLI 提供只读 workspace 工具、本地确定性投影和 Agnes 结构化模型投影。模型调用前需要设置 `AGNES_API_KEY`，或者在 Windows 终端运行 `python -m lantern.agnes configure`。模型只读取显式文档并返回结构化观察，结果仍经过 Lantern 核查。审批记录会保存供审计，跨进程恢复默认重新授权。保存 bundle 的命令会在安全边界卸载活动模块。
 
-Lantern 也可以作为投影插件装载到现有 Agent。宿主 Agent 提供任务、材料、模型和权限，插件返回带证据链、核查结果和可回放 bundle 的结构化响应。详见 [Projection Plugin 接入文档](lantern/PLUGIN.md)。
+Lantern 也可以作为投影插件装载到现有 Agent。宿主 Agent 提供任务、材料、模型和权限，插件返回带证据链、核查结果和可回放 bundle 的结构化响应。详见 [Projection Plugin 接入文档](docs/guides/PLUGIN.md)。
 
 ## 模型在框架中的位置
 
@@ -230,16 +238,17 @@ Lantern 也可以作为投影插件装载到现有 Agent。宿主 Agent 提供�
     git diff --check
 
 - [框架与 Agent 详细接入指南](lantern/README.md)
-- [架构与模块规范](lantern/ARCHITECTURE.md)
-- [从哲学到工程应用](lantern/PHILOSOPHY_TO_ENGINEERING.md)
-- [理论实验与交叉关系](lantern/THEORY.md)
-- [设计与接入指南](lantern/FRAMEWORK.md)
-- [Agent 知识库架构](lantern/AGENT_KNOWLEDGE_ARCHITECTURE.md)
-- [Agent 投影桥](lantern/AGENT_PROJECTION_BRIDGE.md)
-- [DSH 自动插拔接入](lantern/DSH_INTEGRATION.md)
+- [架构与模块规范](docs/design/ARCHITECTURE.md)
+- [从哲学到工程应用](docs/design/PHILOSOPHY_TO_ENGINEERING.md)
+- [理论实验与交叉关系](docs/research/experiments/THEORY.md)
+- [设计与接入指南](docs/guides/FRAMEWORK.md)
+- [投影如何递归组合](docs/research/projection/PROJECTION_COMPOSITION.md) · [选问成本的数学论证](docs/research/projection/PROJECTION_COST.md) · [分层复核实测](docs/research/projection/COMPOSITION_STUDY.md)
+- [Agent 知识库架构](docs/design/AGENT_KNOWLEDGE_ARCHITECTURE.md)
+- [Agent 投影桥](docs/design/AGENT_PROJECTION_BRIDGE.md)
+- [DSH 自动插拔接入](docs/guides/DSH_INTEGRATION.md)
 - [DeepSeek Harness 可链接插件](dsh/README.md)
-- [通用 Agent 路线](lantern/GENERAL_AGENT_ROADMAP.md)
-- [系统自审与迭代计划](lantern/SYSTEM_AUDIT.md)
+- [通用 Agent 路线](docs/project/GENERAL_AGENT_ROADMAP.md)
+- [系统自审与迭代计划](docs/project/SYSTEM_AUDIT.md)
 
 ## 当前边界
 

@@ -4,31 +4,31 @@
 
 ## Dry_Bean_Dataset.arff
 
-Koklu, M. and Ozkan, I. A. (2020). [Dry Bean](https://doi.org/10.24432/C50S4B). UCI Machine Learning Repository. [数据说明](https://archive.ics.uci.edu/dataset/602/dry+bean+dataset) · [原始压缩包](https://archive.ics.uci.edu/static/public/602/dry+bean+dataset.zip) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。13,611 条记录，使用 16 个形态输入和末列豆类名称。按[条件精简检验约定](../CONDITIONS_PROTOCOL.md)在内存中划分。
+Koklu, M. and Ozkan, I. A. (2020). [Dry Bean](https://doi.org/10.24432/C50S4B). UCI Machine Learning Repository. [数据说明](https://archive.ics.uci.edu/dataset/602/dry+bean+dataset) · [原始压缩包](https://archive.ics.uci.edu/static/public/602/dry+bean+dataset.zip) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。13,611 条记录，使用 16 个形态输入和末列豆类名称。按[条件精简检验约定](../studies/protocols/CONDITIONS_PROTOCOL.md)在内存中划分。
 
 `b2a4a76a2aedfb8ed415adfc1bfc70b5f202cb00cb72e500766e364c14834014`
 
 ## winequality-white.csv
 
-Cortez, P., Cerdeira, A., Almeida, F., Matos, T., and Reis, J. (2009). [Wine Quality](https://doi.org/10.24432/C56S3T). UCI Machine Learning Repository. [数据说明](https://archive.ics.uci.edu/dataset/186/wine+quality) · [原始压缩包](https://archive.ics.uci.edu/static/public/186/wine+quality.zip) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。4,898 条白葡萄酒记录，使用 11 个数值输入和质量评分。按[同一约定](../CONDITIONS_PROTOCOL.md)在内存中划分。
+Cortez, P., Cerdeira, A., Almeida, F., Matos, T., and Reis, J. (2009). [Wine Quality](https://doi.org/10.24432/C56S3T). UCI Machine Learning Repository. [数据说明](https://archive.ics.uci.edu/dataset/186/wine+quality) · [原始压缩包](https://archive.ics.uci.edu/static/public/186/wine+quality.zip) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。4,898 条白葡萄酒记录，使用 11 个数值输入和质量评分。按[同一约定](../studies/protocols/CONDITIONS_PROTOCOL.md)在内存中划分。
 
 `76c3f809815c17c07212622f776311faeb31e87610d52c26d87d6e361b169836`
 
 ## HTRU_2.csv
 
-Lyon, R. (2015). [HTRU2](https://doi.org/10.24432/C5DK6R). UCI Machine Learning Repository. [数据说明](https://archive.ics.uci.edu/dataset/372/htru2) · [原始压缩包](https://archive.ics.uci.edu/static/public/372/htru2.zip) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。17,898 条脉冲星候选记录，使用 8 个输入和末列类别。按[递归检验约定](../RECURSION_PROTOCOL.md)在内存中划分。
+Lyon, R. (2015). [HTRU2](https://doi.org/10.24432/C5DK6R). UCI Machine Learning Repository. [数据说明](https://archive.ics.uci.edu/dataset/372/htru2) · [原始压缩包](https://archive.ics.uci.edu/static/public/372/htru2.zip) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。17,898 条脉冲星候选记录，使用 8 个输入和末列类别。按[递归检验约定](../studies/protocols/RECURSION_PROTOCOL.md)在内存中划分。
 
 `b13b4d8929e96ecd196e464c1c8a454c3ac2ffa631015f6388957531a9923f59`
 
 ## Rice_Cammeo_Osmancik.arff
 
-[Rice (Cammeo and Osmancik)](https://doi.org/10.24432/C5MW4Z). (2019). UCI Machine Learning Repository. [数据说明](https://archive.ics.uci.edu/dataset/545/rice+cammeo+and+osmancik) · [原始压缩包](https://archive.ics.uci.edu/static/public/545/rice+cammeo+and+osmancik.zip) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。读取 `@DATA` 后的 3,810 条记录，使用 7 个形态输入和末列类别。按[同一约定](../RECURSION_PROTOCOL.md)在内存中划分。
+[Rice (Cammeo and Osmancik)](https://doi.org/10.24432/C5MW4Z). (2019). UCI Machine Learning Repository. [数据说明](https://archive.ics.uci.edu/dataset/545/rice+cammeo+and+osmancik) · [原始压缩包](https://archive.ics.uci.edu/static/public/545/rice+cammeo+and+osmancik.zip) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。读取 `@DATA` 后的 3,810 条记录，使用 7 个形态输入和末列类别。按[同一约定](../studies/protocols/RECURSION_PROTOCOL.md)在内存中划分。
 
 `1af97883100c89de2ea2972f7a28d428f4f1c14711a61defc0b0569e9eb65665`
 
 ## magic04.data
 
-Bock, R. (2004). [MAGIC Gamma Telescope](https://doi.org/10.24432/C52C8B). UCI Machine Learning Repository. [数据说明](https://archive.ics.uci.edu/dataset/159/magic+gamma+telescope) · [原始压缩包](https://archive.ics.uci.edu/static/public/159/magic+gamma+telescope.zip) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。保留模拟观测的 10 个数值字段与最后一列标签。按[交互检验约定](../INTERACTION_PROTOCOL.md)在内存去重和划分。
+Bock, R. (2004). [MAGIC Gamma Telescope](https://doi.org/10.24432/C52C8B). UCI Machine Learning Repository. [数据说明](https://archive.ics.uci.edu/dataset/159/magic+gamma+telescope) · [原始压缩包](https://archive.ics.uci.edu/static/public/159/magic+gamma+telescope.zip) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。保留模拟观测的 10 个数值字段与最后一列标签。按[交互检验约定](../studies/protocols/INTERACTION_PROTOCOL.md)在内存去重和划分。
 
 `e9314b7ebd4b4b59a3b3d65f7316663963777b16a46786877651dbbaa640b36a`
 
@@ -41,13 +41,13 @@ Alpaydin, E. & Alimoglu, F. (1996). [Pen-Based Recognition of Handwritten Digits
 
 ## data_banknote_authentication.txt
 
-Lohweg, V. (2012). [Banknote Authentication](https://doi.org/10.24432/C55P57). UCI Machine Learning Repository. [数据说明](https://archive.ics.uci.edu/dataset/267/banknote+authentication) · [原始压缩包](https://archive.ics.uci.edu/static/public/267/banknote+authentication.zip) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。保留四项数值特征与末列标签。按[多数票的检验约定](../MAJORITY_PROTOCOL.md)在内存去重并划分。
+Lohweg, V. (2012). [Banknote Authentication](https://doi.org/10.24432/C55P57). UCI Machine Learning Repository. [数据说明](https://archive.ics.uci.edu/dataset/267/banknote+authentication) · [原始压缩包](https://archive.ics.uci.edu/static/public/267/banknote+authentication.zip) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。保留四项数值特征与末列标签。按[多数票的检验约定](../studies/protocols/MAJORITY_PROTOCOL.md)在内存去重并划分。
 
 `d0539aaed2139ba7a587b3e34fb345ce503ff7d5d33dbf9912d8e195ce425cb9`
 
 ## sensor_readings_24.data
 
-Freire, A., Veloso, M., & Barreto, G. (2009). [Wall-Following Robot Navigation Data](https://doi.org/10.24432/C57C8W). UCI Machine Learning Repository. [数据说明](https://archive.ics.uci.edu/dataset/194/wall+following+robot+navigation+data) · [原始压缩包](https://archive.ics.uci.edu/static/public/194/wall+following+robot+navigation+data.zip) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。保留原始 24 个传感器文件，最后一列为行动类别。按[复查预算的检验约定](../BUDGET_PROTOCOL.md)去重和划分。
+Freire, A., Veloso, M., & Barreto, G. (2009). [Wall-Following Robot Navigation Data](https://doi.org/10.24432/C57C8W). UCI Machine Learning Repository. [数据说明](https://archive.ics.uci.edu/dataset/194/wall+following+robot+navigation+data) · [原始压缩包](https://archive.ics.uci.edu/static/public/194/wall+following+robot+navigation+data.zip) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。保留原始 24 个传感器文件，最后一列为行动类别。按[复查预算的检验约定](../studies/protocols/BUDGET_PROTOCOL.md)去重和划分。
 
 `6e9728dedef8b35e31ba0be11aea85aa53bd248ab33652777df81b95a4cc8c00`
 

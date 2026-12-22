@@ -1,0 +1,24 @@
+{
+  "complete": {
+    "receipt": ["known",132,"desk","R17 计划 144 册，实际签收 132 册。"],
+    "scan": ["known",132,"review","R17 去重后有效条码 132 个"],
+    "boxes": ["known",11,"seal","R17 最终签收整箱 11 箱"],
+    "rows": ["known",4,"form","R17 新表每页可填 4 行"]
+  },
+  "missing": {
+    "receipt": ["known",132,"desk","R17 计划 144 册，实际签收 132 册。"],
+    "scan": ["known",132,"review","R17 去重后有效条码 132 个"],
+    "boxes": ["known",11,"seal","R17 最终签收整箱 11 箱，另有 1 箱未发出。"],
+    "rows": ["unknown",null,null,null]
+  },
+  "conflict": {
+    "receipt": ["known",132,"desk","R17 计划 144 册，实际签收 132 册"],
+    "scan": ["known",120,"review","复核组独立扫描记录。R17 去重后有效条码 120 个。"]
+  },
+  "desk-correction": {
+    "receipt": ["known",120,"desk","R17 计划 144 册，实际签收 120 册。"]
+  },
+  "split": {
+    "total": ["known",11,"seal","R17 东区签收 6 箱，西区签收 5 箱，最终签收合计 11 箱。"]
+  }
+}

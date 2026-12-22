@@ -2,9 +2,9 @@
 
 from dataclasses import replace
 
-from .. import Field, Premise, PremiseRequirement, Record, Schema
-from ..feedback_study import domain as feedback_domain
-from ..framework import (Axis, Lantern, Observation, Operator, Principle, Rule, Task)
+from lantern import Field, Premise, PremiseRequirement, Record, Schema
+from lantern.studies.feedback_study import domain as feedback_domain
+from lantern.framework import (Axis, Lantern, Observation, Operator, Principle, Rule, Task)
 
 
 BASIS = Principle("unit", "测试约定", "只检查回调约定", "同一对象",

@@ -2,7 +2,28 @@
 
 本文件从工程接口解释灯笼理论。根目录 README 先说明框架为什么存在，以及它与常见 Agent loop 的差异。本文件继续说明这些概念如何落到领域对象、投影过程、Agent Runtime 和 DSH 生命周期。
 
+## 代码目录
+
+对外接口由 [lantern](./__init__.py) 和 [lantern.framework](framework/__init__.py) 导出。下面的路径均相对于 `lantern/`。具体接口和证明见[文档导航](../docs/README.md)。
+
+| 位置 | 职责 | 测试分组 |
+| --- | --- | --- |
+| [cli.py](cli.py) · [plugin_host.py](plugin_host.py) | 终端和 JSON Lines 宿主 | `tests/integration/` |
+| [framework/engine.py](framework/engine.py) · [contracts.py](framework/contracts.py) | 投影、契约、路径和回放 | `tests/kernel/` |
+| `framework/reasoning/` | 前提、质疑、演化与精简 | `tests/reasoning/` |
+| `framework/projection/` | 投影表、决策图、网络与选问 | `tests/projection/` |
+| `framework/evaluation/` | 关系、预算、条件与实验计分 | `tests/evaluation/` |
+| `framework/operations/` | 提议、试用、激活与撤回 | `tests/operations/` |
+| `framework/agents/` | 模块、权限、证据、协作和状态 | `tests/agents/` |
+| [framework/plugin.py](framework/plugin.py) · `framework/providers/` | 插件 API 和模型适配 | `tests/integration/` |
+| `discrete/` | 有限情形推理与[阈值](discrete/threshold.py) | `tests/discrete/` |
+| [studies/](studies/README.md) · `examples/` · `data/` | 实验、示例和原件 | `tests/studies/` 及相应领域测试 |
+
+从仓库根目录运行 `python -m unittest discover -s lantern/tests -t .`，只测单组时将起点改为对应子目录，例如 `-s lantern/tests/projection`。
+
 ## 一、灯笼理论的工程翻译
+
+先读[灯笼投影理论](../docs/theory/FOUNDATIONS.md)可以了解为何这样定义投影、交叉、充分性和休眠。
 
 Lantern 把一个信息点放到灯芯位置，把可观察问题组织成骨架，把同一材料在不同轴上的结果视为投影。
 
@@ -22,8 +43,8 @@ Lantern 把一个信息点放到灯芯位置，把可观察问题组织成骨架
 
 1. 同一对象或过程的多个投影可以在联合记录上交叉。
 2. 交叉结果可以产生关系候选，但关系必须有学科依据和可反驳条件。
-3. 新维度只能来自已有观察、已登记规则和明确的缺口。
-4. 精简后的结构必须从原始观察重新推导。
+3. 初始观察轴可由宿主[根据问题提出](../dsh/README.md#从用户问题生成第一批轴)。旧读数容许相反解释时，可以[从预测分歧推出新的观察条件](../docs/research/axes/AXIS_GROWTH.md)。新增推导规则需要可核查的观察、已登记原则和明确缺口。
+4. 精简后的结构必须从原始观察重新推导。[首轮选轴判据](../docs/research/axes/AXIS_SELECTION.md)检查精简后还能否区分会改变判断的情形。如果使用范围扩大，需要重新检查。
 5. 一个不活跃的轴可以休眠，保留来源和版本，等待新的问题唤醒。
 
 这些公设限制了发散方向。模型可以提出候选，验证层决定候选能否进入正式结构。
@@ -214,17 +235,18 @@ DynamicModuleManager 实现 DSH 风格的能力生命周期。
     uv run --no-project python -m unittest discover -s lantern/tests -t . -p "test_*.py" -q
     python -m compileall -q lantern
 
-- [从哲学到工程应用](PHILOSOPHY_TO_ENGINEERING.md)
-- [Projection Plugin 接入](PLUGIN.md)
-- [架构与模块规范](ARCHITECTURE.md)
-- [理论实验与交叉关系](THEORY.md)
-- [设计与接入指南](FRAMEWORK.md)
-- [Agent 知识库架构](AGENT_KNOWLEDGE_ARCHITECTURE.md)
-- [Agent 投影桥](AGENT_PROJECTION_BRIDGE.md)
-- [DSH 自动插拔接入](DSH_INTEGRATION.md)
+- [从哲学到工程应用](../docs/design/PHILOSOPHY_TO_ENGINEERING.md)
+- [Projection Plugin 接入](../docs/guides/PLUGIN.md)
+- [架构与模块规范](../docs/design/ARCHITECTURE.md)
+- [理论实验与交叉关系](../docs/research/experiments/THEORY.md)
+- [设计与接入指南](../docs/guides/FRAMEWORK.md)
+- [投影如何递归组合](../docs/research/projection/PROJECTION_COMPOSITION.md) · [选问成本的数学论证](../docs/research/projection/PROJECTION_COST.md) · [分层复核实测](../docs/research/projection/COMPOSITION_STUDY.md)
+- [Agent 知识库架构](../docs/design/AGENT_KNOWLEDGE_ARCHITECTURE.md)
+- [Agent 投影桥](../docs/design/AGENT_PROJECTION_BRIDGE.md)
+- [DSH 自动插拔接入](../docs/guides/DSH_INTEGRATION.md)
 - [DeepSeek Harness 可链接插件](../dsh/README.md)
-- [通用 Agent 路线](GENERAL_AGENT_ROADMAP.md)
-- [系统自审与迭代计划](SYSTEM_AUDIT.md)
-- [下一步路线](ROADMAP.md)
+- [通用 Agent 路线](../docs/project/GENERAL_AGENT_ROADMAP.md)
+- [系统自审与迭代计划](../docs/project/SYSTEM_AUDIT.md)
+- [下一步路线](../docs/project/ROADMAP.md)
 
 当前实现提供可复算的投影内核、只读 Agent Runtime、动态能力生命周期、审批边界和本地状态恢复。写工具、外部身份验证、多 Agent 调度、轴质量自动学习和固定数据集评估仍需要独立协议和实验。

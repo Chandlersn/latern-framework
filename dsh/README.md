@@ -4,6 +4,19 @@
 `lantern-dsh-plugin`，bundle 行 ID 是 `lantern-projection`。它把 Lantern 的八个工具注册到宿主 Agent，并让
 `lantern_project` 通过 DSH 的 `ctx.llm.stream()` 调用当前 Agent 已选中的模型。
 
+## 目录分工
+
+| 位置 | 用途 |
+| --- | --- |
+| [lantern-plugin.mjs](lantern-plugin.mjs) | Cordis 入口、工具注册和本地架构查询缓存 |
+| [lib/guidance.mjs](lib/guidance.mjs) | 按本次可用工具加载系统提示词，注册 DSH 调用信号 |
+| [lib/tools.mjs](lib/tools.mjs) | 工具名、操作、参数和结果格式 |
+| [lib/bridge.mjs](lib/bridge.mjs) | 当前模型选择、JSON Lines、超时与子进程清理 |
+| `studies/` | 研究题面、会话观察、有限对照与离线复核 |
+| `tests/` | 回归测试和手动运行对照的命令入口 |
+
+安装包需要入口和整个 `lib/`。研究题、标准答案、测试与 Python 代码留在仓库中。
+
 ## 工具清单
 
 | 工具 | 用途 | 是否调用模型 |
@@ -43,6 +56,52 @@ host，`lantern_project` 之外的七个工具不会触发模型调用。
 调用 `lantern_distill` 时传入 `store_key`。后续会话使用同一个 `store_key` 和
 `restore: true` 读取并校验保存的状态。
 
+## 从用户问题生成第一批轴
+
+第一阶段只迭代[宿主系统提示词](lib/guidance.mjs)，由 `tool:lantern` 在 `lantern_project` 可用时加载。用户可以直接描述要解决的问题，无需先提供轴名。宿主 Agent 在构造工具参数时完成选轴，这一步不单独请求模型。
+
+1. 根据用户的目标，考虑哪些不同的观察会改变判断。结合已有学科知识提出可核查的问题，保留能推翻初步解释的证据。用户指定的轴和范围优先。
+2. 逐项追问，如果所有读数都一样，判断仍可能相反吗？若有两种解释，沿着有依据的关系寻找它们产生不同预测的条件。检查误差范围和共同前提，保留只有合在一起才有用的问题。找不到可查原件时，说明还要测什么，以及测到什么才能区分。若两者都解释不了已有记录，保留冲突。若多个原因可能并存，检查联合解释，分开报告共同成立的事实、未定项和仍然允许的组合。
+3. 每次只试着去掉一问，再检查剩下的提问能否保留关键区别和必要出处。对象、口径、含义和原始来源一致时才复用读数。核对多份记录时，按原始来源分开提问，写清记录、字段和必要的时间或单位。无需凑够固定数量或遍历学科清单。
+4. 把每个观察写成一个 `key` 和一个可从材料直接摘录单个值的 `question`，组成 `axes`。把这次要核实的键列入 `goals`。原文进入 `documents`，只有已经独立核实的值可进入 `facts`。
+5. Python host 把这些定义解析成当次请求的 `Axis`。投影后由宿主逐一核对引文所指的记录和字段，再区分原文、推断、缺失与冲突。没有可用证据时说明缺哪份材料，简单问题仍可直接回答。
+6. 有些问题只决定下一步该查哪里。保留这类问题，结合来源可用性和成本决定先问什么。核实读数后再安排下一次调用。缺失、冲突或未核实的读数不能用来选分支。
+7. 明确缺失时，在剩余权限和预算内另找有效来源。前提被撤回时，用仍有效的原始证据重新考虑先前排除的可能。没有有用的核查可做时，列出剩余分歧和未完成的指定核查，即使已经得出结论也保留后者。
+
+例如，日志和签收单对同一次交付各有记载。分别读取两边日期后，即使日期不同，工具也可能返回 `resolved`，因为两个读取目标都有值。用户要核对的是双方说法，宿主还需比较、引用两边并保留分歧。把待核实的日期直接放入 `facts` 会跳过原文摘录。
+
+例如，同一份记录写着“批次甲原定周二交付。实际周四交付。退回原因是尺寸偏差。”
+
+| 用户这次想判断什么 | 可提取的观察 | 需要保留的边界 |
+| --- | --- | --- |
+| 交付有没有晚于约定 | 原定哪天交付、实际哪天交付 | 两个日期可以摘录，是否延期由宿主比较 |
+| 退回原因是否经复检确认 | 记录的退回原因、复检结论原文 | 可摘录尺寸偏差，材料未提供复检结论 |
+
+表中问题只是例子。系统提示词不含这些领域和答案。第一轮选轴由宿主模型完成，程序检查参数和引文，不保证模型找全了所有有效维度。临时观察不会直接成为长期轴、学科规则或提示词更新。直接调用 JSON 接口的程序仍需构造参数。
+
+### 验收方式
+
+在仓库根目录运行以下命令。环境变量指向包含 DSH 依赖的安装根目录，未设置时只跳过真实 DSH 组装测试。
+
+```powershell
+$env:LANTERN_DSH_ROOT = 'D:\dsh'
+node --test "dsh/tests/*.test.mjs"
+```
+
+也可以在 `dsh/` 中运行 `npm test`。测试覆盖真实 DSH 系统消息组装、工具范围、分来源的引文及缺失读数。[四题对照](../docs/research/axes/AXIS_PROMPT_STUDY.md)可以单独检查模型是否会自主选轴。运行 `node dsh/tests/axis-prompt-study.mjs` 仅预览题目，追加 `--live` 后才会通过当前模型在新会话中逐题执行。运行前核对 `profile.patch.yml` 中的本机路径。
+
+[首轮复核](../docs/research/axes/AXIS_SELECTION.md)分开记录漏问、重复提问和引错材料。可先导出只含问题和来源名的标注表，再按标注与真实读取逐项对照。评分逻辑在仓库的 `studies/`，由 `tests/` 中的命令调用，不随插件加载。
+
+[从难以区分的解释推出新问题](../docs/research/axes/AXIS_GROWTH.md)另有四道工单题。运行 `node dsh/tests/axis-growth-study.mjs --reference` 查看离线参照。改用 `--live` 才会调用宿主模型，按首次引文、剩余材料和全部工单分别核对。补测建议是否合理仍须人工判断。
+
+[共同前提核查](../docs/research/axes/SHARED_PREMISES.md)考察所有解释都与材料冲突时，下一步能查什么。运行 `node dsh/tests/axis-premise-study.mjs --reference` 查看八组离线对照。正式提示只给核查方法，题目、冲突集和预测留在研究目录。
+
+[多因并存](../docs/research/axes/PARTIAL_IDENTIFICATION.md)比较原件与独立记录能分别确认什么。运行 `node dsh/tests/axis-coexistence-study.mjs --reference` 查看十组离线对照。
+
+[动态选轴](../docs/research/axes/ADAPTIVE_AXES.md)比较固定清单和逐项追问。运行 `node dsh/tests/axis-adaptive-study.mjs --reference` 查看五组预期路径。
+
+[证据缺失后改选路径](../docs/research/axes/EVIDENCE_RECOVERY.md)区分缺失、前提撤回和未完成的指定核查。运行 `node dsh/tests/axis-recovery-study.mjs --reference` 查看离线路径。多因并存、动态选轴和改选路径三项研究用 `--live` 启动只读新会话时，会临时加载研究观察器，核对被截断的投影回包。观察器和离线求解器均不随插件发布。
+
 ## 调用 `lantern_project`
 
 让 Agent 传入主题、目标轴、证据文档和可选事实。下面的输入会让 Lantern 用当前
@@ -75,7 +134,7 @@ DSH 模型读取证据，并返回带证据链的结果。
 默认每次分配新调用标识。同一次调用重试时可以复用原标识，输入或结果变化要另开一次调用。
 请把完整的 `bundle` 原样交给 `lantern_evidence`。索引把来源方的 `verified` 显示为
 `candidate`，并注明 `source_reported_verified`。`source_count` 只统计去重后的来源标识。
-需要重新核对材料时可用 [Python 协作接口](../lantern/PLUGIN.md)。
+需要重新核对材料时可用 [Python 协作接口](../docs/guides/PLUGIN.md)。
 
 `lantern_conditions` 的 `validated` 模式要求同时传入 `validation_counts` 和
 `validation_errors`。提供两组可比的 `fit_sample_ids` 与 `validation_sample_ids`

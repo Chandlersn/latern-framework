@@ -3,7 +3,7 @@
 import json
 import unittest
 
-from ..architecture import LAYERS, architecture_manifest, layers_for
+from lantern.architecture import LAYERS, architecture_manifest, layers_for
 
 
 class ArchitectureTests(unittest.TestCase):

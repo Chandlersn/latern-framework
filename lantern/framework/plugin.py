@@ -13,14 +13,14 @@ from dataclasses import dataclass, field
 from math import isfinite
 
 from ..core import Axis
-from .adapters import ModelProposer, TextReader
-from .agent_contracts import AgentTask, AxisSpec
-from .axis_quality import AxisQualityStore
+from .providers.adapters import ModelProposer, TextReader
+from .agents.agent_contracts import AgentTask, AxisSpec
+from .agents.axis_quality import AxisQualityStore
 from .contracts import Exportable, Limits, Result, Rule, Task, frozen, name, names, scalar
-from .dynamic_modules import DynamicModuleManager
+from .agents.dynamic_modules import DynamicModuleManager
 from .engine import Lantern
-from .runtime import AgentRuntime
-from .tool_runtime import ReadOnlyToolRegistry
+from .agents.runtime import AgentRuntime
+from .agents.tool_runtime import ReadOnlyToolRegistry
 
 
 def _text_mapping(values, label, *, private=False):
@@ -325,7 +325,7 @@ class ProjectionPlugin:
     @staticmethod
     def save_bundle(response, store, key):
         """Persist a response bundle through the standard JSON state store."""
-        from .state_store import JsonStateStore
+        from .agents.state_store import JsonStateStore
 
         if not isinstance(response, ProjectionResponse):
             raise TypeError("response must be a ProjectionResponse")

@@ -14,6 +14,12 @@ lantern = "lantern.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["lantern*"]
+exclude = ["lantern.tests*"]
+namespaces = false
+
+[tool.setuptools.package-data]
+lantern = ["data/*"]
+"lantern.studies" = ["protocols/*.md", "protocols/data/*.md", "results/*.json", "templates/*.html"]
 
 [tool.uv]
 package = false
