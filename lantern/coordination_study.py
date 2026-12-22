@@ -10,7 +10,8 @@ from time import perf_counter
 
 from .core import Axis
 from .framework import (AgentTask, ExperimentMatrix, ExperimentSplit, Lantern, Limits,
-                        Observation, OperationActivationManager, OperationCandidate,
+                        Observation, OperationActivationManager, OperationBinding, OperationCandidate,
+                        OperationCatalog,
                         PartitionIdentity, ProjectionPlugin, ProjectionRequest,
                         ReprojectionSession, Rule, StrategyResult, Task)
 from .framework.contracts import fingerprint
@@ -57,7 +58,12 @@ def _activate(fit, validation, split):
     base = Lantern((Axis("inflow", "Units in?"), Axis("outflow", "Units out?")), version="base")
     trials = {partition: {key: (row, row["inflow"] - row["outflow"]) for key, row in rows.items()}
               for partition, rows in ((split.training, fit), (split.validation, validation))}
-    manager = OperationActivationManager(base)
+    inputs = (("inflow", Field("unit", "inflow", "ledger")),
+              ("outflow", Field("unit", "outflow", "ledger")))
+    binding = OperationBinding(principle, "difference", inputs, Field("unit", "net", "ledger"),
+                               _difference)
+    manager = OperationActivationManager(base, catalog=OperationCatalog("ledger-v1", (binding,)),
+                                         protected=("inflow", "outflow"))
     graded = manager.trial(proposal, _difference, trials)
     return manager.activate(graded, _difference, version="control-v1")
 

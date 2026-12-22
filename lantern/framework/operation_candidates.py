@@ -39,6 +39,22 @@ def _type(value):
     return role, unit
 
 
+def validate_shape(template, inputs, output):
+    """Apply the same dimension checks to host bindings and incoming data."""
+    if template not in APPROVED_TEMPLATES:
+        raise ValueError("unknown operation template")
+    arity = 1 if template in ("is", "cut") else 2
+    if not isinstance(inputs, tuple) or len(inputs) != arity:
+        raise ValueError(f"{template} requires {arity} input slots")
+    for slot in inputs:
+        _type(slot)
+    _type(output)
+    if output[1] != output_unit(template, inputs):
+        raise ValueError("output unit does not match approved template")
+    if template in ("ratio", "difference", "before", "order") and inputs[0][1] != inputs[1][1]:
+        raise ValueError("compared inputs require matching units")
+
+
 @dataclass(frozen=True)
 class OperationCandidate(Exportable):
     """A portable proposal for a new operation, with its evidence boundary."""
@@ -56,6 +72,7 @@ class OperationCandidate(Exportable):
     status: str = "proposed"
     rejected_reason: str | None = field(default=None, metadata={"optional": True})
     input_keys: tuple[str, ...] = field(default=(), metadata={"optional": True})
+    catalog_fingerprint: str | None = field(default=None, metadata={"optional": True})
 
     def __post_init__(self):
         name(self.key)
@@ -63,25 +80,12 @@ class OperationCandidate(Exportable):
         name(self.source_scope)
         name(self.input_scope)
         name(self.output_scope)
-        if self.template not in APPROVED_TEMPLATES:
-            raise ValueError("unknown operation template")
-        arity = 1 if self.template in ("is", "cut") else 2
-        if not isinstance(self.inputs, tuple) or len(self.inputs) != arity:
-            raise ValueError(f"{self.template} requires {arity} input slots")
+        if self.catalog_fingerprint is not None:
+            name(self.catalog_fingerprint)
+        validate_shape(self.template, self.inputs, self.output)
         object.__setattr__(self, "input_keys", names(self.input_keys))
-        if self.input_keys and len(self.input_keys) != arity:
+        if self.input_keys and len(self.input_keys) != len(self.inputs):
             raise ValueError("input keys must match operation slots")
-        for slot in self.inputs:
-            _type(slot)
-        _type(self.output)
-        if self.output[1] != output_unit(self.template, self.inputs):
-            raise ValueError("output unit does not match approved template")
-        # Ratio and difference compare like quantities: their two inputs must
-        # share a unit. Cross-unit combinations need a separately registered
-        # cross-domain principle and are not accepted as a generic template.
-        if self.template in ("ratio", "difference", "before", "order"):
-            if self.inputs[0][1] != self.inputs[1][1]:
-                raise ValueError("compared inputs require matching units")
         if not isinstance(self.principle, Principle):
             raise ValueError("an operation candidate needs a registered Principle")
         if not isinstance(self.partitions, tuple) or not self.partitions:
@@ -123,6 +127,7 @@ class OperationCandidate(Exportable):
             principle, payload["rationale"], payload["source_scope"], partitions,
             payload.get("status", "proposed"), payload.get("rejected_reason"),
             names(payload.get("input_keys", ())),
+            payload.get("catalog_fingerprint"),
         )
 
     @property

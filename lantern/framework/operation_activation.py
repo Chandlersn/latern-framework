@@ -7,15 +7,17 @@ versions stay resolvable. Withdrawal records a new generation and keeps the
 candidate and its refusal history for audit.
 """
 
-from collections.abc import Mapping
 from dataclasses import dataclass, replace
 
-from .contracts import Exportable, Rule, Task, fingerprint, name, same, scalar
+from .contracts import Exportable, Rule, fingerprint, name, names
 from .agent_contracts import RuleSpec
 from .dynamic_modules import DynamicRuleCatalog
 from .engine import Lantern
 from .operation_candidates import OperationCandidate, review_candidate
-from .operation_triggers import grade_candidate
+from .operation_catalog import OperationCatalog
+from .operation_trials import (OperationTrial, check_new_material, evaluate,
+                               prepare_rows, series_key)
+from .projection_proof import domain_digest
 
 
 @dataclass(frozen=True)
@@ -51,16 +53,28 @@ class ActivationRecord(Exportable):
 class OperationActivationManager:
     """Manage versioned activation of grounded candidates over Lantern apps."""
 
-    def __init__(self, base_app):
+    def __init__(self, base_app, *, catalog=None, protected=()):
         if not isinstance(base_app, Lantern):
             raise TypeError("base_app must be a Lantern")
+        if catalog is not None and not isinstance(catalog, OperationCatalog):
+            raise TypeError("catalog must be a local OperationCatalog")
+        self._catalog = catalog
+        self._protected = tuple(sorted(names(protected)))
+        if not base_app.dimensions.issuperset(self._protected):
+            raise ValueError("protected goals must exist in the base domain")
         self.base_app = base_app
         self._versions = {base_app.version: base_app}
         self._records = []
         self._candidates = {}
         self._generation = 0
         self._approvals = {}
-        self._trials = []
+        self._history = []
+
+    @property
+    def policy(self):
+        return {"base_digest": domain_digest(self.base_app),
+                "catalog": self._catalog.fingerprint if self._catalog is not None else None,
+                "protected": list(self._protected)}
 
     @property
     def generation(self):
@@ -125,60 +139,62 @@ class OperationActivationManager:
         return app
 
     def trial(self, candidate, rule_factory, samples, *, parent=None):
-        """Test a trusted binding on fit and validation rows, without a test-label channel.
-
-        samples maps each PartitionIdentity to {sample_id: (axis_facts, expected)}.
-        New outputs have no baseline answer. For existing outputs a gain may
-        never hide the loss of an already correct answer.
-        """
+        """Compare before/after on fit and validation rows, never on test labels."""
         if (not isinstance(candidate, OperationCandidate)
                 or candidate.status not in ("proposed", "dormant")
                 or review_candidate(candidate).status != "accepted"):
             raise ValueError("trial requires an eligible proposal")
-        if (len(candidate.partitions) != 2 or not isinstance(samples, Mapping)
-                or set(samples) != set(candidate.partitions)):
-            raise ValueError("trial requires exactly the bound fit and validation partitions")
         base = self._parent(parent)
         candidate = replace(candidate, status="proposed", rejected_reason=None)
-        approval_key = (base.version, candidate.fingerprint)
-        self._approvals.pop(approval_key, None)
+        if candidate.catalog_fingerprint is not None and self._catalog is None:
+            raise ValueError("catalog-bound candidate requires its local catalog")
+        if self._catalog is not None:
+            entry = self._catalog.resolve(candidate, base)
+            if entry.factory is not rule_factory:
+                raise ValueError("factory differs from the local catalog")
+        batches, materials = prepare_rows(candidate, samples, base, self._protected)
+        key = series_key(base.version, candidate)
+        if self._catalog is not None:
+            previous = [t for t in self._history if t.series == key]
+            if previous and previous[-1].candidate.status == "dormant":
+                check_new_material(previous, candidate, materials)
+        # A failed retrial must invalidate approval of the earlier partition,
+        # even if the new proposal has a different name or trigger.
+        self._approvals.pop(key, None)
         rule = rule_factory(candidate)
         app = self._compile(base, candidate, rule, "trial-" + candidate.fingerprint)
-        goal = rule.output
-        seen, gains, results = set(), [], []
-        consistent = True
-        for partition in candidate.partitions:
-            rows = samples[partition]
-            if not isinstance(rows, Mapping) or not rows or not seen.isdisjoint(rows):
-                raise ValueError("trial needs nonempty disjoint sample ids")
-            seen.update(rows)
-            gain = 0
-            for key in sorted(rows):
-                facts, expected = rows[key]
-                scalar(expected)
-                task = Task(name(key), (goal,), revision=partition.version)
-                before = base.run(task, facts) if goal in base.dimensions else None
-                after = app.run(task, facts)
-                was_correct = before is not None and same(before.answers.get(goal), expected)
-                correct = after.status == "resolved" and same(after.answers.get(goal), expected)
-                used = any(rule.key in path.route.rules for audit in after.audit
-                           for path in audit.paths if path.status == "supported")
-                if ((was_correct or used) and not correct) or after.status == "conflict":
-                    consistent = False
-                gain += int(correct and used and not was_correct)
-                results.append(fingerprint((partition, key, facts, expected, before, after)))
-            gains.append(gain)
-        graded = grade_candidate(candidate, fit_gain=gains[0], validation_gain=gains[1],
-                                 direction_consistent=consistent)
-        digest = fingerprint((base.version, graded.fingerprint, results))
-        self._trials.append((graded, digest))
-        if graded.status == "validated":
-            self._approvals[approval_key] = (graded, rule_factory, rule, digest)
-        return graded
+        report = evaluate(base, app, candidate, batches, materials, self._protected, self.policy)
+        self._history.append(report)
+        if report.candidate.status == "validated":
+            self._approvals[key] = (report.candidate, rule_factory, rule, report.digest)
+        return report.candidate
 
     @property
     def trials(self):
-        return tuple(self._trials)
+        return tuple((report.candidate, report.digest) for report in self._history)
+
+    @property
+    def history(self):
+        return tuple(self._history)
+
+    @property
+    def dormant(self):
+        """The latest failure per active parent and semantic operation."""
+        latest = {report.series: report for report in self._history}
+        return tuple(t for t in latest.values() if t.candidate.status == "dormant"
+                     and self.status_of(t.parent) == "active")
+
+    def wake(self, digest, partitions, samples):
+        """Retest a specific dormant operation with new host-supplied material."""
+        if self._catalog is None:
+            raise ValueError("waking requires a trusted local catalog")
+        previous = next((t for t in self.dormant if t.digest == digest), None)
+        if previous is None:
+            raise ValueError("unknown or superseded dormant trial")
+        candidate = replace(previous.candidate, partitions=tuple(partitions),
+                            status="proposed", rejected_reason=None)
+        entry = self._catalog.resolve(candidate, self.active_domain(previous.parent))
+        return self.trial(candidate, entry.factory, samples, parent=previous.parent)
 
     def activate(self, candidate, rule_factory, *, version, owner=None, parent=None):
         """Compile a validated candidate into a new domain version.
@@ -198,7 +214,7 @@ class OperationActivationManager:
         if not callable(rule_factory):
             raise TypeError("rule_factory must be callable")
         base = self._parent(parent)
-        key = (base.version, replace(candidate, status="proposed", rejected_reason=None).fingerprint)
+        key = series_key(base.version, candidate)
         approval = self._approvals.get(key)
         if not approval or approval[0] is not candidate or approval[1] is not rule_factory:
             raise ValueError("activation requires a matching local trial")
@@ -236,24 +252,41 @@ class OperationActivationManager:
         return record
 
     def export_bundle(self):
-        return {"base": self.base_app.version, "records": list(self.describe()),
+        history = [t.to_dict() for t in self._history]
+        return {"format": "lantern.operations.v2", "base": self.base_app.version,
+                "policy": self.policy, "history": history, "history_digest": fingerprint(history),
+                "records": list(self.describe()),
                 "candidates": {k: v.to_dict() for k, v in self._candidates.items()}}
 
     @classmethod
-    def restore_bundle(cls, base, bundle, registry):
-        """Re-run each activation against a local registry of proposals, factories and rows."""
-        manager = cls(base)
-        if bundle["base"] != base.version:
-            raise ValueError("activation base version mismatch")
+    def restore_bundle(cls, base, bundle, registry, *, catalog=None, protected=()):
+        """Replay activations from trusted rows. Imported trials never grant approval."""
+        manager = cls(base, catalog=catalog, protected=protected)
+        if (bundle.get("format") != "lantern.operations.v2" or bundle.get("base") != base.version
+                or bundle.get("policy") != manager.policy):
+            raise ValueError("operation base, catalog or protection policy mismatch")
+        if fingerprint(bundle["history"]) != bundle["history_digest"]:
+            raise ValueError("operation trial history mismatch")
+        history = [OperationTrial.from_dict(raw) for raw in bundle["history"]]
+        validated = {t.digest for t in history if t.candidate.status == "validated"}
         for raw in bundle["records"]:
             event = ActivationRecord(**raw)
             if event.status == "withdrawn":
                 manager.withdraw(event.version, reason=event.reason)
             else:
+                if event.trial_digest not in validated:
+                    raise ValueError("missing validation history for activation")
                 proposal, factory, samples = registry[event.version]
-                validated = manager.trial(proposal, factory, samples, parent=event.parent)
-                manager.activate(validated, factory, version=event.version,
+                checked = manager.trial(proposal, factory, samples, parent=event.parent)
+                if manager.history[-1].digest != event.trial_digest:
+                    raise ValueError("local replay differs from the recorded trial")
+                manager.activate(checked, factory, version=event.version,
                                  owner=event.owner, parent=event.parent)
+        for trial in history:
+            parent = manager.resolve(trial.parent)
+            if catalog is not None:
+                catalog.resolve(trial.candidate, parent)
+        manager._history = history
         if fingerprint(manager.export_bundle()) != fingerprint(bundle):
             raise ValueError("activation replay differs from the supplied bundle")
         return manager

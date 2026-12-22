@@ -14,7 +14,7 @@ from .framework import (SearchResult, stop_reason, PartitionIdentity, partition_
                         APPROVED_TEMPLATES, OperationCandidate, OperationCandidateReview, review_candidate,
                         OperationTrigger, TriggeredCandidate, generate_candidates, grade_candidate,
                         benefit_eligible, ActivationRecord, OperationActivationManager, coordinate_projections,
-                        ReprojectionSession,
+                        ReprojectionSession, OperationBinding, OperationCatalog,
                         ExperimentSplit, StrategyResult, StrategyScore, ExperimentMatrix)
 from .framework import (Challenge, Contrast, Lantern, Task, Rule, Limits, Operator, Premise, PremiseRequirement,
                         Principle, ReviewPolicy, ConditionCandidate, ConditionGroup, ConditionOutcome,
@@ -39,7 +39,7 @@ __all__ = ["SearchResult", "stop_reason", "PartitionIdentity", "partition_indepe
            "plan_conditions", "reduce_conditions", "compose", "synthesize", "AgentTask",
            "ToolSpec", "ActionProposal", "ActionResult", "AgentEvent", "AgentState", "AxisSpec", "AxisFeedback", "AxisQuality", "AxisQualityPolicy", "AxisQualityStore",
            "EvidenceRecord", "DerivedClaim", "RuleSpec", "EvidenceIndex", "coordinate_projections",
-           "ReprojectionSession",
+           "ReprojectionSession", "OperationBinding", "OperationCatalog",
            "ReadOnlyToolRegistry", "AgentRuntime", "DynamicModuleSpec", "DynamicModuleManager",
            "DynamicModuleInfo", "DynamicModuleSnapshot", "ModuleEvent", "DynamicAxisCatalog",
            "DynamicRuleCatalog", "JsonStateStore", "ProjectionRecord", "PluginManifest",

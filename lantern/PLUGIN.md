@@ -222,6 +222,7 @@ assert result["spent"] == 2 and result["checks"] == 1
   `fit_only`、`declared_sources`、`disjoint_sample_ids`、`overlapping_sample_ids`、
   `incomplete_sample_ids` 和 `unknown`。样本编号需在两组间可比，每条样本一个唯一编号。
   重叠不因开启内部检查而放行。`allow_internal_validation` 只接受布尔值。
+- [候选运算生命周期示例](OPERATION_LIFECYCLE.md)演示 `OperationCatalog`、必保目标、休眠、唤醒和跨进程重建。`review_operation` 会保留候选的 `catalog_fingerprint` 参与摘要计算。实际登记与审批只在 Python 宿主发生。
 - `review_operation` 只检查不可执行数据。Python 的 `generate_candidates` 可以用
   `bindings` 限制原理可用的模板。实际试用需要 `input_keys`、可信工厂和两组互斥样本。
   `manager.trial(proposal, factory, samples)` 的样本按 `PartitionIdentity` 映射到

@@ -249,6 +249,7 @@ const REVIEW_OPERATION_PARAMETERS = {
         output: { type: 'array', minItems: 2, maxItems: 2, items: { type: 'string', minLength: 1 } },
         input_scope: { type: 'string', minLength: 1 },
         input_keys: { type: 'array', uniqueItems: true, items: { type: 'string', minLength: 1 } },
+        catalog_fingerprint: { type: 'string', minLength: 1 },
         output_scope: { type: 'string', minLength: 1 },
         principle: { $ref: '#/$defs/principle' },
         rationale: { type: 'string', minLength: 1 },

@@ -12,6 +12,7 @@ from math import isfinite
 from ..theory import Field, Principle
 from .contracts import Exportable, PartitionIdentity, fingerprint, name, names
 from .operation_candidates import APPROVED_TEMPLATES, OperationCandidate, output_unit, review_candidate
+from .operation_catalog import OperationCatalog
 
 # Each gap kind permits only the templates that can address it. A gap never
 # grants permission to use an unrelated operator.
@@ -116,6 +117,37 @@ def _pairs(fields):
     return by_scope
 
 
+def _review(proposal, trigger, operators):
+    review = review_candidate(proposal, operators)
+    accepted = review.status == "accepted"
+    reason = "" if accepted else (
+        review.status + ":" + ",".join(review.reasons or review.equivalent_operators))
+    return TriggeredCandidate(proposal, trigger, accepted, reason)
+
+
+def _registered(triggers, fields, catalog, partitions, operators):
+    catalog_id = catalog.fingerprint
+    for trigger in sorted(set(triggers), key=lambda item: item.fingerprint):
+        for entry in catalog.bindings:
+            if entry.template not in TRIGGER_TEMPLATES[trigger.kind]:
+                continue
+            if any(fields.get(k) != slot for k, slot in entry.inputs):
+                continue
+            # Match a subset of slots in declared order, including repeated types.
+            slots = iter(slot for _, slot in entry.inputs)
+            if not all(required in slots for required in trigger.slots):
+                continue
+            scope = entry.output.scope
+            identity = fingerprint((catalog.version, entry, trigger))
+            proposal = OperationCandidate(
+                f"{entry.template}:{scope}:{entry.principle.key}:{identity[:16]}",
+                entry.template, entry.slots, (entry.output.role, entry.output.unit),
+                scope, scope, entry.principle,
+                f"trigger {trigger.evidence_ref} via {entry.principle.key}", scope,
+                tuple(partitions), input_keys=entry.keys, catalog_fingerprint=catalog_id)
+            yield _review(proposal, trigger, operators)
+
+
 def generate_candidates(triggers, fields, principles, partitions, operators=(), *, bindings=None):
     """Produce candidates only for real gaps, from registered principles.
 
@@ -125,14 +157,18 @@ def generate_candidates(triggers, fields, principles, partitions, operators=(), 
     """
     if not triggers:
         return ()
-    if not isinstance(principles, (tuple, list)) or not principles:
-        raise ValueError("candidate generation needs a principle catalog")
-    if not all(isinstance(p, Principle) for p in principles):
-        raise ValueError("principle catalog must contain Principle values")
     if not isinstance(partitions, (tuple, list)) or not partitions:
         raise ValueError("candidate generation needs partition identities")
     if not all(isinstance(p, PartitionIdentity) for p in partitions):
         raise ValueError("partitions must be PartitionIdentity values")
+    if isinstance(principles, OperationCatalog):
+        if bindings is not None:
+            raise ValueError("cannot override the registered catalog with bindings")
+        return tuple(_registered(triggers, fields, principles, partitions, tuple(operators)))
+    if not isinstance(principles, (tuple, list)) or not principles:
+        raise ValueError("candidate generation needs a principle catalog")
+    if not all(isinstance(p, Principle) for p in principles):
+        raise ValueError("principle catalog must contain Principle values")
     scopes = _pairs(fields)
     out = []
     seen = set()
@@ -198,11 +234,7 @@ def generate_candidates(triggers, fields, principles, partitions, operators=(), 
                         )
                     except (ValueError, TypeError):
                         continue
-                    review = review_candidate(candidate, operators)
-                    accepted = review.status == "accepted"
-                    reason = "" if accepted else (
-                        review.status + ":" + ",".join(review.reasons or review.equivalent_operators))
-                    out.append(TriggeredCandidate(candidate, trigger, accepted, reason))
+                    out.append(_review(candidate, trigger, operators))
     return tuple(out)
 
 

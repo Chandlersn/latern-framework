@@ -19,6 +19,8 @@ class ArchitectureTests(unittest.TestCase):
         self.assertEqual(layers_for("lantern.framework.plugin"), ("plugin",))
         self.assertEqual(layers_for("lantern.cli"), ("host",))
         self.assertEqual(layers_for("lantern.example_study"), ("research",))
+        self.assertEqual(layers_for("lantern.framework.operation_catalog"), ("reasoning",))
+        self.assertEqual(layers_for("lantern.framework.operation_activation"), ("lifecycle",))
 
     def test_unknown_modules_are_not_silently_assigned(self):
         self.assertEqual(layers_for("third_party.agent"), ())
