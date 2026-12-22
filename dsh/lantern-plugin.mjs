@@ -8,7 +8,7 @@
 
 import { installGuidance } from './lib/guidance.mjs'
 import { TOOLS, OUTPUT } from './lib/tools.mjs'
-import { configValue, DEFAULT_TIMEOUT_MS, runLocalOperation, runProjection } from './lib/bridge.mjs'
+import { configValue, DEFAULT_TIMEOUT_MS, runHost, runLocalOperation, runProjection } from './lib/bridge.mjs'
 
 export const name = 'lantern-projection'
 export const inject = ['llm', 'tools', 'subprocess', 'systemPrompt']
@@ -41,9 +41,11 @@ export function apply(ctx, config = {}) {
       output: OUTPUT,
       timeoutMs,
       async execute(args, exec) {
-        return operation === 'project'
-          ? runProjection(ctx, exec, args, config)
-          : executeLocal(operation, args, exec)
+        if (operation === 'project') return runProjection(ctx, exec, args, config)
+        if (operation === 'research') {
+          return runHost(ctx, exec, { operation: 'research', provider: 'host', request: args }, config)
+        }
+        return executeLocal(operation, args, exec)
       },
     })
   }

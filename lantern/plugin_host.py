@@ -39,7 +39,7 @@ from .framework import (AgentState, AgnesClient, EvidenceIndex, InquirySession,
                         ProjectionRequest, Recut, RiskTable, Task)
 from .framework.evaluation.relations import contrast, direction_margin
 from .framework.agents.agent_contracts import AxisSpec
-from .framework.contracts import fingerprint
+from .framework.contracts import fingerprint, name
 
 
 MAX_LINE_BYTES = 2 * 1024 * 1024
@@ -58,6 +58,7 @@ HOST_OPERATION_SPECS = (
     {"name": "relations", "kind": "relation", "requires_model": False},
     {"name": "conditions", "kind": "reduction", "requires_model": False},
     {"name": "review_operation", "kind": "quality", "requires_model": False},
+    {"name": "research", "kind": "research", "requires_model": True},
 )
 HOST_OPERATION_NAMES = tuple(item["name"] for item in HOST_OPERATION_SPECS)
 
@@ -74,6 +75,10 @@ class HostModel:
         self.stream_in = stream_in
         self.stream_out = stream_out
         self._sequence = 0
+        # Studies record token accounting after each call. The host bridge does
+        # not own token counts, but must expose the attribute so the same study
+        # code can run with AgnesClient or the host model.
+        self.last_total_tokens = None
 
     def __call__(self, request):
         self._sequence += 1
@@ -462,6 +467,35 @@ def _review_operation(payload):
     return {"review": review.to_dict(), "candidate_fingerprint": candidate.fingerprint}
 
 
+# Studies allowed to run through the host model bridge. Each entry points to a
+# module with a paired_trial(client=...) function that accepts an injected model.
+RESEARCH_STUDIES = {
+    "feedback": "lantern.studies.feedback_study",
+    "recursion": "lantern.studies.recursion_study",
+    "budget": "lantern.studies.budget_study",
+    "interaction": "lantern.studies.interaction_study",
+    "review": "lantern.studies.review_study",
+}
+
+
+def _research(payload, host_model=None):
+    """Run a paired study with the host model injected instead of a standalone client."""
+    if host_model is None:
+        raise ValueError("research requires the host model bridge")
+    study = name(payload.get("study"))
+    if study not in RESEARCH_STUDIES:
+        raise ValueError("study must be one of " + ", ".join(sorted(RESEARCH_STUDIES)))
+    from importlib import import_module
+    module = import_module(RESEARCH_STUDIES[study])
+    trial = getattr(module, "paired_trial", None)
+    if not callable(trial):
+        raise ValueError(f"study {study} has no paired_trial entrypoint")
+    result = trial(client=host_model)
+    if not isinstance(result, Mapping):
+        raise ValueError("study result must be a mapping")
+    return dict(result)
+
+
 LOCAL_OPERATION_HANDLERS = {
     "architecture": _architecture,
     "evidence": _evidence,
@@ -470,6 +504,7 @@ LOCAL_OPERATION_HANDLERS = {
     "relations": _relations,
     "conditions": _conditions,
     "review_operation": _review_operation,
+    "research": _research,
 }
 
 
@@ -513,6 +548,8 @@ def handle(payload, *, plugin=None, default_provider="none", default_model=None,
                 raise ValueError("request must be a mapping")
             if operation == "distill":
                 response = _distill(request_payload, state_dir=state_dir)
+            elif operation == "research":
+                response = _research(request_payload, host_model=host_model)
             else:
                 response = LOCAL_OPERATION_HANDLERS[operation](request_payload)
             return {"ok": True, "id": request_id, "operation": operation,

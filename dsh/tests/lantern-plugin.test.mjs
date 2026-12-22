@@ -417,13 +417,13 @@ test('registers a DSH tool and routes Lantern observations through the current m
   // Cost and non-generalization are stated, not hidden behind "uncertain".
   assert.match(guidance, /false alarm/)
   assert.match(guidance, /never generalize a constructed result/)
-  assert.equal(registered.length, 8)
+  assert.equal(registered.length, 9)
   assert.deepEqual(
     registered.map((definition) => definition.name),
     [
       'lantern_project', 'lantern_architecture', 'lantern_evidence', 'lantern_distill',
       'lantern_axis_quality', 'lantern_relations', 'lantern_conditions',
-      'lantern_review_operation',
+      'lantern_research', 'lantern_review_operation',
     ],
   )
   // Standard JSON Schema: object root with a top-level required array.

@@ -37,7 +37,7 @@ class PluginHostTests(unittest.TestCase):
         self.assertEqual(
             [item["name"] for item in described["host_operations"]],
             ["describe", "project", "architecture", "evidence", "distill",
-             "axis_quality", "relations", "conditions", "review_operation"],
+             "axis_quality", "relations", "conditions", "review_operation", "research"],
         )
 
         projected = handle({"id": "project-1", "operation": "project",
@@ -353,6 +353,20 @@ class PluginHostTests(unittest.TestCase):
         self.assertEqual(rows[0]["request"]["operation"], "observe")
         self.assertTrue(rows[-1]["ok"])
         self.assertEqual(rows[-1]["response"]["result"]["answers"], {"amount": "7"})
+
+
+    def test_research_requires_host_bridge_and_known_study(self):
+        reply = handle({"id": "r1", "operation": "research", "request": {"study": "feedback"}})
+        self.assertFalse(reply["ok"])
+        self.assertIn("host model", reply["error"]["message"])
+        class Host:
+            last_total_tokens = None
+            def __call__(self, request):
+                raise AssertionError("must not be called for an unknown study")
+        reply = handle({"id": "r2", "operation": "research",
+                        "request": {"study": "not-a-study"}}, host_model=Host())
+        self.assertFalse(reply["ok"])
+        self.assertIn("study must be one of", reply["error"]["message"])
 
 
 if __name__ == "__main__":

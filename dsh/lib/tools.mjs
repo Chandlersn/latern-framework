@@ -195,6 +195,15 @@ const PARTITION_IDENTITY_SCHEMA = {
   additionalProperties: false,
 }
 
+const RESEARCH_PARAMETERS = {
+  type: 'object',
+  properties: {
+    study: { type: 'string', enum: ['feedback', 'recursion', 'budget', 'interaction', 'review'] },
+  },
+  required: ['study'],
+  additionalProperties: false,
+}
+
 const REVIEW_OPERATION_PARAMETERS = {
   type: 'object',
   $defs: {
@@ -321,6 +330,10 @@ export const TOOLS = [
   {
     operation: 'conditions', parameters: CONDITIONS_PARAMETERS,
     description: 'Reduce recorded binary conditions or allocate a calibrated condition budget.',
+  },
+  {
+    operation: 'research', parameters: RESEARCH_PARAMETERS,
+    description: 'Run a paired Lantern study with the current DSH Agent model injected instead of a standalone API key.',
   },
   {
     operation: 'review_operation', parameters: REVIEW_OPERATION_PARAMETERS,

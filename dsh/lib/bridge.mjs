@@ -234,7 +234,7 @@ async function exchange(child, initial, onModelRequest) {
   }
 }
 
-async function runHost(ctx, exec, initial, config) {
+export async function runHost(ctx, exec, initial, config) {
   const { python, root } = requirePythonConfig(config)
   const route = initial.provider === 'host' ? selectionFor(exec, config) : null
   const timeoutMs = Number(configValue(config, 'timeoutMs', DEFAULT_TIMEOUT_MS))
