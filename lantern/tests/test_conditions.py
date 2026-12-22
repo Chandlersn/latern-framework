@@ -132,7 +132,7 @@ class TestCandidateCalibration(unittest.TestCase):
         b = calibrate_candidate("wide", reduction, cost=2)
         self.assertEqual((a.value, a.fingerprint), (b.value, b.fingerprint))
         self.assertEqual(a.value_formula, "validation_agreement_times_distinction")
-        self.assertEqual(a.value_partitions, ("fit",))
+        self.assertEqual(a.value_partitions, ("fit", "validation"))
         self.assertEqual(a.value_support, 80)
         self.assertAlmostEqual(a.value_uncertainty, 0.1)
         self.assertEqual(a.status, "ready")
@@ -208,6 +208,14 @@ class TestConditionRuntime(unittest.TestCase):
         self.assertEqual((second.status, second.label, second.spent), ("settled", "1/10", 0))
         self.assertEqual((second.read, second.reused), ((), ("a", "b")))
         self.assertEqual(calls, ["a", "b"])
+
+    def test_text_and_other_non_bits_are_not_truthy_branches(self):
+        for value in ("0", "false", 2, True):
+            _, session, _ = self.app_with_reader()
+            session._facts["a"] = value
+            bound = session.condition_tree(self.reduction(), {1: "a", 2: "b", 3: "c"})
+            with self.assertRaises(ValueError):
+                bound.advance()
 
     def test_scope_change_makes_previous_binding_stale(self):
         from .. import Task

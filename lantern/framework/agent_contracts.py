@@ -421,6 +421,7 @@ class EvidenceRecord(Exportable):
     source_scope: str | None = None
     projection_id: str | None = None
     lifecycle: str = "valid"
+    source_id: str | None = field(default=None, metadata={"optional": True})
 
     def __post_init__(self):
         for value in (self.evidence_id, self.task_id, self.subject, self.revision, self.axis):
@@ -441,6 +442,8 @@ class EvidenceRecord(Exportable):
             name(self.source_scope)
         if self.projection_id is not None:
             name(self.projection_id)
+        if self.source_id is not None:
+            name(self.source_id)
 
     @property
     def fingerprint(self):
@@ -755,6 +758,8 @@ class AgentState(Exportable):
             raise ValueError("restored state spent must be a non-negative integer")
         if task.budget is not None and payload["spent"] > task.budget:
             raise ValueError("restored state exceeds the task budget")
+        from .projection_proof import validate_import
+        validate_import(task, events, evidence, claims)
         return cls(task, payload["phase"], payload["spent"], pending, results, events,
                    evidence, claims)
 

@@ -44,8 +44,9 @@ class ExperimentMatrixTests(unittest.TestCase):
         matrix.record(StrategyResult("candidate", 0.85))
         report = matrix.finalize([
             StrategyScore("base", 80, 100), StrategyScore("candidate", 88, 100)])
-        self.assertTrue(report["test_isolated"])
-        self.assertTrue(report["model_cannot_write_answer"])
+        self.assertIsNone(report["test_isolated"])
+        self.assertIsNone(report["model_cannot_write_answer"])
+        self.assertEqual(report["score_basis"], "reported_aggregates")
         self.assertEqual(report["best"], "candidate")
         self.assertEqual(report["comparison"][0]["test_accuracy"], 0.8)
 
@@ -85,6 +86,45 @@ class ExperimentMatrixTests(unittest.TestCase):
             StrategyScore("x", 11, 10)
         with self.assertRaises(ValueError):
             StrategyScore("x", 5, 10, false_negative=-1)
+
+    def test_duplicates_denominators_empty_ties_and_incomplete(self):
+        def compare(a, b, *extra, complete=True):
+            matrix = ExperimentMatrix(split())
+            matrix.record(StrategyResult("b", 1))
+            matrix.record(StrategyResult("a", 1, search_complete=complete))
+            return matrix.finalize([StrategyScore("a", *a), StrategyScore("b", *b), *extra])
+        with self.assertRaises(ValueError):
+            compare((9, 10), (80, 100))
+        with self.assertRaises(ValueError):
+            compare((10, 10), (8, 10), StrategyScore("a", 0, 10))
+        self.assertEqual(compare((0, 0), (0, 0))["status"], "no_data")
+        self.assertIsNone(compare((0, 0), (0, 0))["best"])
+        tie = compare((3, 4), (3, 4))
+        self.assertEqual((tie["status"], tie["leaders"], tie["best"]), ("tie", ["a", "b"], None))
+        self.assertIsNone(compare((4, 4), (1, 4), complete=False)["best"])
+
+    def test_frozen_predictions_and_axis_cost(self):
+        matrix = ExperimentMatrix(split(), strategies=("full", "compact"), samples=("x", "y"), budget=5)
+        predictions = {"x": 1, "y": None}
+        with self.assertRaises(ValueError):
+            matrix.record(StrategyResult("full", 1, read_cost=6), predictions=predictions)
+        matrix.record(StrategyResult("full", 1, effective_axes=4), predictions=predictions)
+        with self.assertRaises(ValueError):
+            matrix.finalize_labels({"x": 1, "y": 1})
+        with self.assertRaises(ValueError):
+            matrix.record(StrategyResult("compact", 1), predictions={"x": 1, "z": 2})
+        matrix.record(StrategyResult("compact", 1, effective_axes=1), predictions=predictions)
+        predictions["x"] = 3
+        with self.assertRaises(ValueError):
+            matrix.finalize([StrategyScore("full", 1, 2), StrategyScore("compact", 1, 2)])
+        report = matrix.finalize_labels({"x": 1, "y": 1})
+        self.assertEqual(report["best"], "compact")
+        self.assertEqual(report["comparison"][0]["test_accuracy"], 0.5)
+        self.assertEqual(report["comparison"][0]["coverage"], 0.5)
+        self.assertEqual(report["protocol_digest"], matrix.protocol_digest)
+        self.assertTrue(report["test_isolated"])
+        with self.assertRaises(ValueError):
+            matrix.finalize_labels({"x": 3, "y": 2})
 
 
 if __name__ == "__main__":

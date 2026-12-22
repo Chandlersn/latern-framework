@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from collections.abc import Mapping
 
 from .agent_contracts import DerivedClaim, EvidenceRecord
-from .contracts import Exportable, fingerprint, name
+from .contracts import Exportable, fingerprint, frozen, name
 
 
 def _sequence(value, label):
@@ -43,6 +43,12 @@ def _merge(current, incoming, expected, key, label):
     return tuple(merged)
 
 
+def _reported(claim):
+    if claim.status == "verified":
+        return replace(claim, status="candidate", reason="source_reported_verified")
+    return claim
+
+
 @dataclass(frozen=True)
 class EvidenceIndex(Exportable):
     """A replay-safe index of evidence descriptions and derived claims.
@@ -54,6 +60,7 @@ class EvidenceIndex(Exportable):
 
     evidence: tuple[EvidenceRecord, ...] = field(default=())
     claims: tuple[DerivedClaim, ...] = field(default=())
+    projection_digests: Mapping = field(default_factory=dict, metadata={"optional": True})
 
     def __post_init__(self):
         evidence = _sequence(self.evidence, "evidence")
@@ -71,6 +78,17 @@ class EvidenceIndex(Exportable):
             raise ValueError("claim references unknown evidence")
         object.__setattr__(self, "evidence", evidence)
         object.__setattr__(self, "claims", claims)
+        if not isinstance(self.projection_digests, Mapping):
+            raise TypeError("projection digests must be a mapping")
+        object.__setattr__(self, "projection_digests", frozen({
+            name(key): name(value) for key, value in self.projection_digests.items()
+        }))
+
+    @property
+    def source_count(self):
+        """Distinct declared origins, not a claim of statistical independence."""
+        return len({r.source_id for r in self.evidence
+                    if r.source_id and r.status == "known" and r.lifecycle == "valid"})
 
     @property
     def fingerprint(self):
@@ -89,7 +107,7 @@ class EvidenceIndex(Exportable):
                                  "evidence_id", "evidence")
         merged_claims = _merge(self.claims, claims, DerivedClaim,
                                "claim_id", "claim")
-        return EvidenceIndex(merged_evidence, merged_claims)
+        return EvidenceIndex(merged_evidence, merged_claims, self.projection_digests)
 
     def merge_state(self, state):
         """Index the public evidence and claims from an ``AgentState``."""
@@ -97,7 +115,19 @@ class EvidenceIndex(Exportable):
 
         if not isinstance(state, AgentState):
             raise TypeError("state must be an AgentState")
-        return self.merge(state.evidence, state.claims)
+        digests = dict(self.projection_digests)
+        for event in state.events:
+            if event.kind != "projection_completed" or "projection_id" not in event.payload:
+                continue
+            key = event.payload["projection_id"]
+            digest = fingerprint(event.payload)
+            if digests.setdefault(key, digest) != digest:
+                raise ValueError("conflicting projection id")
+        # A caller can rebuild every public digest. Indexing offers no local
+        # validation of the source material, even for a self-consistent event.
+        reported = tuple(_reported(c) for c in state.claims)
+        merged = self.merge(state.evidence, reported)
+        return replace(merged, projection_digests=digests)
 
     def find_evidence(self, *, task_id=None, subject=None, revision=None,
                       axis=None, status=None, lifecycle=None,
@@ -142,13 +172,14 @@ class EvidenceIndex(Exportable):
     @classmethod
     def from_dict(cls, payload):
         """Restore an index from its JSON-compatible public representation."""
-        if not isinstance(payload, Mapping) or set(payload) != {"evidence", "claims"}:
+        if not isinstance(payload, Mapping) or set(payload).difference(
+                {"projection_digests"}) != {"evidence", "claims"}:
             raise ValueError("evidence index payload has an unexpected shape")
         evidence = _sequence(payload["evidence"], "evidence")
         claims = _sequence(payload["claims"], "claims")
         try:
             evidence = tuple(EvidenceRecord(**item) for item in evidence)
-            claims = tuple(DerivedClaim(**item) for item in claims)
+            claims = tuple(_reported(DerivedClaim(**item)) for item in claims)
         except (TypeError, ValueError) as error:
             raise ValueError("evidence index payload is invalid") from error
-        return cls(evidence, claims)
+        return cls(evidence, claims, payload.get("projection_digests", {}))

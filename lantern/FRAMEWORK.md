@@ -106,6 +106,8 @@ def process(app, subject, revision, goals, facts, saved=None, confirm=(), reader
 
 `Task.confirm` 可指定需要两条来源不重叠的支持路线的目标。普通目标仍允许一条已通过的路线。交叉核实完成前，下游规则不能使用该目标。自动组合时，同一表达式作为目标和中间维度时受同一约束。旧摘要不能充当新证据，指定项、相关前提和依赖它的结论会重新检查，无关的摘要仍能复用。无法确认时不导出含有暂定值的摘要。
 
+普通核实、追问、精简和蒸馏都遵守 `Task.origins` 中已登记的转抄关系。未登记的材料暂按自身编号计数。若需要在出处未知时保留不确定性，请使用下文的前提诊断和 `preserve`。例如两份原件一起参与一次减法时，来源数为 2，支持路径仍然只有 1 条。要求交叉确认时，还需要另一条不依赖这两份原件的路径。
+
 同一份 `facts` 中所有字段共用一个来源编号。需要区分来源时，用 `reader` 返回带有来源编号的 `Observation`。同一原件的复印件或转述应归入同一编号。编号不重叠只是接口可检查的条件，不能证明来源在现实中独立，也不能排除不同材料共用一个错误假设。
 
 **同一输出有两条已核查的路线却给出不同值时，整次运行以冲突停止。** 冲突记录仍可追溯。若预算不足以完成一条尚可执行的竞争路线，引擎也会暂缓提交可能有争议的答案。最终以 `result.status` 和 `result.answers` 为准。
@@ -534,7 +536,7 @@ assert gap.status == "needs_premise_check" and not gap.axes
 assert gap.preservation.gaps[0].kind == "confirmation"
 ~~~
 
-**怎样选证**　保留原任务的答案、必保项、损失容限和原有来源核实。`origins` 为额外核对指定原件，转抄件合并到同一原件，未知出处不能充当独立见证。每项要求分别暂停一条前提，不假设所有前提同时失效。`app.run` 仍负责原始答题与核查，单次运行的摘要不保证保留这些证据。`app.simplify`、`app.evolve`、`session.ask` 和 `session.distill` 负责选证。带要求的 `evolve` 自动启用精简，`minimal` 还会为已回答目标试用其他路径。
+**怎样选证**　保留原任务的答案、必保项、损失容限和原有来源核实。转抄件按 `origins` 合并到同一原件。额外的前提核对要求登记出处，未知出处不能充当独立见证。每项要求分别暂停一条前提，不假设所有前提同时失效。`app.run` 仍负责原始答题与核查，单次运行的摘要不保证保留这些证据。`app.simplify`、`app.evolve`、`session.ask` 和 `session.distill` 负责选证。带要求的 `evolve` 自动启用精简，`minimal` 还会为已回答目标试用其他路径。
 
 1. 先按原策略得到同一版本的参考组合。若它已满足要求且已证明最优，则无需再搜索。否则，从完整支持集合中每次单独移除一项。连其余观察全部保留都不能满足要求的那一项必须留下。
 2. 对其余观察按集合大小递增比较，同样大小优先选重读成本低的组合。每次都检查原始来源核实、全部前提要求和上游依赖。多道问题共同选一组观察，允许换掉任一问题单独精简时选中的路径。某些前提合在一起需要三条以上的路径。[实现](framework/preservation.py)不会截成固定两条。
@@ -788,14 +790,14 @@ assert checked.status in ("validated", "validation_conflict", "insufficient_supp
 
 要把多个关系树放进有限条件预算，可用 `reduction.candidate(key, value, cost)` 登记候选，再交给 `plan_conditions(candidates, budget)`。`value` 必须来自冻结的拟合或验证材料，`cost` 由调用者明确给出。未验证、搜索未完成或方向冲突的候选会被暂缓。预算搜索未完成时不返回部分最优解，计划标记为不完整并保持空选择。规则见[条件预算约定](CONDITION_BUDGET_PROTOCOL.md)。
 
-条件预算也可以选择性接入已经准备好的复查报价。`batch.link(offer, candidate, question=None)` 会把候选指纹、来源范围、批次指纹和复查路径指纹绑定到报价。`question` 省略时自动绑定当前报价问题，显式传入时必须逐字一致。`batch.plan_conditions(budget, links)` 只用候选的 `value` 排列已映射的报价，实际读取成本仍由 `ReviewOffer.cost` 决定。它不调用读取器，也不修改调查答案。已缓存的报价继续零成本入选，未映射的付费报价不会混入条件排序。映射错误或精确分配超过搜索上限时默认返回 `batch.plan(budget)`，结果公开 `strategy="review"`、`fallback=True` 和稳定的 `fallback_reason`。传入 `fallback=False` 才会返回严格的空付费选择并保留失败原因。需要保留事先规划的复查目标时，可以传入同一批次的 `fallback_plan`。
+条件预算也可以选择性接入已经准备好的复查报价。`batch.link(offer, candidate, question=None)` 会把候选指纹、来源范围、批次指纹和复查路径指纹绑定到报价。`question` 省略时自动绑定当前报价问题，显式传入时必须逐字一致。`batch.plan_conditions(condition_budget, read_budget, links)` 只用候选的 `value` 排列已映射的报价，实际读取成本仍由 `ReviewOffer.cost` 决定。它不调用读取器，也不修改调查答案。已缓存的报价继续零成本入选，未映射的付费报价不会混入条件排序。映射错误或精确分配超过搜索上限时默认返回 `batch.plan(read_budget)`，结果公开 `strategy="review"`、`fallback=True` 和稳定的 `fallback_reason`。传入 `fallback=False` 才会返回严格的空付费选择并保留失败原因。需要保留事先规划的复查目标时，可以传入同一批次的 `fallback_plan`。
 
 ~~~python
 links = tuple(
     batch.link(i, reduction.candidate(key, value))
     for i, (key, value) in enumerate((('near', 3), ('far', 2)))
 )
-plan = batch.plan_conditions(1, links)
+plan = batch.plan_conditions(1, 1, links)
 assert plan.objective == "conditions"
 ~~~
 

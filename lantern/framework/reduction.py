@@ -6,7 +6,7 @@ from itertools import combinations, islice, product
 from math import prod
 from uuid import uuid4
 
-from .contracts import Exportable, GoalAudit, Limits, Memory, Result, Route, Step, Task, same
+from .contracts import Exportable, GoalAudit, Limits, Memory, Result, Route, Step, Task, same, source_roots
 from .engine import Lantern, _Execution
 from .premises import diagnose, unknown_observations
 from .preservation import Preservation, gaps, select_observations
@@ -115,7 +115,7 @@ class Reduction:
         return replace(retried, spent=result.spent+retried.spent)
 
 
-def proof_options(audit, limit):
+def proof_options(audit, limit, origins):
     """All supported proofs, retaining independent corroboration when present."""
     paths = [p for p in audit.paths if p.status == "supported" and not p.route.seeds]
     if not audit.disjoint:
@@ -124,10 +124,11 @@ def proof_options(audit, limit):
     # a small comparison budget can never demote this goal to one path.
     first = tuple(audit.paths[i].route for i in audit.disjoint)
     pairs = {first: None}
+    roots = {p.sources: source_roots(p.sources, origins) for p in paths}
     for i, (a, b) in enumerate(combinations(paths, 2)):
         if i >= limit:
             return list(pairs), False
-        if set(a.sources).isdisjoint(b.sources):
+        if roots[a.sources].isdisjoint(roots[b.sources]):
             pairs[(a.route, b.route)] = None
     return list(pairs), True
 
@@ -170,7 +171,7 @@ def select_proofs(app, result, limits):
     for audit in result.audit:
         if audit.goal not in result.answers:
             continue
-        options, exact = proof_options(audit, limits.route_limit)
+        options, exact = proof_options(audit, limits.route_limit, result.task.origins)
         if not options:
             raise ValueError("精简需要每个目标的本次原始证据")
         groups.append(options)

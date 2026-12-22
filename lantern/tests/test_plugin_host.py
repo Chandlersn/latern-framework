@@ -262,13 +262,17 @@ class PluginHostTests(unittest.TestCase):
                     {"key": "status", "question": "what is the status"},
                     {"key": "blocked", "question": "what is blocked"},
                 ],
-                "facts": {"status": "ready"},
+                "facts": {"status": "ready", "blocked": "hidden"},
                 "quality_store": quality_store.to_dict(),
                 "include_unrated": True,
             },
         })
         self.assertTrue(gated["ok"])
         self.assertEqual(gated["response"]["result"]["answers"], {"status": "ready"})
+        self.assertEqual(gated["response"]["excluded_axes"], ["blocked"])
+        self.assertNotIn("hidden", str(gated))
+        self.assertFalse(handle(dict(operation="project",
+                                     request=dict(self.request(), include_unrated=False)))["ok"])
 
     def test_subprocess_output_is_utf8_for_non_ascii_values(self):
         payload = {
@@ -295,6 +299,29 @@ class PluginHostTests(unittest.TestCase):
         output = process.stdout.decode("utf-8")
         self.assertIn('"status":"完成"', output)
         self.assertEqual(process.stderr, b"")
+
+    def test_raw_utf8_nested_model_and_bad_lines_under_cp936(self):
+        def line(payload):
+            return (json.dumps(payload, ensure_ascii=False) + "\n").encode("utf-8")
+        request = dict(subject="中文主题", goals=["x"], axes=[dict(key="x", question="进度")],
+                       documents={"材料": "已完成"})
+        wire = (line(dict(operation=[], id="坏请求")) + b"\xff\n" +
+                line(dict(operation="project", provider="host", id="中文主题", request=request)) +
+                line(dict(type="model_response", id="model-1", ok=True,
+                          response=dict(axis="x", status="known", source="材料",
+                                        quote="已完成", value="完成"))) +
+                line(dict(operation="describe", id="完成")))
+        proc = subprocess.run([sys.executable, "-m", "lantern.plugin_host"],
+                              input=wire, capture_output=True, timeout=15,
+                              env=dict(os.environ, PYTHONUTF8="0", PYTHONIOENCODING="cp936"))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        bad, encoding, model, result, final = map(json.loads, proc.stdout.splitlines())
+        self.assertEqual(bad["error"]["code"], "invalid_operation")
+        self.assertEqual(encoding["error"]["code"], "invalid_encoding")
+        self.assertEqual(model["type"], "model_request")
+        self.assertEqual(result["response"]["result"]["answers"], {"x": "完成"})
+        self.assertEqual((result["id"], final["id"]), ("中文主题", "完成"))
+        self.assertFalse(handle({"operation": "evidence", "request": {}})["ok"])
 
     def test_unknown_provider_fails_without_running_projection(self):
         reply = handle({"id": "bad-provider", "operation": "project", "provider": "other",

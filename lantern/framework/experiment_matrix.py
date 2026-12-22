@@ -6,9 +6,10 @@ strategy records coverage, cost, errors, search completeness and the model's
 role separately.
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 
-from .contracts import Exportable, PartitionIdentity, fingerprint, name
+from .contracts import Exportable, PartitionIdentity, fingerprint, name, names, same, scalar
 
 PARTITION_ROLES = ("training", "calibration", "validation", "test")
 _MODEL_ROLES = ("none", "observe", "extract", "rank")
@@ -59,13 +60,16 @@ class StrategyResult(Exportable):
     model_requests: int = 0
     model_role: str = "none"
     measure: str = field(default="", metadata={"optional": True})
+    effective_axes: int = 0
 
     def __post_init__(self):
         name(self.strategy)
-        if not isinstance(self.coverage, (int, float)) or not 0 <= self.coverage <= 1:
+        if type(self.coverage) not in (int, float) or not 0 <= self.coverage <= 1:
             raise ValueError("coverage must be between zero and one")
+        if type(self.search_complete) is not bool:
+            raise ValueError("search_complete must be a boolean")
         for key in ("read_cost", "check_cost", "condition_cost",
-                    "false_positive", "false_negative", "model_requests"):
+                    "false_positive", "false_negative", "model_requests", "effective_axes"):
             value = getattr(self, key)
             if type(value) is not int or value < 0:
                 raise ValueError(f"{key} must be a non-negative integer")
@@ -111,15 +115,33 @@ class StrategyScore(Exportable):
 class ExperimentMatrix:
     """Hold a fixed split and development results until a single final scoring."""
 
-    def __init__(self, split):
+    def __init__(self, split, *, strategies=(), samples=(), budget=None):
         if not isinstance(split, ExperimentSplit):
             raise TypeError("split must be an ExperimentSplit")
-        self.split = split
+        self._split = split
+        self._strategies = tuple(sorted(names(strategies)))
+        self._samples = tuple(sorted(names(samples)))
+        if self._strategies or self._samples or budget is not None:
+            if not self._strategies or not self._samples or type(budget) is not int or budget < 0:
+                raise ValueError("a frozen experiment requires strategies, samples and a budget")
+        self._budget = budget
+        self._predictions = {}
         self._results = {}
         self._scores = None
         self._finalized = False
 
-    def record(self, result):
+    @property
+    def split(self):
+        return self._split
+
+    @property
+    def protocol_digest(self):
+        if not self._samples:
+            return None
+        return fingerprint((self.split, self._strategies, self._samples, self._budget,
+                            "accuracy-coverage-axes-cost-v1", "abstentions_count_as_misses"))
+
+    def record(self, result, *, predictions=None):
         """Record a development result. Test labels are not accepted here."""
         if self._finalized:
             raise ValueError("a finalized matrix cannot accept results")
@@ -127,11 +149,42 @@ class ExperimentMatrix:
             raise TypeError("result must be a StrategyResult")
         if result.strategy in self._results:
             raise ValueError("a strategy can only be recorded once")
+        if self._samples:
+            if result.strategy not in self._strategies or result.total_cost > self._budget:
+                raise ValueError("strategy or cost outside the frozen experiment")
+            if not isinstance(predictions, Mapping) or set(predictions) != set(self._samples):
+                raise ValueError("predictions must cover the frozen sample ids, use None to abstain")
+            self._predictions[result.strategy] = tuple(
+                None if predictions[s] is None else scalar(predictions[s]) for s in self._samples)
+        elif predictions is not None:
+            raise ValueError("freeze sample identities before recording predictions")
         self._results[result.strategy] = result
         return result
 
     def finalize(self, scores):
         """Inject test scores once and return the comparison report."""
+        if self._samples:
+            raise ValueError("frozen experiments require finalize_labels")
+        return self._compare(scores)
+
+    def finalize_labels(self, labels):
+        """Score previously frozen predictions, with abstentions in the denominator."""
+        if self._finalized:
+            raise ValueError("a matrix can only be finalized once")
+        if not self._samples or set(self._results) != set(self._strategies):
+            raise ValueError("all frozen strategies must have predictions before scoring")
+        if not isinstance(labels, Mapping) or set(labels) != set(self._samples):
+            raise ValueError("labels must cover exactly the frozen sample ids")
+        expected = tuple(scalar(labels[s]) for s in self._samples)
+        return self._compare([
+            StrategyScore(key, sum(same(got, want) for got, want in zip(predicted, expected)),
+                          len(expected),
+                          sum(got is True and want is False for got, want in zip(predicted, expected)),
+                          sum(got is False and want is True for got, want in zip(predicted, expected)))
+            for key, predicted in self._predictions.items()
+        ])
+
+    def _compare(self, scores):
         if self._finalized:
             raise ValueError("a matrix can only be finalized once")
         if not isinstance(scores, (tuple, list)) or not scores:
@@ -139,28 +192,46 @@ class ExperimentMatrix:
         if any(not isinstance(s, StrategyScore) for s in scores):
             raise TypeError("scores must contain StrategyScore values")
         by_strategy = {s.strategy: s for s in scores}
-        if set(by_strategy) != set(self._results):
+        if len(by_strategy) != len(scores) or set(by_strategy) != set(self._results):
             raise ValueError("each recorded strategy needs exactly one test score")
+        if len({s.total for s in scores}) != 1:
+            raise ValueError("incomparable sample totals")
         self._scores = by_strategy
         self._finalized = True
         comparison = []
-        for strategy, result in self._results.items():
+        for strategy, result in sorted(self._results.items()):
             score = by_strategy[strategy]
+            predictions = self._predictions.get(strategy)
             comparison.append({
                 "strategy": strategy,
-                "coverage": result.coverage,
+                "coverage": (sum(x is not None for x in predictions) / len(predictions)
+                             if predictions is not None else result.coverage),
+                "prediction_digest": fingerprint(predictions) if predictions is not None else None,
                 "development": result.to_dict(),
                 "test": score.to_dict(),
                 "test_accuracy": score.accuracy,
                 "total_cost": result.total_cost,
             })
-        best = max(comparison, key=lambda item: (
-            item["test"]["correct"], -item["total_cost"])) if comparison else None
+        winners = []
+        if not scores[0].total:
+            status = "no_data"
+        elif not all(r.search_complete for r in self._results.values()):
+            status = "incomplete"
+        else:
+            def rank(item):
+                return (item["test_accuracy"], item["coverage"],
+                        -item["development"]["effective_axes"], -item["total_cost"])
+            top = max(map(rank, comparison))
+            winners = [item["strategy"] for item in comparison if rank(item) == top]
+            status = "winner" if len(winners) == 1 else "tie"
         return {
             "split": self.split.fingerprint,
             "partition_version": self.split.version,
             "comparison": comparison,
-            "best": best["strategy"] if best else None,
-            "test_isolated": True,
-            "model_cannot_write_answer": True,
+            "status": status, "leaders": winners,
+            "best": winners[0] if len(winners) == 1 else None,
+            "protocol_digest": self.protocol_digest,
+            "score_basis": "frozen_predictions" if self._samples else "reported_aggregates",
+            "test_isolated": True if self._samples else None,
+            "model_cannot_write_answer": None,
         }

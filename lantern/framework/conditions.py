@@ -10,7 +10,13 @@ from functools import lru_cache
 from itertools import combinations, product
 from math import ceil, isfinite
 
-from .contracts import Exportable, fingerprint
+from .contracts import Exportable, PartitionIdentity, fingerprint
+
+
+def _condition_bit(value):
+    if type(value) is not int or value not in (0, 1):
+        raise ValueError("condition answers must be 0 or 1")
+    return value
 
 
 def _sign(value):
@@ -165,9 +171,7 @@ class ConditionSession:
             for question, bit in answers.items():
                 if question not in self._bindings:
                     raise ValueError("answer refers to an unbound condition")
-                if type(bit) is not int or bit not in (0, 1):
-                    raise ValueError("condition answers must be 0 or 1")
-                self._answers[question] = bit
+                self._answers[question] = _condition_bit(bit)
         session = self._session
         tree = self._reduction.tree
         question = tree.next_condition(self._answers)
@@ -193,7 +197,7 @@ class ConditionSession:
                 return ConditionExecution(obs.status, next_condition=question,
                                           reason="condition_observation_" + obs.status,
                                           reused=(axis_key,), scope=self._scope)
-            self._answers[question] = 1 if obs.value else 0
+            self._answers[question] = _condition_bit(obs.value)
             result = self.advance()  # continue on the settled branch; no extra read
             return replace(result, reused=(axis_key,) + result.reused)
         reader = session._reader
@@ -208,7 +212,7 @@ class ConditionSession:
             return ConditionExecution(obs.status, next_condition=question,
                                       reason="condition_observation_" + obs.status,
                                       read=(axis_key,), spent=axis.cost, scope=self._scope)
-        self._answers[question] = 1 if obs.value else 0
+        self._answers[question] = _condition_bit(obs.value)
         result = self.advance()
         return replace(result, read=(axis_key,) + result.read, spent=axis.cost + result.spent)
 
@@ -239,6 +243,10 @@ class ConditionReduction(Exportable):
     tree_complete: bool = True
     validation_independence: str = "unknown"
     validation_source: str = "unlabelled"
+    fit_partition: PartitionIdentity | None = field(default=None, metadata={"optional": True})
+    validation_partition: PartitionIdentity | None = field(default=None, metadata={"optional": True})
+    validation_basis: str = "unknown"
+    sample_digest: str | None = field(default=None, metadata={"optional": True})
 
     def next_condition(self, observed):
         """Choose the next condition from already recorded branch answers."""
@@ -375,8 +383,9 @@ def calibrate_candidate(key, reduction, *, cost=None, source_scope=None):
     if not isinstance(key, str) or not key.strip():
         raise ValueError("候选标识不能为空")
     status = reduction.status
-    if reduction.validation_conflicts or reduction.unsupported_outcomes \
-            or not reduction.tree_complete or status in ("validation_conflict", "insufficient_support"):
+    if reduction.validation_independence == "overlap" \
+            or reduction.validation_conflicts or reduction.unsupported_outcomes \
+            or not reduction.tree_complete or status not in ("ready", "validated"):
         status = "unavailable"
     # Support-weighted agreement between fit and validation directions.
     total = 0
@@ -401,7 +410,9 @@ def calibrate_candidate(key, reduction, *, cost=None, source_scope=None):
     min_support = min((cell.validation_support or cell.fit_support)
                       for cell in reduction.outcomes) if reduction.outcomes else 0
     uncertainty = (1.0 / min_support) if min_support else None
-    partitions = ("fit", "validation") if reduction.objective == "validated" else ("fit",)
+    if uncertainty is None or value <= uncertainty:
+        status, value = "unavailable", 0.0
+    partitions = ("fit",) if reduction.validation_basis == "fit_only" else ("fit", "validation")
     if source_scope is not None and (not isinstance(source_scope, str) or not source_scope.strip()):
         raise ValueError("候选来源范围必须是非空文本")
     candidate_cost = cost if cost is not None else max(1, ceil(reduction.adaptive_average))
@@ -634,7 +645,10 @@ def reduce_conditions(fit_table, validation_table=None, *, projected=(),
     fit_axis = _axis(fit_table, "fit", projected)
     validation_source = validation_table or fit_table
     val_axis = _axis(validation_source, "validation", projected)
-    independence, independence_source = validation_source.validation_independence()
+    if type(allow_internal_validation) is not bool:
+        raise TypeError("allow_internal_validation must be a boolean")
+    independence, independence_source, basis = fit_table.validation_evidence(validation_source)
+    samples = (fit_table.fit_sample_ids, validation_source.validation_sample_ids)
     remaining = tuple(fit_axis.remaining)
     fit_support = _supports(fit_table, "fit", projected, remaining)
     val_support = _supports(validation_source, "validation", projected, remaining)
@@ -669,8 +683,8 @@ def reduce_conditions(fit_table, validation_table=None, *, projected=(),
     independence_ok = (independence == "independent"
                        or allow_internal_validation and independence == "internal")
     if objective == "validated" and not independence_ok:
-        status = ("validation_internal" if independence == "internal"
-                  else "validation_independence_unknown")
+        status = {"internal": "validation_internal", "overlap": "validation_overlap"}.get(
+            independence, "validation_independence_unknown")
     if unsupported:
         status = "insufficient_support"
     elif objective == "validated" and conflicts:
@@ -713,5 +727,7 @@ def reduce_conditions(fit_table, validation_table=None, *, projected=(),
         tree.query_cost, fixed_cost/total_weight if total_weight else 0,
         tree.query_cost/total_weight if total_weight else 0,
         conflicts, unsupported, tree_states, tree_complete,
-        independence, independence_source,
+        independence, independence_source, fit_table.fit_partition,
+        validation_source.validation_partition, basis,
+        fingerprint(samples) if any(samples) else None,
     )

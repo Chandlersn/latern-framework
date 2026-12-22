@@ -7,10 +7,11 @@ independent evidence. Rejected candidates remain as refutable records.
 """
 
 from dataclasses import dataclass, field
+from math import isfinite
 
 from ..theory import Field, Principle
 from .contracts import Exportable, PartitionIdentity, fingerprint, name, names
-from .operation_candidates import APPROVED_TEMPLATES, OperationCandidate, review_candidate
+from .operation_candidates import APPROVED_TEMPLATES, OperationCandidate, output_unit, review_candidate
 
 # Each gap kind permits only the templates that can address it. A gap never
 # grants permission to use an unrelated operator.
@@ -76,12 +77,9 @@ def triggers_from_findings(findings):
     mapping = {
         "shared_inputs": "shared_premise",
         "shared_principle": "shared_premise",
-        "single_path": "shared_premise",
-        "missing": "projection_collision",
-        "needs_evidence": "projection_collision",
-        "no_operator": "read_saturated",
-        "blocked": "read_saturated",
-        "outside": "read_saturated",
+        "projection_collision": "projection_collision",
+        "read_saturated": "read_saturated",
+        "high_order_silence": "high_order_silence",
     }
     out = []
     for item in findings:
@@ -89,8 +87,10 @@ def triggers_from_findings(findings):
         if kind is None:
             continue
         goal = name(getattr(item, "goal", ""))
-        evidence = f"{kind}:{goal}:{getattr(item, 'reason', '')}"
         slots = tuple(getattr(item, "fields", ()) or ())
+        evidence = f"{kind}:{goal}:" + fingerprint((
+            item.reason, slots, getattr(item, "gaps", ()), getattr(item, "shared", ()),
+            getattr(item, "evidence_ref", None)))
         out.append(OperationTrigger(kind, goal, evidence, slots))
     return tuple(out)
 
@@ -100,7 +100,8 @@ def triggers_from_reduction(reduction):
     if reduction is None or not getattr(reduction, "validation_conflicts", ()):
         return ()
     goal = getattr(reduction, "objective", "sign")
-    evidence = "validation_conflict:" + ",".join(
+    identity = getattr(reduction, "fingerprint", None) or fingerprint((goal, reduction.validation_conflicts))
+    evidence = "validation_conflict:" + identity + ":" + ",".join(
         str(i) for i in reduction.validation_conflicts)
     return (OperationTrigger("validation_conflict", goal, evidence),)
 
@@ -108,14 +109,14 @@ def triggers_from_reduction(reduction):
 def _pairs(fields):
     """Group same-scope fields by their approved template slot types."""
     by_scope = {}
-    for key, value in fields.items():
+    for key, value in sorted(fields.items()):
         if not isinstance(value, Field):
             continue
         by_scope.setdefault(value.scope, {}).setdefault((value.role, value.unit), []).append(key)
     return by_scope
 
 
-def generate_candidates(triggers, fields, principles, partitions, operators=()):
+def generate_candidates(triggers, fields, principles, partitions, operators=(), *, bindings=None):
     """Produce candidates only for real gaps, from registered principles.
 
     No trigger means no candidate. Only approved templates and the supplied
@@ -135,14 +136,25 @@ def generate_candidates(triggers, fields, principles, partitions, operators=()):
     scopes = _pairs(fields)
     out = []
     seen = set()
-    for trigger in triggers:
+    for trigger in sorted(triggers, key=lambda item: item.fingerprint):
         for template in TRIGGER_TEMPLATES[trigger.kind]:
             if template not in APPROVED_TEMPLATES:
                 continue
             two_input = template in ("ratio", "difference", "product", "order", "before")
-            for principle in principles:
+            for principle in sorted(principles, key=lambda p: p.key):
+                if bindings is not None and template not in bindings.get(principle.key, ()):
+                    continue
                 for scope, pools in scopes.items():
-                    slot_types = tuple(pools)  # (role, unit) pairs, sorted by insertion
+                    required = tuple((slot.role, slot.unit) for slot in trigger.slots)
+                    if any(slot.scope != scope for slot in trigger.slots):
+                        continue
+                    if any(slot not in pools for slot in required):
+                        continue
+                    if len(set(required)) != len(required):
+                        continue
+                    slot_types = tuple(dict.fromkeys((*required, *pools)))
+                    if len(required) > (2 if two_input else 1):
+                        continue
                     if len(slot_types) < (2 if two_input else 1):
                         continue
                     if two_input:
@@ -152,7 +164,9 @@ def generate_candidates(triggers, fields, principles, partitions, operators=()):
                         input_slots = []
                         for i, first in enumerate(slot_types):
                             for second in slot_types[i+1:]:
-                                if first[1] != second[1]:
+                                if not set(required).issubset((first, second)):
+                                    continue
+                                if template != "product" and first[1] != second[1]:
                                     continue
                                 if template in ("order", "before") and first[0] == second[0]:
                                     continue
@@ -162,14 +176,15 @@ def generate_candidates(triggers, fields, principles, partitions, operators=()):
                         chosen_slots = input_slots[0]
                     else:
                         chosen_slots = (slot_types[0],)
-                    base = (template, scope, principle.key, chosen_slots)
+                    keys = tuple(pools[slot][0] for slot in chosen_slots)
+                    base = (template, scope, principle.key, chosen_slots, trigger.fingerprint)
                     if base in seen:
                         continue
                     seen.add(base)
-                    output = ("candidate_" + template, scope)
+                    output = ("candidate_" + template, output_unit(template, chosen_slots))
                     try:
                         candidate = OperationCandidate(
-                            key=f"{template}:{scope}:{principle.key}",
+                            key=f"{template}:{scope}:{principle.key}:{fingerprint(base)[:16]}",
                             template=template,
                             inputs=chosen_slots,
                             output=output,
@@ -179,6 +194,7 @@ def generate_candidates(triggers, fields, principles, partitions, operators=()):
                             rationale=f"trigger {trigger.evidence_ref} via {principle.key}",
                             source_scope=scope,
                             partitions=tuple(partitions),
+                            input_keys=keys,
                         )
                     except (ValueError, TypeError):
                         continue
@@ -199,13 +215,18 @@ def grade_candidate(candidate, *, fit_gain=0.0, validation_gain=0.0,
     """
     if not isinstance(candidate, OperationCandidate):
         raise TypeError("grade_candidate needs an OperationCandidate")
-    if candidate.status == "rejected":
+    if candidate.status in ("rejected", "superseded"):
         return candidate
+    if type(direction_consistent) is not bool:
+        raise TypeError("direction_consistent must be a boolean")
+    if any(type(x) not in (int, float) or not isfinite(x) for x in (fit_gain, validation_gain)):
+        raise ValueError("development gains must be finite numbers")
+    # test_gain is accepted for compatibility only. Held-out results never
+    # influence the development decision or its fingerprint.
     from dataclasses import replace
     gates = (
         fit_gain > 0,
         validation_gain > 0,
-        test_gain >= 0,
         direction_consistent,
     )
     if all(gates):
@@ -213,7 +234,7 @@ def grade_candidate(candidate, *, fit_gain=0.0, validation_gain=0.0,
     else:
         status = "dormant"
         failed = [label for label, ok in zip(
-            ("fit", "validation", "test", "direction"), gates) if not ok]
+            ("fit", "validation", "direction"), gates) if not ok]
         reason = "failed:" + ",".join(failed)
     return replace(candidate, status=status, rejected_reason=reason)
 

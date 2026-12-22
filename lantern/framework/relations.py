@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 from fractions import Fraction
 
 from ..theory import Principle
-from .contracts import Exportable
+from .contracts import Exportable, PartitionIdentity
 
 
 HIGHER = Principle(
@@ -48,6 +48,7 @@ class RelationAxis(Exportable):
     _exact: tuple[Fraction, ...] = field(repr=False, metadata={"private": True})
     _parent: "RelationAxis | None" = field(default=None, repr=False, compare=False, metadata={"private": True})
     values: tuple[float, ...] = field(init=False)
+    partition: PartitionIdentity | None = field(default=None, metadata={"optional": True})
 
     def __post_init__(self):
         object.__setattr__(self, "values", tuple(map(float, self._exact)))
@@ -63,7 +64,8 @@ class RelationAxis(Exportable):
                 or len(errors) != len(counts) or any(n < 1 or not 0 <= e <= n for n, e in zip(counts, errors))):
             raise ValueError("关系轴需要可区分的题号和完整的非空格表")
         rates = tuple(Fraction(e, n) for n, e in zip(counts, errors))
-        return cls(tuple(table.cuts), sample, tuple(counts), tuple(errors), (), numbers, rates)
+        return cls(tuple(table.cuts), sample, tuple(counts), tuple(errors), (), numbers, rates,
+                   partition=getattr(table, sample + "_partition", None))
 
     @property
     def inputs(self):
@@ -84,7 +86,7 @@ class RelationAxis(Exportable):
         stride = 1 << (len(self.remaining)-offset-1)
         rest = self.remaining[:offset] + self.remaining[offset+1:]
         return RelationAxis(self.cuts, self.sample, self.counts, self.errors, self.projected+(question,),
-                            rest, _project(self._exact, stride), self)
+                            rest, _project(self._exact, stride), self, self.partition)
 
 
 @dataclass(frozen=True)

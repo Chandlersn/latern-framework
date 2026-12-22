@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from dataclasses import replace
 from collections.abc import Mapping
 from fractions import Fraction
 
@@ -28,6 +29,7 @@ except (AttributeError, ValueError):
 from .architecture import architecture_manifest
 from .core import Axis
 from .discovery import Projection
+from .theory import Principle
 from .framework.axis_quality import AxisFeedback, AxisQualityPolicy, AxisQualityStore
 from .framework.conditions import (ConditionCandidate, calibrate_candidate,
                                    plan_conditions, reduce_conditions)
@@ -37,6 +39,7 @@ from .framework import (AgentState, AgnesClient, EvidenceIndex, InquirySession,
                         ProjectionRequest, Recut, RiskTable, Task)
 from .framework.relations import contrast, direction_margin
 from .framework.agent_contracts import AxisSpec
+from .framework.contracts import fingerprint
 
 
 MAX_LINE_BYTES = 2 * 1024 * 1024
@@ -129,7 +132,7 @@ def _architecture(payload):
 
 def _evidence(payload):
     """Index prior projection bundles and answer provenance queries."""
-    bundles = payload.get("bundles", ())
+    bundles = payload.get("bundles")
     if not isinstance(bundles, (tuple, list)):
         raise ValueError("bundles must be a list of projection bundles")
     index = EvidenceIndex()
@@ -147,6 +150,7 @@ def _evidence(payload):
         raise ValueError("evidence and claim filters must be mappings")
     return {"index": {"fingerprint": index.fingerprint,
                       "evidence_count": len(index.evidence),
+                      "source_count": index.source_count,
                       "claim_count": len(index.claims)},
             "evidence": [item.to_dict() for item in index.find_evidence(**evidence_filters)],
             "claims": [item.to_dict() for item in index.find_claims(**claim_filters)]}
@@ -172,18 +176,23 @@ def _distill(payload, *, state_dir=None):
     store = JsonStateStore(state_dir) if store_key is not None else None
     if restore:
         saved = store.load(store_key)
-        if not isinstance(saved, Mapping) or set(saved) != {"format", "request", "result"}:
+        if not isinstance(saved, Mapping):
             raise ValueError("distill state has an unexpected envelope")
-        if saved["format"] != "lantern.distill.v1":
+        if saved.get("format") == "lantern.distill.v1":
+            raise ValueError("legacy distill state has no result digest, rerun from trusted facts")
+        if set(saved) != {"format", "request", "result", "result_digest"}:
+            raise ValueError("distill state has an unexpected envelope")
+        if saved["format"] != "lantern.distill.v2":
             raise ValueError("distill state format is unsupported")
         seed = saved["request"]
-        if not isinstance(seed, Mapping):
-            raise ValueError("distill state request must be a mapping")
+        if not isinstance(seed, Mapping) or set(seed) != {"subject", "goals", "axes", "facts", "version"}:
+            raise ValueError("unexpected distill state request")
         replay_payload = dict(seed)
         replay_payload["replay"] = payload.get("replay", True)
         replay_payload["withhold"] = payload.get("withhold", ())
         report = _distill(replay_payload)
-        if report["to_dict"] != saved["result"]:
+        if (report["to_dict"] != saved["result"]
+                or report["result_digest"] != saved["result_digest"]):
             raise ValueError("distill state digest mismatch")
         report["store_key"] = store_key
         report["restored"] = True
@@ -223,12 +232,14 @@ def _distill(payload, *, state_dir=None):
         raise ValueError("withhold must be an axis key or a list of axis keys")
     report["without"] = {key: memory.without(key).to_dict()
                          for key in withhold if key in memory.axes}
+    seed = {"subject": subject, "goals": list(goals),
+            "axes": [dict(axis) for axis in axes_payload],
+            "facts": dict(facts), "version": version}
+    report["result_digest"] = fingerprint((seed, report["to_dict"], asked.result))
     if store is not None:
-        seed = {"subject": subject, "goals": list(goals),
-                "axes": [dict(axis) for axis in axes_payload],
-                "facts": dict(facts), "version": version}
-        store.save(store_key, {"format": "lantern.distill.v1",
-                               "request": seed, "result": report["to_dict"]})
+        store.save(store_key, {"format": "lantern.distill.v2",
+                               "request": seed, "result": report["to_dict"],
+                               "result_digest": report["result_digest"]})
         report["store_key"] = store_key
         report["restored"] = False
     return report
@@ -380,24 +391,31 @@ def _conditions(payload):
     cuts = tuple(Recut(i + 1, Projection("cut", key, threshold=0), 0)
                  for i, key in enumerate(cut_keys))
     fit_counts, fit_errors = _condition_table(payload, "fit", cuts)
-    validation_payload = dict(payload)
-    validation_payload.setdefault("validation_counts", fit_counts)
-    validation_payload.setdefault("validation_errors", fit_errors)
-    validation_counts, validation_errors = _condition_table(
-        validation_payload, "validation", cuts)
+    has_validation = "validation_counts" in payload or "validation_errors" in payload
+    if has_validation:
+        validation_counts, validation_errors = _condition_table(payload, "validation", cuts)
+    elif (payload.get("objective") == "validated" or payload.get("validation_partition") is not None
+          or payload.get("validation_sample_ids") is not None):
+        raise ValueError("validation_counts and validation_errors are required for validation")
+    else:
+        # Sign/exact reductions may run on fit alone. Do not attach a second identity.
+        validation_counts, validation_errors = fit_counts, fit_errors
     table = RiskTable(cuts, fit_counts, fit_errors, validation_counts,
                       validation_errors, (), 0.0,
                       _partition(payload, "fit_partition"),
                       _partition(payload, "validation_partition"),
-                      _partition(payload, "test_partition"))
+                      _partition(payload, "test_partition"),
+                      payload.get("fit_sample_ids"), payload.get("validation_sample_ids"))
     reduction = reduce_conditions(
         table,
         projected=tuple(payload.get("projected", ())),
         objective=payload.get("objective", "sign"),
         min_support=payload.get("min_support", 4),
         search_limit=payload.get("search_limit", 10000),
-        allow_internal_validation=bool(payload.get("allow_internal_validation", False)),
+        allow_internal_validation=payload.get("allow_internal_validation", False),
     )
+    if not has_validation:
+        reduction = replace(reduction, validation_basis="fit_only")
     response = {"mode": "reduce", "reduction": reduction.to_dict()}
     calibrate_key = payload.get("calibrate_key")
     if calibrate_key is not None:
@@ -434,6 +452,9 @@ def _review_operation(payload):
             raise ValueError("operators must contain mappings")
         operators.append(type("_OperatorRef", (), {
             "key": item.get("key"),
+            "input_scope": item.get("input_scope"),
+            "output_scope": item.get("output_scope"),
+            "principle": Principle(**item["principle"]) if "principle" in item else None,
             "inputs": tuple(tuple(slot) for slot in item.get("inputs", ())),
             "output": tuple(item.get("output", ())),
         })())
@@ -483,6 +504,8 @@ def handle(payload, *, plugin=None, default_provider="none", default_model=None,
         return {"ok": True, "id": request_id, "operation": "describe",
                 "manifest": plugin.describe(),
                 "host_operations": host_operation_manifest()}
+    if not isinstance(operation, str):
+        return _error("invalid_operation", "operation must be a string", request_id)
     if operation in LOCAL_OPERATION_HANDLERS:
         try:
             request_payload = payload.get("request", {})
@@ -528,7 +551,9 @@ def serve(stream_in=None, stream_out=None, *, plugin=None, default_provider="non
           default_model=None, default_timeout=60, default_max_tokens=1024,
           state_dir=None):
     """Serve JSON-lines requests until EOF and return the number of replies."""
-    stream_in = sys.stdin if stream_in is None else stream_in
+    # Decode one UTF-8 line at a time, including nested model replies. A locale
+    # decoder can otherwise fail on subsequent bytes before yielding a valid line.
+    stream_in = getattr(sys.stdin, "buffer", sys.stdin) if stream_in is None else stream_in
     stream_out = sys.stdout if stream_out is None else stream_out
     count = 0
     for raw in stream_in:

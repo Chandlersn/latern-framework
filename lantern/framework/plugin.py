@@ -88,6 +88,9 @@ class ProjectionRequest(Exportable):
     facts: Mapping = field(default_factory=dict, metadata={"private": True})
     documents: Mapping[str, str] = field(default_factory=dict, metadata={"private": True})
     limits: Limits = field(default_factory=Limits, metadata={"private": True})
+    invocation_id: str | None = field(default=None, metadata={"optional": True})
+    actor_id: str = "local"
+    material_version: str | None = field(default=None, metadata={"optional": True})
 
     @classmethod
     def from_payload(cls, payload):
@@ -149,6 +152,11 @@ class ProjectionRequest(Exportable):
         name(self.task_id)
         name(self.workspace)
         name(self.version)
+        name(self.actor_id)
+        if self.invocation_id is not None:
+            name(self.invocation_id)
+        if self.material_version is not None:
+            name(self.material_version)
         goals = names(self.goals)
         axes = tuple(self.axes)
         if any(not isinstance(axis, Axis) for axis in axes):
@@ -173,6 +181,9 @@ class ProjectionRequest(Exportable):
         axis_keys_set = {axis.key for axis in axes}
         if any(spec.key not in axis_keys_set for spec in axis_specs):
             raise ValueError("projection axis_specs must refer to explicit axes")
+        by_key = {axis.key: axis for axis in axes}
+        if any(spec.axis != by_key[spec.key] for spec in axis_specs):
+            raise ValueError("axis spec differs from explicit axis definition")
         if not isinstance(self.quality_store, (AxisQualityStore, type(None))):
             raise TypeError("projection quality_store must be an AxisQualityStore or None")
         if type(self.include_unrated) is not bool:
@@ -222,6 +233,7 @@ class ProjectionResponse(Exportable):
     manifest: PluginManifest
     result: Result
     bundle: Mapping
+    excluded_axes: tuple[str, ...] = field(default=(), metadata={"optional": True})
 
     def __post_init__(self):
         if not isinstance(self.manifest, PluginManifest):
@@ -358,6 +370,9 @@ class ProjectionPlugin:
         if request.axes and (request.axis_keys or request.capabilities):
             raise ValueError("explicit axes cannot be combined with dynamic module selectors")
         explicit_axes = request.axes
+        excluded = ()
+        if request.quality_store is None and not request.include_unrated:
+            raise ValueError("include_unrated=False requires a quality store")
         if explicit_axes and request.quality_store is not None:
             specs_by_key = {spec.key: spec for spec in request.axis_specs}
             specs = tuple(specs_by_key.get(axis.key, AxisSpec(axis))
@@ -370,18 +385,26 @@ class ProjectionPlugin:
             if not selected_specs:
                 raise ValueError("axis quality gate selected no axes")
             explicit_axes = tuple(spec.axis for spec in selected_specs)
+            retained = {a.key for a in explicit_axes}
+            excluded = tuple(a.key for a in request.axes if a.key not in retained)
+        facts = {k: v for k, v in request.facts.items() if k not in excluded}
         domain = (Lantern(explicit_axes, request.rules, version=request.version)
                   if explicit_axes else None)
         runtime = AgentRuntime(
             request.agent_task(self.manifest.plugin_id), self.registry,
             permissions=request.permissions, modules=self.modules,
         )
+        from .contracts import fingerprint
         result = runtime.project(
             task,
+            invocation_id=request.invocation_id,
+            actor_id=request.actor_id,
+            material_version=request.material_version,
+            documents_digest=fingerprint(request.documents),
             domain=domain,
             capabilities=request.capabilities,
             axis_keys=request.axis_keys or None,
-            facts=request.facts or None,
+            facts=facts or None,
             reader=reader,
             proposer=proposer,
             memory=memory,
@@ -391,7 +414,7 @@ class ProjectionPlugin:
             include_unrated=request.include_unrated,
             minimum_axis_score=request.minimum_axis_score,
         )
-        return ProjectionResponse(self.manifest, result, runtime.export_bundle())
+        return ProjectionResponse(self.manifest, result, runtime.export_bundle(), excluded)
 
 
 __all__ = ["PluginManifest", "ProjectionRequest", "ProjectionResponse", "ProjectionPlugin"]

@@ -61,6 +61,7 @@ class OperationCandidateTests(unittest.TestCase):
 
     def test_rejects_bad_slots_and_units(self):
         for changes in (
+            dict(inputs=(("length", "mm"),)), dict(output=("shape_index", "mm")),
             dict(inputs=()), dict(inputs=(("longitudinal",),)),
             dict(inputs=(("longitudinal", "mm"), ("transverse", "kg"))),
             dict(output=("shape_index", "")),
@@ -109,7 +110,7 @@ class OperationCandidateTests(unittest.TestCase):
         op = Operator("ratio", (("longitudinal", "mm"), ("transverse", "mm")),
                       ("shape_index", "coefficient"), "shape?", principle(),
                       lambda v: None, lambda v, y: True)
-        review = review_candidate(candidate(template="product"), (op,))
+        review = review_candidate(candidate(template="product", output=("area", "mm*mm")), (op,))
         self.assertEqual(review.status, "accepted")
 
 

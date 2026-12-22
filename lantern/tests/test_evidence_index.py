@@ -73,6 +73,10 @@ class EvidenceIndexTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             EvidenceIndex().find_claims(key=" ")
 
+    def test_an_external_index_cannot_certify_its_own_claims(self):
+        index = EvidenceIndex((self.evidence("e"),), (self.claim("c", "e"),))
+        self.assertEqual(EvidenceIndex.from_dict(index.to_dict()).claims[0].status, "candidate")
+
 
 if __name__ == "__main__":
     unittest.main()

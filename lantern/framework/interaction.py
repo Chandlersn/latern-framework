@@ -10,7 +10,7 @@ from typing import Mapping, NamedTuple
 
 from ..discovery import Projection
 from ..theory import Principle
-from .contracts import Exportable, PartitionIdentity, frozen, partition_independence
+from .contracts import Exportable, PartitionIdentity, frozen, names, partition_independence
 from .relations import HIGHER, OrderCheck, RelationAxis, contrast, direction_margin, signs
 
 
@@ -42,6 +42,8 @@ class RiskTable(Exportable):
     fit_partition: PartitionIdentity | None = field(default=None, metadata={"optional": True})
     validation_partition: PartitionIdentity | None = field(default=None, metadata={"optional": True})
     test_partition: PartitionIdentity | None = field(default=None, metadata={"optional": True})
+    fit_sample_ids: tuple[str, ...] | None = field(default=None, repr=False, metadata={"private": True})
+    validation_sample_ids: tuple[str, ...] | None = field(default=None, repr=False, metadata={"private": True})
 
     def __post_init__(self):
         if not isinstance(self.cuts, tuple):
@@ -80,10 +82,29 @@ class RiskTable(Exportable):
             raise ValueError("probabilities must be finite")
         if not isfinite(self.validation_loss):
             raise ValueError("validation loss must be finite")
+        for role, counts in (("fit", self.fit_counts), ("validation", self.validation_counts)):
+            key = role + "_sample_ids"
+            ids = getattr(self, key)
+            if ids is not None:
+                if not isinstance(ids, (tuple, list)) or len(ids) != sum(counts):
+                    raise ValueError(f"{key} must identify every sample once")
+                object.__setattr__(self, key, tuple(sorted(names(ids))))
+
+    def validation_evidence(self, other):
+        """Compare the actual fit side to the actual validation side."""
+        kind, source = partition_independence(self.fit_partition, other.validation_partition)
+        left, right = self.fit_sample_ids, other.validation_sample_ids
+        if left is None and right is None:
+            return kind, source, "unknown" if kind == "unknown" else "declared_sources"
+        if left is None or right is None:
+            return "unknown", source, "incomplete_sample_ids"
+        if not set(left).isdisjoint(right):
+            return "overlap", source, "overlapping_sample_ids"
+        return kind, source, "disjoint_sample_ids"
 
     def validation_independence(self):
         """Return (status, source) for fit vs validation partition identity."""
-        return partition_independence(self.fit_partition, self.validation_partition)
+        return self.validation_evidence(self)[:2]
 
     def relation(self, sample="fit"):
         """Project empirical cell rates, independently of the fitted probabilities."""

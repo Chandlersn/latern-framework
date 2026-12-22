@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from itertools import combinations
 
-from .contracts import EvidenceQuestion, FollowUp
+from .contracts import EvidenceQuestion, FollowUp, source_roots
 
 
 @dataclass(frozen=True)
@@ -53,8 +53,9 @@ def _proofs(routes, confirm, sources):
     # Missing sources may later turn out to be shared. Already shared inputs
     # or origins cannot become independent merely by adding another reading.
     for left, right in combinations(routes, 2):
-        origins = {sources[k] for k in left if k in sources}
-        if left.isdisjoint(right) and origins.isdisjoint(sources[k] for k in right if k in sources):
+        roots = {root for k in left if k in sources for root in sources[k]}
+        if left.isdisjoint(right) and roots.isdisjoint(
+                root for k in right if k in sources for root in sources[k]):
             yield left | right
         else:
             yield None  # Rejected pairs also consume the comparison budget.
@@ -99,6 +100,7 @@ def recommend(trials, current, result):
     axes.update((a.key, a) for a in trials.bindings.bound.values())
     sources = {k: task.subject for k, v in trials.facts.items() if v is not None}
     sources.update((k, v.source) for k, v in trials.evidence.items() if v.status == "known")
+    sources = {k: source_roots((src,), task.origins) for k, src in sources.items()}
     priority = sorted(result.missing, key=lambda g: (g not in task.protected, -task.weights[g]))
     winner = None
     remaining = limits.search_limit

@@ -27,6 +27,28 @@ def partitions():
 
 
 class OperationTriggerTests(unittest.TestCase):
+    def test_slot_binding_determinism_and_held_out_independence(self):
+        from dataclasses import replace
+        required = (fields()["c"], fields()["a"])
+        trigger = OperationTrigger("projection_collision", "g", "ref", required)
+        def generate(inputs):
+            return generate_candidates([trigger], inputs, [principle()], partitions(),
+                                       bindings={"shape": ("ratio",)})
+        items = generate(fields())
+        self.assertEqual(items, generate(dict(reversed(list(fields().items())))))
+        self.assertEqual(len(items), 1)
+        item = items[0].candidate
+        self.assertEqual(item.input_keys, ("c", "a"))
+        self.assertEqual(item.output[1], "coefficient")
+        self.assertFalse(generate({"a": fields()["a"], "b": fields()["b"]}))
+        def grade(c, test):
+            return grade_candidate(c, fit_gain=1, validation_gain=1, test_gain=test,
+                                   direction_consistent=True)
+        self.assertEqual(grade(item, 0), grade(item, -1))
+        self.assertEqual(grade(replace(item, status="superseded"), 0).status, "superseded")
+        with self.assertRaises(TypeError):
+            grade_candidate(item, direction_consistent="false")
+
     def test_no_trigger_no_candidate(self):
         self.assertEqual(generate_candidates((), fields(), [principle()], partitions()), ())
         # A trigger without partition identity cannot establish independent
@@ -58,7 +80,7 @@ class OperationTriggerTests(unittest.TestCase):
 
     def test_duplicate_operator_is_retained_as_rejected_record(self):
         op = type("Op", (), {"key": "ratio", "inputs": (("longitudinal", "mm"),
-                  ("transverse", "mm")), "output": ("candidate_ratio", "part")})()
+                  ("transverse", "mm")), "output": ("candidate_ratio", "coefficient")})()
         trigger = OperationTrigger("projection_collision", "g", "e")
         items = generate_candidates([trigger], fields(), [principle()], partitions(), (op,))
         ratios = [i for i in items if i.candidate.template == "ratio"]
@@ -71,7 +93,8 @@ class OperationTriggerTests(unittest.TestCase):
                 self.goal, self.reason = goal, reason
         found = triggers_from_findings([Finding("g", "shared_inputs"),
                                         Finding("g", "resolved"),
-                                        Finding("g", "missing")])
+                                        Finding("g", "missing"), Finding("g", "needs_evidence"),
+                                        Finding("g", "projection_collision")])
         self.assertEqual([f.kind for f in found], ["shared_premise", "projection_collision"])
 
     def test_reduction_conflict_becomes_trigger(self):

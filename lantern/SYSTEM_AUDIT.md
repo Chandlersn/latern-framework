@@ -1,8 +1,168 @@
-# 系统自审与后续迭代计划
+# Lantern 系统复审
+
+2026-12-22 · 基线 `e47c423` 后的本地工作区 · [当前路线与验收条件](ROADMAP.md)
+
+## 本轮执行结果
+
+Python 全量测试通过 655 项，较复审时新增 44 项。Node 通过 5 项，扩展了现有用例。`compileall`、`git diff --check`、两份双预算文档示例和[协作复核示例](PLUGIN.md)通过。以下结果对应工作区代码，基线反例保留在下方。
+
+| 路线 | 已实现和实际验证 | 仍需注意 |
+| --- | --- | --- |
+| 1 · 证据 | [投影来源](framework/projection_proof.py)区分独立调用与重试，按每个目标的受支持路径记录依赖。[跨进程回归](tests/test_projection_provenance.py)覆盖编号、重复投递、值篡改、修订、蒸馏结果摘要 | `evidence` 只登记来源声明，统一降为待复核。摘要无法证明来源可信，v1 蒸馏记录需重新生成 |
+| 2 · 分区 | [验证回归](tests/test_partition_identity.py)覆盖缺表、字符串开关、双表同源、分区换版、编号交集。关系投影保留分区，条件读取统一要求整数 0 或 1 | 只传来源名的完整表标记为 `declared_sources`。编号可比性、来源及抽样过程由材料提供方负责 |
+| 3 · DSH | 原始 UTF-8 字节、中文嵌套模型回包、坏行恢复均通过。安装目录中的插件用替身模型加载 8 个工具，1 次观察得到“已完成”，重复索引只计 1 个来源 | 当前真实模型未连通，下方单独记录 |
+| 4 · 动态骨架 | [试用与激活](tests/test_operation_activation.py)覆盖条件冲突触发、限定模板、两分区试用、撤回与重新激活。额外启动新 Python 进程，用可信工厂和原始样本重建版本，v1 只可历史回看，v2 可执行，两版均复算得 2 | 试用比较指定输出。尚无面向所有必保目标的自动回归和跨会话休眠反例库。模板绑定由调用方提供，未自动核验外部学科来源 |
+| 5 · 对照 | [实验矩阵](tests/test_experiment_matrix.py)支持冻结预测、弃答、成本、并列、无数据和不完整搜索，拒绝重复或不同总数的评分 | 汇总评分只能说明调用方报告的结果。模型写权限无运行证据时为 `null` |
+| 6 · 单进程协作 | [复核](tests/test_coordination.py)和[二次投影](tests/test_cooperative_projection.py)覆盖分角色观察、跨进程提交、暂停、撤回、冲突、预算和重传。六组对照显示同等输入下单角色与双角色并列 | 汇聚在 Python 进程内完成，需要本地可信读取器。没有自动调度多个模型，保留单 Agent 默认路径 |
+
+### 同源转述对照
+
+用 4 条合成直接观察，提前固定每种策略的总读取预算为 16。每次读取成本为 1，计入原始投影和本地复核，弃答也计入分母。原始输入直接作为预期答案，仅用于检查重复计权和成本记录。
+
+| 策略 | 正确数 | 每题去重后来源 | 原投影读取 | 复核读取 | 总读取成本 |
+| --- | --- | --- | --- | --- | --- |
+| 单角色 | 4/4 | 1 | 4 | 4 | 8 |
+| 两角色重复读取相同来源 | 4/4 | 1 | 8 | 8 | 16 |
+
+增加角色没有增加可核验来源。这组构造测试没有使用模型，也无法推断不同视角在现实任务中的收益。
+
+### 互补证据对照
+
+**在这组样本里，补齐缺失输入才能解题，增加角色或来源数量本身没有提高正确率。** 两个角色各拿一项输入，和一个角色拿到同样的两项输入，结果及计费相同。两个不同来源只重复一项输入，仍无法求出净变化。
+
+在仓库根目录运行 `python -m lantern.coordination_study`。本轮协议摘要为 `7e4311c31e767004d4ae0d836c90641d8b82d212f43eb3b62f93fae9cb5067b5`。详见[实验实现](coordination_study.py)、[连续与暂停执行对照](tests/test_coordination_study.py)和[调用示例](PLUGIN.md)。
+
+用两条训练、两条验证材料试用并激活整数减法，用一条校准材料确定每题最多读取 4 次、核查 1 次。测试为流入量与流出量各取 0、1、2 的九种组合。先固定角色可读的轴、材料编号、预算及样本，再提交六组预测并统一结算。每次读轴和每次规则核查各计 1，未答计入正确率分母。表中后三列的成本覆盖全部九题。
+
+| 策略 | 不同输入轴数 | 每题原件数 | 答对 | 未答 | 首次读取 + 复核 | 规则核查 | 总成本 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 单角色只读流入 | 1 | 1 | 0/9 | 9 | 9 + 9 | 0 | 18 |
+| 两角色同源重复流入 | 1 | 1 | 0/9 | 9 | 18 + 18 | 0 | 36 |
+| 两角色异源重复流入 | 1 | 2 | 0/9 | 9 | 18 + 18 | 0 | 36 |
+| 两角色分读同一原件的流入和流出 | 2 | 1 | 9/9 | 0 | 18 + 18 | 9 | 45 |
+| 两角色分读不同原件的流入和流出 | 2 | 2 | 9/9 | 0 | 18 + 18 | 9 | 45 |
+| 单角色同时读这两份原件 | 2 | 2 | 9/9 | 0 | 18 + 18 | 9 | 45 |
+
+- 45 次在首次复核后暂停并恢复，整组结算与连续运行一致。各组冲突均为 0。输入冲突、规则冲突与撤回由单独的反例测试覆盖。
+- 两个原件可以共同支持一条路径。九题都只有一种减法推导，所以独立交叉确认次数均为 0。来源编号由实验提供，不能证明真实资料独立。
+- 原件归属现在参与普通核实、追问、精简和蒸馏。用两份低成本转抄件与一份较贵的独立原件做回归，精简和蒸馏都保留了独立原件。撤回必需的见证后，确认目标及其下游失效，无关答案仍可保留。
+- 这是合成机制对照。没有调用模型，计费不包含模型请求、token 或跨进程调度。现有证据支持保留单角色默认路径。真实材料和宿主模型上的收益仍未验证。
+
+### 当前版本真实宿主检查
+
+DSH `0.2.2-rc.5` 通过 `headless` 新会话、只读权限和仓库 `dsh/profile.patch.yml` 进行了三次尝试。第一次要求中文 `project → evidence`，第二次是普通算术对照，第三次重试中文材料投影和证据回查。三次均在第一步返回 `TRANSPORT / ECONNREFUSED 127.0.0.1:3425`，宿主记录的输入输出 token 均为零。真实模型路由和工具介入效果仍待验收。没有切换模型、修改网关配置或重启用户的 web 宿主。
+
+---
+
+## 修复前的复审记录
+
+以下结论及行号对应 `e47c423`，用来说明本轮变更的原因。当前状态以上方执行结果为准。
+
+**建议保留 M7 多 Agent 协同目标，先解决“另一名 Agent 凭什么相信这条结论”。** 只改结论值再单独导入，系统仍显示已核实。两次合法投影却可能因编号相同而无法共同入库。直接汇聚这些记录，既可能采信错误答案，也可能拒绝有效证据。
+
+### 基线结论
+
+| 阶段 | 已有证据 | 尚未达到的计划要求 |
+| --- | --- | --- |
+| M0 基线 | `d51fbb3` 可定位，当前版本测试通过 | 本轮复审固定在 `e47c423`，不包含未跟踪的研究目录 |
+| M1 分区 | 同源默认降为内部检查，缺身份可以报告未知 | 缺验证数据仍能通过，双表时可能比错来源，换版未使下游指纹失效 |
+| M2 候选 | 纯数据契约，宿主可做静态审查和查重 | 输入数量、适用范围、原理与模板的对应关系检查不完整 |
+| M3 触发 | 已有限定模板、分级和休眠接口 | 触发字段未约束选材，登记顺序影响结果，最终测试分数能改变候选状态 |
+| M4 激活 | 可信工厂可创建新版本，旧快照在进程内仍可读 | 缺可复核的验证记录、撤回隔离和重新启动后的版本恢复 |
+| M5 实验 | 已有四分区声明和一次性结算接口 | 样本可比性、策略冻结、重复评分、无胜者处理均需补齐 |
+| M6 宿主 | [12 月 21 日真机记录](M6_ACCEPTANCE.md)和本轮本地检查 | 后续两次插件改动尚缺同版本新会话验收，中文输入仍有条件性故障 |
+| M7 协同 | 有投影事件、证据索引、重复导入去重和同 ID 冲突拒绝 | 缺跨调用的稳定身份与逐结论核验，暂不能直接采信导入状态 |
+
+### 基线证据与范围
+
+- Python 3.12.14 的 `python -m unittest discover -s lantern/tests -t . -p "test_*.py" -q` 通过 611 项。`python -m compileall -q lantern` 和 `git diff --check` 通过。
+- `node --test dsh/tests/lantern-plugin.test.mjs` 通过 5 项。覆盖工具注册和子进程交互，模型使用测试替身。单独启动 `python -m lantern.plugin_host`，`describe` 返回 9 个操作，`review_operation` 对已登记比例运算返回 `duplicate` 和 `["ratio"]`。
+- DSH `0.2.2-rc.5` 已安装插件指向工作区，`lantern-plugin.mjs` 和 `cordis.patch.yml` 与源码逐字节相同。临时 `DSH_HOME` 下执行 `--profile web --patch dsh/profile.patch.yml --dump-config`，配置中出现 `lantern-projection` 和模块路径。该检查只覆盖直接 patch 解析。
+- [原验收](M6_ACCEPTANCE.md)记录了新会话的 8 个工具和两次工具调用。便携装配与介入提示在此后又有 `d3f6abd`、`e47c423` 两次提交。本轮没有重启用户宿主、开启真实模型会话或测量提示效果。
+- 以下反例来自本地临时探针和代码检查，尚未写入测试套件。文件位置按 `e47c423` 标注。P0 会误报验证、污染协作输入或中断宿主请求，P1 影响后续接入和收益判断。
+
+## P0 · 汇聚前必须解决的问题
+
+### 1. 导入的结论与支撑材料可以脱节
+
+先把下列一行发给 `python -m lantern.plugin_host`，再把返回的 `response.bundle` 作为 [evidence 操作](plugin_host.py#L130)的 `request.bundles` 数组元素提交。
+
+```json
+{"operation":"project","request":{"subject":"test","goals":["x"],"axes":[{"key":"x","question":"x?"}],"facts":{"x":1}}}
+```
+
+| 只改变一项 | 观察到的结果 |
+| --- | --- |
+| 原包重复提交 | 去重成功，保留一条结论 |
+| 仅将 `agent.claims[0].value` 改为 42 | 证据值和事件答案仍为 1，索引返回 `42 / verified` |
+| 另做一次投影，改为 `revision="2"`、`x=2`，与原包一起提交 | 两次均生成 `projection-lantern-projection-1/claim-x`，合并报 `conflicting evidence id` |
+| 增加彼此独立的直接目标 `y` 和事实 `y=2` | 两条结论各引用全部两条证据，无法据此判断撤去 y 是否影响 x |
+
+[状态回读](framework/agent_contracts.py#L671)检查任务归属和引用是否存在。[运行时](framework/runtime.py#L179)为整次投影共用证据与通过的规则集合。[插件](framework/plugin.py#L375)每次创建运行时，[投影编号](framework/runtime.py#L314)从任务内计数重新开始。[索引](framework/evidence_index.py#L29)拒绝同 ID 异内容的保护应该保留。
+
+当前 `evidence` 是查询接口，以上操作没有改写正式答案。风险在于下一阶段若按导入的 `verified` 直接汇聚，就会把来源方的声明当成本地核验。即使包内字段彼此一致，来自外部的整包也仍需可信来源或本地复算。
+
+### 2. 独立验证可以在缺少验证计数时通过
+
+把下列请求交给 `python -m lantern.plugin_host`。其中只提供拟合计数和两个分区标签。
+
+```json
+{"operation":"conditions","request":{"fit_counts":[10,10],"fit_errors":[1,2],"objective":"validated","fit_partition":{"source":"dataset-A","version":"v1","fingerprint":"split-fit"},"validation_partition":{"source":"dataset-B","version":"v1","fingerprint":"split-validation"},"calibrate_key":"c"}}
+```
+
+实际返回 `validated`、`independent`，候选值为 `2.0`。[宿主](plugin_host.py#L384)把未提供的验证计数和错误数逐项补为拟合数据。[分区判断](framework/contracts.py#L690)只比较声明的来源名。改为同源时默认正确返回 `validation_internal`，但直接向 Python host 传字符串 `"false"` 又能放行内部检查。
+
+另用 [分区测试夹具](tests/test_partition_identity.py#L10)构造两张表，前表 fit/validation 为 A/B，后表为 B/A。[约简函数](framework/conditions.py#L637)使用前表的 A 拟合、后表的 A 验证，却比较后表的 B/A，报告独立。保持数值不变，只换验证版本与划分指纹，约简和校准候选的指纹均未变化。
+
+这里能确认的是数据复用和身份绑定错误。两份独立材料也可能出现相同的计数，不能用数值相等判定重叠。缺少样本归属证据时要说明独立性依据的局限。
+
+### 3. Windows 管道的中文输入仍可能中断请求
+
+在 `PYTHONUTF8=0`、`PYTHONIOENCODING=cp936` 下，向 `python -m lantern.plugin_host` 连续写两行原始 UTF-8 JSON，第一行用 `{"operation":"describe","id":"中文主题"}`，第二行用正常 `describe`。进程因 `UnicodeDecodeError` 退出，零条回复。把 id 换成“完成”时可出现回显乱码。另一个独立反例为先发 `{"operation":[]}` 再发正常请求，字典查找触发 `TypeError` 并结束进程。
+
+[现有测试](tests/test_plugin_host.py#L273)以 ASCII 转义输入检验 UTF-8 输出。[JS](../dsh/lantern-plugin.mjs#L480)写入原始 JSON，[Python 默认入口](plugin_host.py#L531)先由文本流解码，绕开字节分支的处理。[操作分发](plugin_host.py#L486)也在校验操作类型前查表。该复现限定于指定编码环境，未证明所有 DSH 会话都会乱码。
+
+## P1 · 动态骨架与实验可信度
+
+### 4. 从缺口到激活仍缺连续的证据
+
+- **静态审查**。将 [候选夹具](tests/test_operation_activation.py#L15)的 `ratio` 缩为一个输入，宿主仍返回 `accepted`。[构造检查](framework/operation_candidates.py#L62)只在恰有两个输入时比较单位，[查重](framework/operation_candidates.py#L117)未比较作用域和原理。
+- **触发与选材**。[触发映射](framework/operation_triggers.py#L74)将 `needs_evidence` 也归为投影碰撞。[生成器](framework/operation_triggers.py#L118)未用 `trigger.slots` 限定字段。用 [三字段夹具](tests/test_operation_triggers.py)指定字段 c，首个候选却取 a、b。倒序登记后首个候选和指纹改变。输出单位位置填入了对象范围。仅凭字段同单位和原理列表无法说明某条原理支持这一运算。
+- **分级与激活**。固定拟合和验证收益均为 1、方向一致，仅将 `test_gain` 从 0 改为 −1，[分级](framework/operation_triggers.py#L193)就从 `validated` 变为 `dormant`。若该参数指最终留出集，便与 M5 隔离要求冲突。将候选 JSON 的状态改为 `validated`，省略分级，配合可信工厂仍可[激活](framework/operation_activation.py#L89)。工厂保持原理 key、改掉来源也能通过。该路径需要 Python 端工厂，DSH 的静态审查没有执行代码的能力。
+- **撤回与回放**。撤回 v1，再以 `owner="v1"` 激活不同规则生成 v2，v2 继承了已撤回规则。再次[撤回 v1](framework/operation_activation.py#L132)返回 v2 的 active 记录。`describe()` 导出事件元数据，进程内 `resolve` 能访问旧快照。截至本次复审，生产代码中未找到将生成、分级、激活及跨进程恢复串入正式投影的调用链。
+
+### 5. 实验矩阵可能选错策略
+
+[结算函数](framework/experiment_matrix.py#L133)先按名称构造字典，再按答对数量、总成本选优。用 [实验夹具](tests/test_experiment_matrix.py)登记等成本的 a、b 后调用 `finalize`。
+
+| 输入 | 当前结果 | 应有行为 |
+| --- | --- | --- |
+| a 为 9/10，b 为 80/100 | b 胜 | 先判样本是否可比，禁止直接比答对总数 |
+| a 为 10/10，b 为 8/10，再报 a 为 0/10 | 后一条覆盖前一条，b 胜 | 拒绝重复评分 |
+| 两者均 0/0 | 首个策略胜 | 无有效结果 |
+| 两者均 3/4 且成本相同 | 首个策略胜 | 并列，交换登记顺序不改变结论 |
+
+`test_isolated` 和 `model_cannot_write_answer` 是固定返回值。现有接口允许调用方提交汇总分数，单凭输出无法验证样本集合、冻结的预测、实际模型权限和标签使用过程。这说明报告证据不足，不能由此断言现实实验发生过数据泄漏。
+
+### 6. 其他会影响复算或接入的边界
+
+| 位置 | 复核结果 |
+| --- | --- |
+| [条件执行](framework/conditions.py#L196) | 同一棵树的首项传整数 0 得标签 `0`，传文本 `"0"` 得 `1/10`。显式答案只允许整数位，事实和读取结果则用了 Python 真值 |
+| [轴质量](framework/plugin.py#L361) | 同 key 异问题的规范能改掉实际发给模型的问题。隔离 y 后若仍传 y 的事实，连有效的 x 也失败。无质量库时 `include_unrated=False` 仍能投影 |
+| [蒸馏恢复](plugin_host.py#L160) | x 从 1 改为 2，重放答案不同而 `memory.to_dict()` 相等。当前恢复比较这份摘要，未绑定答案。启用存储时种子含原始 facts，公开报告与私有状态需区分 |
+| [宿主契约](../dsh/lantern-plugin.mjs#L124) | JS 要求 `bundles`，Python host 收到 `evidence` 空请求时却成功返回空索引。当前插件[依赖](../dsh/lantern-plugin.mjs#L11) `systemPrompt`，安装验收需覆盖该依赖和工具可见性 |
+| [用例与文档](framework/budget.py#L280) | [README](README.md#L186) 和 [FRAMEWORK](FRAMEWORK.md#L791) 仍使用旧单预算调用。实际需要条件预算、读取预算和映射。[JS 测试](../dsh/tests/lantern-plugin.test.mjs#L10)固定本机 Python 路径 |
+
+执行优先级、各项依赖和验收方式统一维护在 [ROADMAP.md](ROADMAP.md)。以下保留此前审查依据，历史测试数量和待办状态以当时版本为限。
+
+---
+
+## 历史记录 · 2026-12-20 初审及后续补记
 
 审查日期为 2026-12-20。本轮以当前工作区代码、接口文档、测试和离线实验为依据，重点检查架构边界、数据流、失败回退、成本单位和可验证性。没有根据某一个新案例临时增加维度。
 
-## 一、审查证据
+### 历史审查证据
 
 - `python -m unittest discover -s lantern/tests -t . -p "test_*.py" -q` 通过 545 个测试。
 - `python -m compileall -q lantern` 通过。
@@ -44,31 +204,31 @@
 
 测试通过说明当前已覆盖的行为保持一致。它不能说明候选收益已经具有现实校准能力，也不能说明跨版本的候选映射一定安全。
 
-## 二、已经成立的系统不变量
+### 历史审查中的系统不变量
 
-### 1. 规划和读取分离
+#### 1. 规划和读取分离
 
 `ReviewBatch.prepare`、`ReviewBatch.plan`、`ReviewBatch.plan_conditions`以及条件精简函数都在读取事实以前运行。复查预约在执行时重新检查会话、问题、价格和分支，旧预约失效后不会自动挪用新事实。
 
-### 2. 答案、证据和经验排序分开
+#### 2. 答案、证据和经验排序分开
 
 复查参考票、交互拟合、条件精简和模型输出都不能直接写入正式答案。候选规则仍需经过登记的领域规则核查。冲突和越界会撤回当前选择。
 
-### 3. 搜索未完成时不声称最优
+#### 3. 搜索未完成时不声称最优
 
 条件树、条件预算和复查预算都能报告搜索上限。条件预算的严格模式不会返回半截分配，复查接入的默认模式会回到原复查计划。
 
-### 4. 私有证据不会进入普通导出
+#### 4. 私有证据不会进入普通导出
 
 材料原文、读取器、复查票据和精确关系值被标记为私有，普通 `to_dict()` 只导出结构和可复算的公开统计。
 
-### 5. 条件树已经具备动态骨架
+#### 5. 条件树已经具备动态骨架
 
 固定条件集和自适应查询树都来自同一组二分格表。`next_condition` 和 `label_for` 能沿分支唤醒或停止条件，说明“骨架因问题生长、因结果精简”的机制已经有了可执行载体。
 
-## 三、需要优先处理的缺口
+### 历史缺口和阶段补记
 
-### 已完成 条件候选身份和出处
+#### 已完成 条件候选身份和出处
 
 `ConditionCandidate` 现在保存来源范围和条件关系表指纹，并提供覆盖候选内容的确定指纹。`ReviewBatch` 提供批次指纹，`ReviewOffer` 提供复查路径指纹，`ReviewBatch.link()` 会把这些身份绑定到 `ConditionReviewLink`。直接构造链接仍保留旧接口兼容性，未绑定新批次身份时不具备同等级的过期保护。
 
@@ -80,7 +240,7 @@
 - 批次重建、领域版本改变、问题或复查范围改变时，旧链接必须进入 `stale` 或 `unavailable`。
 - 无法证明对应关系时不能静默采用候选排序。
 
-### 已完成 回退结果可观察
+#### 已完成 回退结果可观察
 
 `ReviewBatch.plan_conditions` 现在在回退结果上公开 `strategy`、`fallback` 和 `fallback_reason`，并可接收同一批次的原始 `fallback_plan`。候选级原因仍保存在 `reasons` 中，批次级失败原因保存在 `fallback_reason`。
 
@@ -92,7 +252,7 @@
 - 回退必须保留候选级别的原因和批次级别的原因。
 - 回退时应保留调用者原本指定的复查目标，例如 `detected` 或 `errors`，不能悄悄改成默认目标。
 
-### 已完成 P1 两种成本尚未形成资源模型
+#### 已完成 P1 两种成本尚未形成资源模型
 
 `ReviewBatch.plan_conditions(condition_budget, read_budget, links)` 现在使用两个独立预算：候选按其 `cost` 在 `condition_budget` 内分配（激活哪些候选），offer 按报价在 `read_budget` 内分配（读取哪些复查）。两预算不抵扣，任一预算的余量不能支付另一项。`ReviewPlan` 公开 `read_budget`、`condition_budget`、`estimated_cost`、`estimated_condition_cost`、`condition_selected`；`ReviewRun` 公开 `spent` 与 `condition_spent`。旧单预算签名已删除。条件搜索未完成时不激活候选，不静默退回部分选择。
 
@@ -102,7 +262,7 @@
 - 规划结果同时报告两种预计成本和实际消耗。
 - 默认模式继续保持旧 `ReviewBatch.plan` 的单一读取预算行为。
 
-### 已完成 P1 候选收益仍由调用方任意提供
+#### 已完成 P1 候选收益仍由调用方任意提供
 
 `calibrate_candidate(key, reduction, *, cost, source_scope)` 从冻结的 `ConditionReduction` 生成候选收益：按验证格的支持量加权，取拟合/验证方向一致比例乘以 retained 条件保留的区分度；候选记录 `value_formula`、`value_partitions`、`value_support`、`value_uncertainty` 和冻结 reduction 指纹。方向冲突、支持不足、搜索未完成或值不大于零时候选进入 `unavailable` 且 `value=0`，规划不会选取。生成器签名不含任何标签入口，留出标签在结构上无法进入。显式 `condition_candidate` 接口保留，但生成的候选带可回放溯源。plugin_host 的 `conditions` operation 可用 `calibrate_key` 在 reduction 之后直接生成候选。
 
@@ -113,7 +273,7 @@
 - 验证方向冲突、支持不足或收益区间跨过零时，候选自动降为不可用。
 - 先保留调用方显式收益接口，直到新生成器通过对照测试。
 
-### 已完成 P2 条件树缺少运行时绑定层
+#### 已完成 P2 条件树缺少运行时绑定层
 
 `ConditionSession` 通过 `InquirySession.condition_tree(reduction, bindings)` 把题号绑定到领域轴。执行时已记录的观察或事实以零成本复用，新条件经会话 reader 写入同一观察链并计读取成本。`ConditionExecution` 报告 `status`（settled/unbound/needs_evidence/条件观察状态/stale/unresolved）、`label`、`next_condition`、`reason`、`read`、`reused`、`spent`、`scope`。绑定绑定到 app 版本、主体和修订号，scope 变化后旧绑定进入 `stale` 且说明 `scope_changed`。执行不创建正式问题、不改任务或答案；只有复查核查能触发撤回。
 
@@ -124,7 +284,7 @@
 - 已有观察可零成本唤醒，新的观察必须经过同一读取和证据审计链。
 - `unresolved` 叶节点必须带有可追问原因，而不是只返回空标签。
 
-### P2 验证独立性在 `RiskTable` 层没有成为强约束
+#### P2 验证独立性在 `RiskTable` 层没有成为强约束
 
 `reduce_conditions` 在没有单独验证表时会使用 `RiskTable` 自带的验证计数。对于由同一批材料填入的表，`objective="validated"` 仍然可以得到形式上的验证结果。当前文档要求调用方准备独立材料，但对象本身没有记录材料指纹或独立性声明。
 
@@ -134,7 +294,7 @@
 - 验证目标默认要求独立分区，使用同一分区时明确标记为内部一致性检查。
 - 支持不足与方向冲突继续保持不同状态。
 
-### 已完成 P2 各投影模块的状态和结果契约还不统一
+#### 已完成 P2 各投影模块的状态和结果契约还不统一
 
 `SearchResult` 提供统一的搜索结果投影：`status` 保留各模块原状态，`stop_reason` 派生统一停止语义（settled/limit/insufficient/conflict/unavailable/pending），另含 `domain`、`candidates`、`search_limit`、`complete`、`executable`、`spent`。`SearchResult.of()` 支持 `InteractionReport`、`ConditionReduction`、`ConditionPlan` 和 `ReviewPlan`，不修改原对象也不抹平领域字段。`stop_reason(status)` 是共享的粗粒度派生函数。调用方现在可以跨模块比较停止原因，仍可读原对象获取领域解释。
 
@@ -144,7 +304,7 @@
 - 保留各模块的领域字段，不强行抹平解释差异。
 - README 和框架指南只引用统一的停止语义。
 
-### 已完成 P2 公共数据类的边界校验不完整
+#### 已完成 P2 公共数据类的边界校验不完整
 
 `ConditionCandidate`、`ReviewOffer`、`RiskTable` 已增加 `__post_init__` 轻量校验：候选拒绝空标识、非正成本、负或非有限收益、负支持量与非有限不确定性；报价拒绝空状态、负或非整数成本、空问题/分组与错误历史类型；格表拒绝错误格数、非正支持、越界误差、重复题号、长度不符或非有限的概率与验证损失。零成本对缓存报价仍合法，零切割的单格表仍合法。`EvidenceRecord`/`DerivedClaim` 原有的来源、任务绑定与引用完整性校验保持不变，悬空引用在 `AgentState` 边界被拒绝。校验前移到构造入口，错误不再延迟到规划阶段。
 
@@ -154,7 +314,7 @@
 - 保持私有执行票据和原始材料不可构造或不可导出，公开证据描述必须绑定来源和任务范围。
 - 为错误类型、零成本、非有限收益、空问题和不一致分区补充测试。
 
-### P3 可复现基线和实验矩阵还没有冻结
+#### P3 可复现基线和实验矩阵还没有冻结
 
 工作区包含大量新模块、数据文件和文档，但尚未形成干净基线提交。当前测试偏重构造数据和离线回放，真实模型调用与候选收益校准还没有成为固定矩阵。
 
@@ -164,43 +324,3 @@
 - 固定训练、校准、验证、测试四个分区，禁止按单个结果改维度。
 - 每个数据集同时记录原策略、条件策略、读取成本、误报、漏报、搜索完成度和模型请求数。
 - 真实模型只负责提取或排序，不能直接写答案、规则或候选收益。
-
-## 四、后续迭代计划
-
-旧阶段 0–7 已被当前实现覆盖，本节只保留最新计划。完整路线和验收标准以 [ROADMAP.md](ROADMAP.md) 为准。
-
-### M0 · 基线冻结（已完成）
-
-基线提交为 `d51fbb3`，当前全套 611 项测试通过，compileall 和 git diff 检查通过。
-
-### M1 · 强化验证分区身份（已完成）
-
-`PartitionIdentity` 已进入 `RiskTable` 的 fit/validation/test 身份字段。`validation_independence()` 返回 independent/internal/unknown，`validated` 目标默认要求独立分区；同源填充降级为 `validation_internal`，未知身份降级为 `validation_independence_unknown`，只有显式 `allow_internal_validation` 才接受同源内部检查。分区身份进入 `ConditionReduction` 状态和指纹，plugin_host 与 DSH schema 已支持透传。新增 8 项测试，含同源不同划分指纹仍判 internal 的反例。
-
-### M2 · 建立有依据的运算候选契约（已完成）
-
-`OperationCandidate` 与 `OperationCandidateReview` 已落地。候选只含数据字段，不含 callable；静态闸门检查批准模板、输入输出角色/单位、ratio/difference 同单位、完整 Principle、来源范围和多来源分区。`from_dict` 支持 JSON 回放，`review_candidate` 给出 accepted/rejected/duplicate 并用 signature 检测等价运算，全程不编译、不执行。新增 12 项测试。
-
-### M3 · 从结构矛盾触发候选运算（已完成）
-
-`OperationTrigger` 限定五种缺口类型与各自允许的模板；`triggers_from_findings` / `triggers_from_reduction` 映射现有 reflection/contrast/conditions 缺口。`generate_candidates` 无触发不生成，只从登记 Principle 与批准模板产出并先过静态审查；`grade_candidate` 按 fit/validation/test/direction 分级，失败留 dormant 反例；`benefit_eligible` 要求 validated 且真实参与推导才计收益。新增 9 项测试。
-
-### M4 · 候选运算接入动态骨架（已完成）
-
-`ActivationRecord` 与 `OperationActivationManager` 已落地。只有 validated 候选可激活；可执行回调只由可信 `rule_factory` 注入且必须保留候选 Principle。激活产生新不可变 Lantern 版本，base 不含新规则；撤回产生新代次、标 withdrawn，但旧版本可 resolve 回放、候选与来源保留，导出无回调。新增 7 项测试。
-
-### M5 · 固定独立实验矩阵（已完成）
-
-`ExperimentSplit` 要求四个不同 source 的 PartitionIdentity，固定后不可变；`record()` 只收开发期结果，`finalize()` 一次性注入测试标签，测试答案不能反改维度。`StrategyResult` 分别记录覆盖、读取/核查/条件成本、误报、漏报、搜索完成度、模型请求与角色，模型不可写答案/规则/收益。对照按正确率优先、成本次之选优，保留通过/失败/无法区分。新增 9 项测试。
-
-### M6 · DSH 宿主真实装配验收（已完成）
-
-证据见 M6_ACCEPTANCE.md。装配链：bundle 是 junction 直连源码、源码与安装副本 hash 一致；宿主经 detached-restart 换 PID 并两次采样稳定。Python host 上报 9 个 operation（旧 8），M3/M4/M5 在 host 进程可完整回放；新会话 8 工具齐全含 review_operation。真实调用：review_operation 返回 duplicate + equivalent_operators=["ratio"]，conditions 返回 validation_internal + internal。判据均取旧代码产不出的值。
-
-### M7 · 多 Agent 协同（下一阶段）
-
-M1–M6 已稳定验收。建立共享 task、revision、材料版本、来源范围和结果身份的单进程协调协议，再评估跨进程调度；Agent 只提交带来源和规则身份的 proposal/claim。
-
-## 五、当前下一步
-
-下一轮做 M7：多 Agent 协同。先做单进程可回放的共享身份协议（共享 task/revision/材料版本/来源范围/结果身份），再评估跨进程调度；Agent 只提交带来源和规则身份的 proposal/claim，汇聚只接受通过验证的结果。

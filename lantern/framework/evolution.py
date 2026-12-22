@@ -10,7 +10,7 @@ from .engine import Lantern, _Execution, _TrialChecks
 from .followup import capture, premise_questions, recommend
 from .joint import compare, group_changes
 from .preservation import gaps
-from .reduction import Reduction, reduce_verified
+from .reduction import Reduction, choose_proofs, reduce_verified
 
 
 @dataclass(frozen=True)
@@ -284,6 +284,15 @@ class _Trials:
         if reason in ("conflict", "outside"):
             return Evolution(self.root, None, reason, tuple(self.history), comparison=comparison)
         reduction = None
+        if comparison is None and reason == "needs_confirmation" and self.task.preserve:
+            # Greedy search has no comparison frontier to report premise gaps.
+            report = choose_proofs(current, result, self.remaining).preservation
+            if any(gap.goal in result.missing for gap in report.gaps):
+                trial = next(i for i, t in enumerate(self.history) if t.version == current.version)
+                rejected = Reduction("needs_premise_check", None, None, 0, 0,
+                                     current, current, preservation=report)
+                return Evolution(current, result, rejected.status, tuple(self.history), rejected,
+                                 follow_up=premise_questions(self.history, trial, report.gaps))
         if self.simplify and reason == "resolved":
             reduction = reduce_verified(current, result, self.evidence, self.remaining, choice)
             if reduction.status == "needs_premise_check":

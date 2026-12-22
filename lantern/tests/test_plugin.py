@@ -172,6 +172,9 @@ class ProjectionPluginTests(unittest.TestCase):
         self.assertEqual(response.result.answers, {"status": "ready"})
 
     def test_quality_store_rejects_explicit_axis_metadata_with_wrong_fingerprint(self):
+        with self.assertRaises(ValueError):
+            ProjectionRequest("test", ("x",), axes=(Axis("x", "original?"),),
+                              axis_specs=(AxisSpec(Axis("x", "changed?")),))
         axis = Axis("status", "what is the status")
         quality = AxisQualityStore().register(AxisSpec(axis, domains=("release",)))
         request = ProjectionRequest(

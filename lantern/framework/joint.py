@@ -36,7 +36,7 @@ def _support_estimator(baseline, report, trials, allowance):
         if audit.goal not in baseline.result.answers:
             continue
         # A previously unselected proof can share more with a new route.
-        proofs, _ = proof_options(audit, report.route_limit)
+        proofs, _ = proof_options(audit, report.route_limit, baseline.result.task.origins)
         existing[audit.goal] = observation_sets(proofs)
         failed = {app.rules[k].operator for p in audit.paths for k in p.blocked}
         passed = {app.rules[k].operator for p in audit.paths if p.status == "supported"
@@ -376,7 +376,9 @@ def compare(trials, original, answer_loss, strategy="joint"):
         reason = status if status != "complete" else "needs_premise_check"
         if agenda.constrained and status == "complete":
             reason = "axis_limit"
-        if blocked.result.status != "resolved":
+        # Known copies can fail confirmation before the stricter premise
+        # check. Keep that gap visible without adopting the rejected answer.
+        if blocked.result.status not in ("resolved", "needs_confirmation"):
             return trials.finish(app, original, reason if status != "complete" else original.status,
                                  replace(comparison, status=reason, optimal=False))
         return trials.unmet(original, blocked, replace(comparison, status=reason, optimal=False), reason)

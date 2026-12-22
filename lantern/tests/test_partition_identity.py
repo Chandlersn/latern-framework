@@ -4,7 +4,8 @@ from dataclasses import replace
 import unittest
 
 from .. import PartitionIdentity, Projection, partition_independence
-from ..framework import Recut, RiskTable, reduce_conditions
+from ..framework import Recut, RiskTable, calibrate_candidate, reduce_conditions
+from ..plugin_host import handle
 
 
 FIT = PartitionIdentity("dataset-A", "v1", "split-fit")
@@ -22,6 +23,46 @@ def table(validation=None, fit_partition=FIT, validation_partition=VAL_INDEPENDE
 
 
 class PartitionIdentityTests(unittest.TestCase):
+    def test_actual_partitions_from_two_tables_are_compared(self):
+        other = table(fit_partition=VAL_INDEPENDENT, validation_partition=FIT)
+        reduction = reduce_conditions(table(), other, objective="validated")
+        self.assertEqual(reduction.status, "validation_internal")
+        self.assertEqual(calibrate_candidate("x", reduction).value, 0)
+        with self.assertRaises(TypeError):
+            reduce_conditions(table(), allow_internal_validation="false")
+
+    def test_revision_and_split_invalidate_derived_results(self):
+        first = reduce_conditions(table(), objective="validated")
+        self.assertEqual(first.validation_basis, "declared_sources")
+        for change in (dict(version="2"), dict(fingerprint="other")):
+            identity = replace(VAL_INDEPENDENT, **change)
+            changed = table(validation_partition=identity)
+            self.assertEqual(changed.relation("validation").project(2).partition, identity)
+            second = reduce_conditions(changed, objective="validated")
+            self.assertNotEqual(first.fingerprint, second.fingerprint)
+            self.assertNotEqual(calibrate_candidate("a", first).fingerprint,
+                                calibrate_candidate("a", second).fingerprint)
+
+    def test_host_requires_complete_validation_and_real_boolean(self):
+        base = dict(fit_counts=[5, 5], fit_errors=[1, 2], objective="validated",
+                    fit_partition=FIT.to_dict(), validation_partition=VAL_INDEPENDENT.to_dict())
+        val = dict(validation_counts=[5, 5], validation_errors=[1, 2])
+        def run(**data):
+            return handle(dict(operation="conditions", request=base | data))
+        for bad in ({}, dict(validation_errors=[1, 2]), dict(validation_counts=[5, 5]),
+                    val | dict(allow_internal_validation="false")):
+            self.assertFalse(run(**bad)["ok"])
+        full = val | dict(fit_sample_ids=list("abcdefghij"),
+                          validation_sample_ids=list("klmnopqrst"))
+        result = run(**full)["response"]["reduction"]
+        self.assertEqual((result["status"], result["validation_basis"]),
+                         ("validated", "disjoint_sample_ids"))
+        full["validation_sample_ids"][0] = "a"
+        result = run(**full, allow_internal_validation=True)["response"]["reduction"]
+        self.assertEqual(result["status"], "validation_overlap")
+        full["validation_sample_ids"].pop()
+        self.assertFalse(run(**full)["ok"])
+
     def test_classification(self):
         self.assertEqual(partition_independence(FIT, VAL_INDEPENDENT)[0], "independent")
         self.assertEqual(partition_independence(FIT, VAL_INTERNAL)[0], "internal")

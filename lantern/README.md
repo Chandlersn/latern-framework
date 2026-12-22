@@ -183,7 +183,7 @@ Lantern 中的知识库主要是投影证据层。它保存支撑投影过程和
     candidate = reduction.candidate("direction", value=2.0, cost=1)
     batch = policy.prepare(sessions)
     link = batch.link(0, candidate)
-    plan = batch.plan_conditions(1, (link,))
+    plan = batch.plan_conditions(1, 1, (link,))
 
 候选指纹、来源范围、批次指纹、路径指纹和问题文本共同防止旧映射复用。批次变化、问题变化或搜索超过上限时，默认回到完整复查计划，并公开 fallback_reason。直接构造 ConditionReviewLink 仍保留兼容性，但新代码应优先通过 ReviewBatch.link 创建。
 

@@ -678,8 +678,9 @@ class AgentRuntimeTests(unittest.TestCase):
         self.assertFalse(event.payload["stale"])
         record_fields = {field: event.payload[field] for field in ProjectionRecord.__dataclass_fields__}
         record = ProjectionRecord(**record_fields)
-        self.assertEqual((record.projection_id, record.status, record.spent),
-                         ("projection-task-1-1", "resolved", result.spent))
+        self.assertRegex(record.projection_id, r"^projection-[0-9a-f]{64}$")
+        self.assertEqual(event.payload["provenance"]["identity"]["task_id"], "task-1")
+        self.assertEqual((record.status, record.spent), ("resolved", result.spent))
         self.assertEqual(record.result_digest, runtime._result_digest(result))
         self.assertEqual(record.cycles[0]["observed_axes"], ("time.when",))
         self.assertNotIn("quote", json.dumps(event.to_dict(), ensure_ascii=False))

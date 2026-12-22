@@ -18,6 +18,14 @@ def unknown(*_):
 
 
 class FollowUpTests(TestCase):
+    def test_extra_input_cannot_separate_two_paths_with_a_known_shared_original(self):
+        app = engine(rule("x", "a"), rule("x", "b", "c", key="other"))
+        reader = lambda _, a: unknown() if a.key == "c" else supplied(1, a.key)
+        for origin, expected in (("copy", False), ("other", True)):
+            query = Task("s", ("x",), confirm=("x",), origins={"a": "copy", "b": origin})
+            out = app.evolve(query, reader=reader, strategy="minimal")
+            self.assertEqual(bool(out.follow_up), expected)
+
     def test_missing_trial_recovered_without_changing_the_winner_or_repeating_calls(self):
         session = Session(None, readings=recorded_observations(), max_calls=0)
         row = evaluate(session, "missing", "read_only")

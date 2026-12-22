@@ -16,6 +16,16 @@ from .contracts import Exportable, PartitionIdentity, fingerprint, name, names
 # accepted as candidate operations.
 APPROVED_TEMPLATES = ("ratio", "difference", "product", "order", "before", "is", "cut")
 
+
+def output_unit(template, slots):
+    if template == "ratio":
+        return "coefficient"
+    if template == "difference":
+        return slots[0][1]
+    if template == "product":
+        return "*".join(slot[1] for slot in slots)
+    return "boolean"
+
 _CANDIDATE_STATES = ("proposed", "validated", "dormant", "rejected", "superseded")
 
 
@@ -45,6 +55,7 @@ class OperationCandidate(Exportable):
     partitions: tuple[PartitionIdentity, ...]
     status: str = "proposed"
     rejected_reason: str | None = field(default=None, metadata={"optional": True})
+    input_keys: tuple[str, ...] = field(default=(), metadata={"optional": True})
 
     def __post_init__(self):
         name(self.key)
@@ -54,25 +65,31 @@ class OperationCandidate(Exportable):
         name(self.output_scope)
         if self.template not in APPROVED_TEMPLATES:
             raise ValueError("unknown operation template")
-        if not isinstance(self.inputs, tuple) or not self.inputs:
-            raise ValueError("an operation candidate needs at least one input slot")
+        arity = 1 if self.template in ("is", "cut") else 2
+        if not isinstance(self.inputs, tuple) or len(self.inputs) != arity:
+            raise ValueError(f"{self.template} requires {arity} input slots")
+        object.__setattr__(self, "input_keys", names(self.input_keys))
+        if self.input_keys and len(self.input_keys) != arity:
+            raise ValueError("input keys must match operation slots")
         for slot in self.inputs:
             _type(slot)
         _type(self.output)
+        if self.output[1] != output_unit(self.template, self.inputs):
+            raise ValueError("output unit does not match approved template")
         # Ratio and difference compare like quantities: their two inputs must
         # share a unit. Cross-unit combinations need a separately registered
         # cross-domain principle and are not accepted as a generic template.
-        if self.template in ("ratio", "difference") and len(self.inputs) == 2:
+        if self.template in ("ratio", "difference", "before", "order"):
             if self.inputs[0][1] != self.inputs[1][1]:
-                raise ValueError("ratio and difference require matching input units")
+                raise ValueError("compared inputs require matching units")
         if not isinstance(self.principle, Principle):
             raise ValueError("an operation candidate needs a registered Principle")
         if not isinstance(self.partitions, tuple) or not self.partitions:
             raise ValueError("an operation candidate needs partition identities")
         if any(not isinstance(p, PartitionIdentity) for p in self.partitions):
             raise ValueError("candidate partitions must be PartitionIdentity values")
-        if len({p.source for p in self.partitions}) < 2:
-            raise ValueError("an operation candidate needs more than one partition source")
+        if len(self.partitions) < 2 or len({p.source for p in self.partitions}) != len(self.partitions):
+            raise ValueError("an operation candidate needs distinct partition sources")
         if self.status not in _CANDIDATE_STATES:
             raise ValueError("unknown operation candidate status")
         if self.rejected_reason is not None:
@@ -96,12 +113,16 @@ class OperationCandidate(Exportable):
             raise ValueError("candidate payload needs a principle")
         partitions = tuple(PartitionIdentity(**p) if isinstance(p, dict) else p
                            for p in payload.get("partitions", ()))
+        if any(not isinstance(slot, (list, tuple)) for slot in payload["inputs"]) or not isinstance(
+                payload["output"], (list, tuple)):
+            raise ValueError("operation slots must be pairs")
         return cls(
             payload["key"], payload["template"],
             tuple(tuple(slot) for slot in payload["inputs"]),
             tuple(payload["output"]), payload["input_scope"], payload["output_scope"],
             principle, payload["rationale"], payload["source_scope"], partitions,
             payload.get("status", "proposed"), payload.get("rejected_reason"),
+            names(payload.get("input_keys", ())),
         )
 
     @property
@@ -119,8 +140,13 @@ class OperationCandidate(Exportable):
         expected = self.signature
         actual = (getattr(operator, "key", None), tuple(getattr(operator, "inputs", ())),
                   getattr(operator, "output", None))
-        return (actual[0] == expected[0] and actual[1] == expected[1]
-                and actual[2] == expected[2])
+        if actual != expected[:3]:
+            return False
+        for attr in ("input_scope", "output_scope"):
+            if getattr(operator, attr, None) not in (None, getattr(self, attr)):
+                return False
+        principle = getattr(operator, "principle", None)
+        return principle is None or principle == self.principle
 
 
 @dataclass(frozen=True)
@@ -149,6 +175,8 @@ def review_candidate(candidate, operators=()):
     if not isinstance(candidate, OperationCandidate):
         raise TypeError("review_candidate needs an OperationCandidate")
     reasons = []
+    if candidate.input_scope != candidate.output_scope:
+        reasons.append("cross-scope transformation needs a registered binding")
     if candidate.status == "rejected":
         reasons.append("candidate already rejected")
     if candidate.status == "superseded":

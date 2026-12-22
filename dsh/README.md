@@ -71,6 +71,17 @@ DSH 模型读取证据，并返回带证据链的结果。
 `lantern_project` 返回的 bundle，`lantern_distill` 接收 facts、axes 和 goals。
 这七个工具只使用本地确定性代码。
 
+跨调用时，`lantern_project` 可指定 `actor_id`、`material_version` 和 `invocation_id`。
+默认每次分配新调用标识。同一次调用重试时可以复用原标识，输入或结果变化要另开一次调用。
+请把完整的 `bundle` 原样交给 `lantern_evidence`。索引把来源方的 `verified` 显示为
+`candidate`，并注明 `source_reported_verified`。`source_count` 只统计去重后的来源标识。
+需要重新核对材料时可用 [Python 协作接口](../lantern/PLUGIN.md)。
+
+`lantern_conditions` 的 `validated` 模式要求同时传入 `validation_counts` 和
+`validation_errors`。提供两组可比的 `fit_sample_ids` 与 `validation_sample_ids`
+可检查样本重叠。只有分区声明时请查阅 `validation_basis`，避免把来源名称当作独立性证明。
+`lantern_distill` 启用持久化后，私有目录会保存输入事实。旧 v1 记录需用原始可信材料重新生成。
+
 这些工具在 Python host 中对应九个 operation，其中 `describe` 是元数据 operation。
 
 | operation | 对应工具 | 说明 |

@@ -1,13 +1,20 @@
 import { strict as assert } from 'node:assert'
 import { spawn } from 'node:child_process'
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
 import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
 import { name, inject, apply } from '../lantern-plugin.mjs'
+
+const root = fileURLToPath(new URL('../../', import.meta.url))
+const venv = join(root, '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python')
 
 function subprocessRuntime(spawned = []) {
   return {
     async resolveExecutable(command) {
       assert.equal(command, 'python')
-      return 'D:\\Python312\\python.exe'
+      return process.env.LANTERN_TEST_PYTHON || process.env.LANTERN_PYTHON ||
+        (existsSync(venv) ? venv : command)
     },
     spawn(spec) {
       spawned.push(spec)
@@ -92,7 +99,7 @@ test('registers a DSH tool and routes Lantern observations through the current m
       },
     },
   }
-  apply(ctx, { root: 'D:\\探索', python: 'python' })
+  apply(ctx, { root, python: 'python' })
   assert.equal(name, 'lantern-projection')
   assert.deepEqual(inject, ['llm', 'tools', 'subprocess', 'systemPrompt'])
   assert.equal(promptSections.length, 1)
@@ -148,6 +155,17 @@ test('registers a DSH tool and routes Lantern observations through the current m
   assert.deepEqual(result.result.answers, { amount: '7' })
   assert.deepEqual(result.host_model, { provider: 'mock', model: 'mock' })
   assert.equal(modelSelections, 1)
+  const evidenceTool = registered.find(d => d.name === 'lantern_evidence')
+  const exec = { signal: new AbortController().signal }
+  const indexed = await evidenceTool.execute({ bundles: [result.bundle, result.bundle] }, exec)
+  assert.equal(indexed.index.source_count, 1)
+  assert.equal(indexed.claims.length, 1)
+  assert.equal(indexed.claims[0].status, 'candidate')
+  assert.equal(indexed.claims[0].reason, 'source_reported_verified')
+  const altered = structuredClone(result.bundle)
+  altered.agent.claims[0].value = '42'
+  await assert.rejects(() => evidenceTool.execute({ bundles: [altered] }, exec))
+  assert.equal(modelSelections, 1)
 })
 
 test('local tools list architecture and distill a fact-only session without a model', async () => {
@@ -159,7 +177,7 @@ test('local tools list architecture and distill a fact-only session without a mo
     subprocess: subprocessRuntime(spawned),
     llm: { async *stream() { throw new Error('local tools must not call the model') } },
   }
-  apply(ctx, { root: 'D:\\探索', python: 'python' })
+  apply(ctx, { root, python: 'python' })
   const exec = { signal: new AbortController().signal }
   const byName = Object.fromEntries(registered.map((definition) => [definition.name, definition]))
 
@@ -202,14 +220,14 @@ test('local operations forward the configured distill state directory', async ()
     llm: { async *stream() { throw new Error('local tools must not call the model') } },
   }
   apply(ctx, {
-    root: 'D:\\探索',
+    root,
     python: 'python',
-    stateDir: 'D:\\lantern-test-state',
+    stateDir: join(root, '.lantern', 'test-state'),
   })
   await registered.find((definition) => definition.name === 'lantern_architecture')
     .execute({}, { signal: new AbortController().signal })
   assert.equal(spawned.length, 1)
-  assert.deepEqual(spawned[0].argv.slice(-2), ['--state-dir', 'D:\\lantern-test-state'])
+  assert.deepEqual(spawned[0].argv.slice(-2), ['--state-dir', join(root, '.lantern', 'test-state')])
 })
 
 test('local operations terminate the host when the plugin timeout expires', async () => {
@@ -238,7 +256,7 @@ test('extended deterministic tools execute without the model', async () => {
     subprocess: subprocessRuntime(),
     llm: { async *stream() { throw new Error('deterministic tools must not call the model') } },
   }
-  apply(ctx, { root: 'D:\\探索', python: 'python' })
+  apply(ctx, { root, python: 'python' })
   const exec = { signal: new AbortController().signal }
   const byName = Object.fromEntries(registered.map((definition) => [definition.name, definition]))
 
@@ -260,5 +278,9 @@ test('extended deterministic tools execute without the model', async () => {
   }, exec)
   assert.equal(conditions.mode, 'reduce')
   assert.equal(conditions.reduction.status, 'ready')
+  await assert.rejects(() => byName.lantern_conditions.execute({
+    objective: 'validated', fit_counts: [10, 10], fit_errors: [1, 2],
+    validation_partition: { source: 'b', version: 'v1', fingerprint: 'b1' },
+  }, exec), /validation_counts/)
 })
 

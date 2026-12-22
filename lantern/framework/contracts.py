@@ -82,6 +82,11 @@ def origin_map(mapping):
     return frozen(roots)
 
 
+def source_roots(sources, origins):
+    """Compare declared originals, falling back to the material ID if unknown."""
+    return frozenset(root for source in sources for root in origins.get(source, (source,)))
+
+
 def same(a, b):
     return type(a) is type(b) and a == b
 

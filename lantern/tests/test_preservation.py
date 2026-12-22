@@ -66,6 +66,31 @@ class PreservationTests(TestCase):
             self.assertIsNone(out.comparison.selected)
             self.assertIsNone(out.follow_up)
 
+    def test_copies_keep_premise_diagnostics_but_cannot_confirm_an_answer(self):
+        copies = replace(self.keep, origins=dict.fromkeys(self.roots, "one"))
+        for strategy in ("greedy", "joint", "adaptive", "minimal"):
+            with self.subTest(strategy=strategy):
+                out = self.app.evolve(copies, strategy=strategy, reader=reader_for(132))
+                self.assertEqual(out.stop, "needs_premise_check")
+                self.assertEqual(out.result.status, "needs_confirmation")
+                self.assertFalse(out.result.answers)
+                self.assertEqual(out.preservation.gaps[0].status, "missing")
+                self.assertIsNone(out.reduction.plan)
+
+    def test_cheaper_copies_cannot_replace_an_independent_proof(self):
+        app = Lantern([Axis(k, k, cost=3 if k == "c" else 1) for k in "abc"],
+                      [step("x", k, key="from_" + k, basis="count") for k in "abc"],
+                      version="copies")
+        question = Task("subject", ("x",), confirm=("x",),
+                        origins={"a": "same", "b": "same", "c": "other"})
+        short = app.simplify(question, reader=read)
+        self.assertEqual(short.plan.axes, ("a", "c"))
+        session = app.session(reader=read)
+        session.ask(question)
+        saved = session.distill(question)
+        self.assertEqual((saved.status, saved.axes), ("ready", ("a", "c")))
+        self.assertEqual(saved.replay(question).answers, {"x": 1})
+
     def test_missing_book_count_preserves_the_review_and_proposes_a_real_question(self):
         for strategy in ("greedy", "joint", "adaptive", "minimal"):
             reader = Mock(wraps=reader_for(None))

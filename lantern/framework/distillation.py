@@ -157,7 +157,7 @@ def distill(app, scope, archive, bound, enabled, confirmed, questions, max_axes,
             return Distillation("needs_confirmation", checks, 0, False)
         originals.append(result)
         for audit in result.audit:
-            proofs, complete = proof_options(audit, limits.route_limit)
+            proofs, complete = proof_options(audit, limits.route_limit, task.origins)
             exact &= complete
             # Distinct formulas with identical observation sets share a state.
             # All of them will run again on the retained subset.

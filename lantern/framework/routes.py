@@ -4,7 +4,7 @@ from functools import lru_cache
 from itertools import combinations, product
 from math import prod
 
-from .contracts import GoalAudit, Route, RouteReview
+from .contracts import GoalAudit, Route, RouteReview, source_roots
 
 
 def routes_for(goals, axes, rules, limit, *, seeds=(), supplied=()):
@@ -78,8 +78,11 @@ def audit_routes(task, routes, sources, unavailable, passed, blocked, conflicts=
     for goal, paths in grouped.items():
         support = [i for i, p in enumerate(paths) if p.status == "supported"]
         fresh = [i for i in support if not paths[i].route.seeds and paths[i].sources]
+        # Keep the original source names for audit, but compare their roots.
+        # Distinct document names may refer to the same original material.
+        roots = {i: source_roots(paths[i].sources, task.origins) for i in fresh}
         pair = next(((i, j) for i, j in combinations(fresh, 2)
-                     if set(paths[i].sources).isdisjoint(paths[j].sources)), ())
+                     if roots[i].isdisjoint(roots[j])), ())
         if goal in conflicts:
             kind = "conflict"
         elif pair:

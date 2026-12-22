@@ -79,13 +79,13 @@ class _Question:
         self.task = result.task
         self.answered = set(result.answers)
         self.confirmed = {a.goal for a in result.audit if a.disjoint and a.goal in self.answered}
-        self.raw = path_groups(app, self.task, result.audit, None, {})
+        self.raw = path_groups(app, self.task, result.audit, None, self.task.origins)
         self.groups = _groups(app, result)
         self.gaps = tuple(_gaps(app, result, self.groups))
 
     def accepts(self, keys):
-        # First reproduce the existing material-ID checks, including optional
-        # corroboration. Then apply the stricter declared originals per premise.
+        # Honor known copies even for optional corroboration. The stricter
+        # premise check below also requires every original to be declared.
         live, pairs = support(self.raw, self.task, possible=True, withhold=False, retained=keys)
         if any(not live[g] for g in self.answered) or any(not pairs[g] for g in self.confirmed):
             return False

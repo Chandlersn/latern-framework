@@ -43,6 +43,8 @@ from .operation_triggers import (TRIGGER_TEMPLATES, OperationTrigger, TriggeredC
                                  triggers_from_findings, triggers_from_reduction,
                                  generate_candidates, grade_candidate, benefit_eligible)
 from .operation_activation import ActivationRecord, OperationActivationManager
+from .coordination import coordinate_projections
+from .cooperative_projection import ReprojectionSession
 from .experiment_matrix import (PARTITION_ROLES, ExperimentSplit, StrategyResult,
                                 StrategyScore, ExperimentMatrix)
 
@@ -69,7 +71,7 @@ __all__ = ["SearchResult", "stop_reason", "PartitionIdentity", "partition_indepe
            "APPROVED_TEMPLATES", "OperationCandidate", "OperationCandidateReview", "review_candidate",
            "TRIGGER_TEMPLATES", "OperationTrigger", "TriggeredCandidate", "triggers_from_findings",
            "triggers_from_reduction", "generate_candidates", "grade_candidate", "benefit_eligible",
-           "ActivationRecord", "OperationActivationManager",
+           "ActivationRecord", "OperationActivationManager", "coordinate_projections", "ReprojectionSession",
            "PARTITION_ROLES", "ExperimentSplit", "StrategyResult", "StrategyScore", "ExperimentMatrix",
            "PluginManifest", "ProjectionRequest", "ProjectionResponse", "ProjectionPlugin",
            "RouteReview", "synthesize", "DimensionHypothesis", "DimensionRequest",

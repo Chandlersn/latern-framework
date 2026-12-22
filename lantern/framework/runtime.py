@@ -8,8 +8,9 @@ import json
 
 from .agent_contracts import (ActionProposal, AgentEvent, AgentState, AgentTask,
                               DerivedClaim, EvidenceRecord, ProjectionRecord)
-from .contracts import Limits, Task, names
+from .contracts import Limits, Task, fingerprint, names
 from .dynamic_modules import DynamicModuleManager
+from . import projection_proof as proof
 from .tool_runtime import ReadOnlyToolRegistry
 
 
@@ -143,11 +144,8 @@ class AgentRuntime:
         }
 
     def _projection_record(self, projection_task, domain, result, stale,
-                           initial_snapshot, after_snapshot, projection_id=None,
+                           initial_snapshot, after_snapshot, projection_id,
                            evidence_refs=(), claim_refs=()):
-        if projection_id is None:
-            completed = sum(event.kind == "projection_completed" for event in self.state.events)
-            projection_id = f"projection-{self.state.task.task_id}-{completed + 1}"
         record = ProjectionRecord(
             projection_id=projection_id,
             task_id=self.state.task.task_id,
@@ -176,7 +174,7 @@ class AgentRuntime:
         )
         return record
 
-    def _projection_evidence(self, projection_task, result, projection_id, stale):
+    def _projection_evidence(self, projection_task, result, projection_id, stale, scope):
         """Materialize public evidence descriptions and derived answer claims."""
         source_scope = f"{projection_task.subject}@{projection_task.revision}"
         records = []
@@ -202,20 +200,17 @@ class AgentRuntime:
                     status=observation.status,
                     value=observation.value,
                     source=observation.source,
+                    source_id=proof.source_id(scope, observation.source),
                     source_scope=source_scope,
                     projection_id=projection_id,
                     lifecycle=lifecycle,
                 ))
-        evidence_refs = tuple(record.evidence_id for record in records)
-        rule_refs = tuple(sorted({
-            review.proposal.rule
-            for cycle in result.cycles
-            for review in cycle.reviews
-            if review.status == "accepted"
-        }))
+        paths = proof.supported_paths(result, records)
         claim_status = "stale" if stale else ("verified" if result.status == "resolved" else "candidate")
-        claims = tuple(
-            DerivedClaim(
+        claims = []
+        for key, value in result.answers.items():
+            evidence_refs, rule_refs = proof.dependencies(paths[key])
+            claims.append(DerivedClaim(
                 claim_id=f"{projection_id}/claim-{key}",
                 task_id=self.state.task.task_id,
                 subject=projection_task.subject,
@@ -228,15 +223,14 @@ class AgentRuntime:
                 rule_refs=rule_refs,
                 source_scope=source_scope,
                 reason=None if claim_status == "verified" else result.status,
-            )
-            for key, value in result.answers.items()
-        )
-        return tuple(records), claims
+            ))
+        return tuple(records), tuple(claims), paths
 
     def project(self, projection_task, *, domain=None, capabilities=(), axis_keys=None,
                 rules=(), facts=None, reader=None, proposer=None, memory=None,
                 limits=None, version=None, quality_store=None,
-                include_unrated=True, minimum_axis_score=0.0):
+                include_unrated=True, minimum_axis_score=0.0, invocation_id=None,
+                actor_id="local", material_version=None, documents_digest=None):
         """Run one Lantern projection inside the agent lifecycle.
 
         A dynamic module snapshot is taken after requested capabilities are
@@ -287,6 +281,13 @@ class AgentRuntime:
                 )
             else:
                 snapshot = self.modules.snapshot() if self.modules is not None else None
+            scope = proof.identity(self.state.task, projection_task, domain.version,
+                                   invocation_id=invocation_id, actor_id=actor_id,
+                                   material_version=material_version)
+            projection_id = proof.projection_id(scope)
+            if any(e.payload.get("projection_id") == projection_id for e in self.state.events):
+                raise ValueError("projection already recorded, reuse the existing bundle")
+            digest = proof.input_digest(projection_task, domain, facts, documents_digest, memory, limits)
             result = domain.run(projection_task, facts, reader=reader, proposer=proposer,
                                 memory=memory, limits=limits)
         except Exception:
@@ -311,9 +312,8 @@ class AgentRuntime:
             phase = "revise"
         else:
             phase = "fail"
-        completed = sum(event.kind == "projection_completed" for event in self.state.events)
-        projection_id = f"projection-{self.state.task.task_id}-{completed + 1}"
-        evidence, claims = self._projection_evidence(projection_task, result, projection_id, stale)
+        evidence, claims, paths = self._projection_evidence(
+            projection_task, result, projection_id, stale, scope)
         evidence_refs = tuple(record.evidence_id for record in evidence)
         claim_refs = tuple(claim.claim_id for claim in claims)
         payload = self._projection_record(
@@ -323,6 +323,9 @@ class AgentRuntime:
         payload["projection_spent"] = payload["spent"]
         payload["evidence_refs"] = evidence_refs
         payload["claim_refs"] = claim_refs
+        payload["domain_digest"] = proof.domain_digest(domain)
+        payload["axis_digests"] = {r.axis: fingerprint(domain.axes[r.axis]) for r in evidence}
+        payload["provenance"] = proof.seal(payload, scope, digest, paths, evidence, claims)
         event = self._event("projection_completed", phase, payload)
         self.state = replace(
             self.state,
