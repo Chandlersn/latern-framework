@@ -14,6 +14,26 @@ export function configValue(config, key, fallback) {
   return value === undefined || value === null || value === '' ? fallback : value
 }
 
+// Windows ships a "python.exe" stub under WindowsApps that opens the Store and
+// exits 9009 without running anything. A bare "python" config therefore fails
+// on machines where py is the real launcher. Prefer the configured path, but
+// fall back to the Windows launcher when resolution lands on that stub.
+const WINDOWS_STUB = /[\\/]WindowsApps[\\/]python(?:3)?\.exe$/i
+
+export async function resolveInterpreter(ctx, python, signal) {
+  const executable = await ctx.subprocess.resolveExecutable(python, undefined, signal)
+  if (!WINDOWS_STUB.test(executable)) return executable
+  for (const candidate of ['py', 'python3']) {
+    try {
+      const resolved = await ctx.subprocess.resolveExecutable(candidate, undefined, signal)
+      if (resolved && !WINDOWS_STUB.test(resolved)) return resolved
+    } catch {
+      // Candidate not available; try the next one.
+    }
+  }
+  throw new Error(`Lantern requires a real Python interpreter; resolved "${python}" to the WindowsApps stub`)
+}
+
 function selectionFor(exec, config) {
   const selected = exec?.agent?.model?.current?.()
   const provider = selected?.provider ?? config?.provider
@@ -154,7 +174,7 @@ export async function runLocalOperation(ctx, exec, operation, request, config) {
   const scope = operationScope(exec?.signal, timeoutMs)
   let child
   try {
-    const executable = await ctx.subprocess.resolveExecutable(python, undefined, scope.signal)
+    const executable = await resolveInterpreter(ctx, python, scope.signal)
     const argv = [executable, '-m', 'lantern.plugin_host', '--provider', 'none']
     const stateDir = configValue(config, 'stateDir', null)
     if (stateDir) argv.push('--state-dir', stateDir)
@@ -208,7 +228,7 @@ export async function runProjection(ctx, exec, args, config) {
   let child
   try {
     route = selectionFor(exec, config)
-    const executable = await ctx.subprocess.resolveExecutable(python, undefined, scope.signal)
+    const executable = await resolveInterpreter(ctx, python, scope.signal)
     child = ctx.subprocess.spawn({
       argv: [executable, '-m', 'lantern.plugin_host', '--provider', 'host'],
       cwd: root,

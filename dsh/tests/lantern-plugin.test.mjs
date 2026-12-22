@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { name, inject, apply } from '../lantern-plugin.mjs'
+import { resolveInterpreter } from '../lib/bridge.mjs'
 import { documents as studySources, inspectRun, tasks } from '../studies/prompt.mjs'
 import { questionSheet, reviewFirst } from '../studies/review.mjs'
 
@@ -573,5 +574,34 @@ test('extended deterministic tools execute without the model', async () => {
     objective: 'validated', fit_counts: [10, 10], fit_errors: [1, 2],
     validation_partition: { source: 'b', version: 'v1', fingerprint: 'b1' },
   }, exec), /validation_counts/)
+})
+
+test('python resolution falls back from WindowsApps stub to the real launcher', async () => {
+  const stub = 'C:\\Users\\lyq\\AppData\\Local\\Microsoft\\WindowsApps\\python.exe'
+  const launcher = 'C:\\Users\\lyq\\AppData\\Local\\Programs\\Python\\Launcher\\py.exe'
+  const seen = []
+  const ctx = {
+    subprocess: {
+      async resolveExecutable(command) {
+        seen.push(command)
+        return command === 'python' ? stub : launcher
+      },
+    },
+  }
+  assert.equal(await resolveInterpreter(ctx, 'python'), launcher)
+  assert.deepEqual(seen, ['python', 'py'])
+})
+
+test('python resolution keeps a configured real path untouched', async () => {
+  const configured = join(root, '.venv', 'Scripts', 'python.exe')
+  const ctx = {
+    subprocess: {
+      async resolveExecutable(command) {
+        assert.equal(command, configured)
+        return configured
+      },
+    },
+  }
+  assert.equal(await resolveInterpreter(ctx, configured), configured)
 })
 
