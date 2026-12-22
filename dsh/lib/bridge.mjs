@@ -1,9 +1,10 @@
-// The bundle is installed independently of the Lantern checkout.  Keep the
-// defaults portable and let the profile select the checkout and interpreter.
-// `LANTERN_ROOT` and `LANTERN_PYTHON` are useful for headless launches where a
-// profile patch is inconvenient.
-const DEFAULT_ROOT = process.env.LANTERN_ROOT || process.cwd()
-const DEFAULT_PYTHON = process.env.LANTERN_PYTHON || 'python'
+// The bundle is installed independently of the Lantern checkout. Python core
+// location is NOT inferable from process.cwd(): an agent session may start in
+// any directory, and a bare "python" may be a WindowsApps stub. Both root and
+// python are explicit install configuration; missing values fail loudly with
+// instructions instead of silently running a broken interpreter.
+const DEFAULT_ROOT = process.env.LANTERN_ROOT || null
+const DEFAULT_PYTHON = process.env.LANTERN_PYTHON || null
 const DEFAULT_MAX_TOKENS = 1024
 const DEFAULT_GRACE_MS = 1000
 export const DEFAULT_TIMEOUT_MS = 120000
@@ -12,6 +13,21 @@ const MAX_LINE_BYTES = 2 * 1024 * 1024
 export function configValue(config, key, fallback) {
   const value = config?.[key]
   return value === undefined || value === null || value === '' ? fallback : value
+}
+
+export function requirePythonConfig(config) {
+  const python = configValue(config, 'python', DEFAULT_PYTHON)
+  const root = configValue(config, 'root', DEFAULT_ROOT)
+  if (!python || !root) {
+    const missing = [!python && 'python', !root && 'root'].filter(Boolean).join(' and ')
+    throw new Error(
+      `Lantern needs ${missing} in the bundle config. Set LANTERN_ROOT/LANTERN_PYTHON ` +
+      'or put root/python in the profile patch: root is the Lantern checkout (or ' +
+      'a workspace where lantern is importable) and python is the interpreter with ' +
+      'the lantern package installed.',
+    )
+  }
+  return { python, root }
 }
 
 // Windows ships a "python.exe" stub under WindowsApps that opens the Store and
@@ -179,8 +195,7 @@ async function readJsonLine(state, stream) {
 
 export async function runLocalOperation(ctx, exec, operation, request, config) {
   // Local operations need no model bridge: they run entirely in the Python host.
-  const python = configValue(config, 'python', DEFAULT_PYTHON)
-  const root = configValue(config, 'root', DEFAULT_ROOT)
+  const { python, root } = requirePythonConfig(config)
   const timeoutMs = Number(configValue(config, 'timeoutMs', DEFAULT_TIMEOUT_MS))
   const scope = operationScope(exec?.signal, timeoutMs)
   let child
@@ -231,8 +246,7 @@ export async function runLocalOperation(ctx, exec, operation, request, config) {
 }
 
 export async function runProjection(ctx, exec, args, config) {
-  const python = configValue(config, 'python', DEFAULT_PYTHON)
-  const root = configValue(config, 'root', DEFAULT_ROOT)
+  const { python, root } = requirePythonConfig(config)
   const timeoutMs = Number(configValue(config, 'timeoutMs', DEFAULT_TIMEOUT_MS))
   const scope = operationScope(exec?.signal, timeoutMs)
   let route

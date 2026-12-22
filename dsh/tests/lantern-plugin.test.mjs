@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { name, inject, apply } from '../lantern-plugin.mjs'
-import { resolveInterpreter } from '../lib/bridge.mjs'
+import { resolveInterpreter, requirePythonConfig } from '../lib/bridge.mjs'
 import { documents as studySources, inspectRun, tasks } from '../studies/prompt.mjs'
 import { questionSheet, reviewFirst } from '../studies/review.mjs'
 
@@ -531,7 +531,7 @@ test('local operations terminate the host when the plugin timeout expires', asyn
     subprocess: hangingSubprocessRuntime(calls),
     llm: { async *stream() { throw new Error('timeout test must not call the model') } },
   }
-  apply(ctx, { python: 'python', timeoutMs: 5 })
+  apply(ctx, { python: 'python', root: root, timeoutMs: 5 })
   await assert.rejects(
     () => registered.find((definition) => definition.name === 'lantern_architecture')
       .execute({}, { signal: new AbortController().signal }),
@@ -619,6 +619,14 @@ test('python resolution keeps a configured real path untouched', async () => {
     },
   }
   assert.equal(await resolveInterpreter(ctx, configured), configured)
+})
+
+test('python config is required and names the missing fields', () => {
+  assert.throws(() => requirePythonConfig({}), /python and root/)
+  assert.throws(() => requirePythonConfig({ python: 'py' }), /root/)
+  assert.throws(() => requirePythonConfig({ root: '/tmp' }), /python/)
+  assert.deepEqual(requirePythonConfig({ python: 'py', root: '/tmp' }),
+    { python: 'py', root: '/tmp' })
 })
 
 test('python resolution reports all candidates failing', async () => {

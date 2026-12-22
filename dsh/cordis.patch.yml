@@ -2,9 +2,13 @@
     - id: lantern-projection
       name: lantern-dsh-plugin
       config:
-        # Set LANTERN_ROOT / LANTERN_PYTHON in the host environment, or replace
-        # these two values in the profile patch after installation.
-        root: !!js process.env.LANTERN_ROOT ?? process.cwd()
-        python: !!js process.env.LANTERN_PYTHON ?? 'python'
+        # root and python are required install configuration. root is the Lantern
+        # checkout (or a workspace where lantern is importable); python is the
+        # interpreter with the lantern package installed. Set these in the host
+        # environment or replace them in the profile patch after installation.
+        # Missing values fail with an actionable error rather than a silent cwd
+        # / stub-python fallback.
+        root: !!js process.env.LANTERN_ROOT ?? null
+        python: !!js process.env.LANTERN_PYTHON ?? null
         maxTokens: 1024
         timeoutMs: 120000

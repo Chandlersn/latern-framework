@@ -44,14 +44,18 @@ host，`lantern_project` 之外的七个工具不会触发模型调用。
 `profile.patch.yml`，例如 `dsh --profile web --patch D:\探索\dsh\profile.patch.yml`。
 这个 patch 直接挂载本地插件文件，适合先验证工具注册和实时模型调用。
 
-`cordis.patch.yml` 只是本仓库的可运行示例。复制仓库到其他位置或安装到另一台机器时，
-如果使用源码，将 bundle 配置中的 `root` 改为仓库根目录，`python` 改为包含
-`lantern-framework` 的 Python 可执行文件。如果先把 Python 包安装到虚拟环境，
-`python` 指向该环境即可，`root` 只需是可访问的工作目录。也可以设置
-`LANTERN_ROOT` 和 `LANTERN_PYTHON` 环境变量，让默认配置在 headless 启动中生效。
-这个 npm bundle 不会替宿主安装 Python 运行时或写入凭据。
-需要独立安装 Python 核心时，可以在仓库根目录执行 `python -m pip install .`，再让
-`LANTERN_PYTHON` 指向同一个解释器。
+`root` 与 `python` 是必填安装配置，不会从会话工作目录推断。复制到另一台机器时，
+把 bundle 配置中的 `root` 设为 Lantern 源码根目录（或可 import `lantern` 的工作目录），
+`python` 设为装有 `lantern` 包的解释器。也可设置 `LANTERN_ROOT` 和
+`LANTERN_PYTHON` 环境变量，让默认配置在 headless 启动中生效。两者缺任一项，工具会
+返回明确的安装错误并指出缺哪个字段，而不是在某个随机工作目录里静默启动失败。
+
+这个 npm bundle 不包含 Python 运行时，也不会替宿主安装依赖或写入凭据。两种安装方式：
+- 源码 checkout：`root` 指向仓库根目录，`python` 指向该仓库的虚拟环境解释器。
+- 独立安装：在仓库根目录执行 `python -m pip install .`，`python` 指向安装该包的解释器，
+  `root` 设为可访问的工作目录（此时包从解释器站点目录导入，不依赖 `root` 源码）。
+注意 `python` 必须是真正装有 `lantern` 的解释器；Windows 上 `python` 常指向
+WindowsApps 占位符，此时应显式指定解释器路径或 `py` 启动器对应的真实解释器。
 如果要启用跨会话 distill memory，可以在 bundle config 中增加 `stateDir`，并在
 调用 `lantern_distill` 时传入 `store_key`。后续会话使用同一个 `store_key` 和
 `restore: true` 读取并校验保存的状态。
