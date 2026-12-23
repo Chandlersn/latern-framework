@@ -17,6 +17,7 @@ class ArchitectureTests(unittest.TestCase):
     def test_runtime_modules_have_one_canonical_layer(self):
         self.assertEqual(layers_for("lantern.framework.engine"), ("kernel",))
         self.assertEqual(layers_for("lantern.framework.plugin"), ("plugin",))
+        self.assertEqual(layers_for("lantern.framework.knowledge.planning"), ("knowledge",))
         self.assertEqual(layers_for("lantern.cli"), ("host",))
         self.assertEqual(layers_for("lantern.example_study"), ("research",))
         self.assertEqual(layers_for("lantern.framework.operation_catalog"), ("reasoning",))

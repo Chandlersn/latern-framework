@@ -210,6 +210,24 @@ class ProjectionRequest(Exportable):
         object.__setattr__(self, "facts", frozen(facts))
         object.__setattr__(self, "documents", documents)
 
+    def select_axes(self):
+        """Use the same eligibility gate for dry planning and execution."""
+        if self.axes and (self.axis_keys or self.capabilities):
+            raise ValueError("explicit axes cannot be combined with dynamic module selectors")
+        if self.quality_store is None and not self.include_unrated:
+            raise ValueError("include_unrated=False requires a quality store")
+        if not self.axes or self.quality_store is None:
+            return self.axes, ()
+        specs = {spec.key: spec for spec in self.axis_specs}
+        selected = self.quality_store.filter_specs(
+            tuple(specs.get(axis.key, AxisSpec(axis)) for axis in self.axes),
+            include_unrated=self.include_unrated, minimum_score=self.minimum_axis_score,
+        )
+        if not selected:
+            raise ValueError("axis quality gate selected no axes")
+        retained = {spec.key for spec in selected}
+        return tuple(spec.axis for spec in selected), tuple(a.key for a in self.axes if a.key not in retained)
+
     def task(self):
         """Build the core projection task without exposing execution callbacks."""
         return Task(self.subject, self.goals, revision=self.revision)
@@ -352,7 +370,8 @@ class ProjectionPlugin:
         return {"reader": TextReader(task, documents, model),
                 "proposer": ModelProposer(model)}
 
-    def project(self, request, *, model=None, reader=None, proposer=None, memory=None):
+    def project(self, request, *, model=None, reader=None, proposer=None, memory=None,
+                preferred_axes=(), reorder=None, stop_guard=None):
         """Execute one bounded projection and return a replayable response."""
         if not isinstance(request, ProjectionRequest):
             raise TypeError("request must be a ProjectionRequest")
@@ -367,28 +386,12 @@ class ProjectionPlugin:
             raise TypeError("proposer must be callable or None")
         if model is not None and reader is None and not request.documents:
             raise ValueError("a model reader requires at least one document")
-        if request.axes and (request.axis_keys or request.capabilities):
-            raise ValueError("explicit axes cannot be combined with dynamic module selectors")
-        explicit_axes = request.axes
-        excluded = ()
-        if request.quality_store is None and not request.include_unrated:
-            raise ValueError("include_unrated=False requires a quality store")
-        if explicit_axes and request.quality_store is not None:
-            specs_by_key = {spec.key: spec for spec in request.axis_specs}
-            specs = tuple(specs_by_key.get(axis.key, AxisSpec(axis))
-                          for axis in explicit_axes)
-            selected_specs = request.quality_store.filter_specs(
-                specs,
-                include_unrated=request.include_unrated,
-                minimum_score=request.minimum_axis_score,
-            )
-            if not selected_specs:
-                raise ValueError("axis quality gate selected no axes")
-            explicit_axes = tuple(spec.axis for spec in selected_specs)
-            retained = {a.key for a in explicit_axes}
-            excluded = tuple(a.key for a in request.axes if a.key not in retained)
+        explicit_axes, excluded = request.select_axes()
+        if (preferred_axes or reorder is not None or stop_guard is not None) and not explicit_axes:
+            raise ValueError("ordering hints require explicit axes")
         facts = {k: v for k, v in request.facts.items() if k not in excluded}
-        domain = (Lantern(explicit_axes, request.rules, version=request.version)
+        domain = (Lantern(explicit_axes, request.rules, version=request.version,
+                          preferred_axes=preferred_axes, reorder=reorder, stop_guard=stop_guard)
                   if explicit_axes else None)
         runtime = AgentRuntime(
             request.agent_task(self.manifest.plugin_id), self.registry,

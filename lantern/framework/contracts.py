@@ -87,8 +87,13 @@ def source_roots(sources, origins):
     return frozenset(root for source in sources for root in origins.get(source, (source,)))
 
 
+def scalar_key(value):
+    """Rules can distinguish booleans, integers and the two signs of float zero."""
+    return type(value), value.hex() if type(value) is float else value
+
+
 def same(a, b):
-    return type(a) is type(b) and a == b
+    return scalar_key(a) == scalar_key(b)
 
 
 def _plain(value):

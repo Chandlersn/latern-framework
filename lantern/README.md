@@ -15,6 +15,8 @@
 | `framework/evaluation/` | 关系、预算、条件与实验计分 | `tests/evaluation/` |
 | `framework/operations/` | 提议、试用、激活与撤回 | `tests/operations/` |
 | `framework/agents/` | 模块、权限、证据、协作和状态 | `tests/agents/` |
+| [framework/knowledge/](framework/knowledge/__init__.py) | 实验接口 [CLIS 关系网](framework/knowledge/graph.py)、[选轴与重规划](framework/knowledge/planning.py)、[验算与自照](framework/knowledge/projection.py) | [关系](tests/knowledge/test_clis.py) · [同条件对照](tests/knowledge/test_clis_contribution.py) · [选轴](tests/knowledge/test_planning.py) · [改道](tests/knowledge/test_replanning.py) |
+| [投影内核查](../docs/research/axes/CLIS_CONTRIBUTION.md) | [停止](framework/knowledge/stopping.py)、[追问](framework/knowledge/questioning.py)、[试算复用](framework/knowledge/replay.py) | [停止](tests/knowledge/test_stopping.py) · [穷举](tests/knowledge/test_stopping_oracle.py) · [追问](tests/knowledge/test_questioning.py) · [配对实验](tests/knowledge/question_cases.py) · [复用](tests/knowledge/test_case_reuse.py) · [四路对照](tests/knowledge/replay_cases.py) |
 | [framework/plugin.py](framework/plugin.py) · `framework/providers/` | 插件 API 和模型适配 | `tests/integration/` |
 | `discrete/` | 有限情形推理与[阈值](discrete/threshold.py) | `tests/discrete/` |
 | [studies/](studies/README.md) · `examples/` · `data/` | 实验、示例和原件 | `tests/studies/` 及相应领域测试 |
@@ -30,7 +32,7 @@ Lantern 把一个信息点放到灯芯位置，把可观察问题组织成骨架
 | 理论对象 | 工程含义 |
 |---|---|
 | 灯芯 | 当前任务、主题或需要回答的目标 |
-| 骨架 | Axis、Principle、Rule、Operator 和来源范围 |
+| 骨架 | Axis、经确认的 CLIS 关系边、Principle、Rule、Operator 和来源范围 |
 | 光线 | 一次观察、一次规则推导或一个候选解释 |
 | 交叉点 | 对齐到同一对象或过程的联合观察 |
 | 二次投影 | 对已有关系再次切分、比较或递归展开 |

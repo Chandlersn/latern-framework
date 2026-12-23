@@ -22,9 +22,41 @@ flowchart TB
     E[Evidence Layer\nEvidenceRecord · DerivedClaim · EvidenceIndex]
     Q[Quality Layer\nAxisFeedback · AxisQualityStore]
     T[State Store\nProjection bundle · JsonStateStore]
+    V[人工复核\n候选内容 · 来源 · 变更摘要]
+    G[CLISGraph\n概念 · 关系 · 版本]
+    B[CLISPlan\n候选路径 · 共同依赖 · 读取预算]
+    U[可选的动态重规划\n剩余路径 · 剩余预算]
+    F[可选的停止检查\n联合复算 · 中间量冲突]
+    J[可选的逐项追问\n单轴翻转 · 预算内的证明路径]
+    W[本次投影的试算表\n严格匹配完整取值]
+    R[CLISProjection\n行为验算 · 最多两层自照]
 
     H --> C
     C --> P
+    H -->|节点与边候选| V
+    V -->|人工确认| G
+    G -->|已绑定规则与边版本| P
+    G -->|可选 · 预先规划| B
+    Q -->|可用轴| B
+    B -->|读取优先级| P
+    B -->|预计依赖与费用| R
+    B -->|首轮计划| U
+    K -->|本轮失效项与实际来源| U
+    U -->|下一轮优先轴| K
+    U -->|调整记录| R
+    H -->|有限取值依据与必查项| F
+    K -->|实读结果与候选答案| F
+    F -->|继续核查或允许停止| K
+    F -->|试算记录| R
+    F -->|可选 · 保存局部复算摘要| W
+    W -->|同条件下复用| F
+    F -->|存在反例和可查项| J
+    J -->|仅建议下一项读数| K
+    J -->|排序或预算预测| R
+    P -->|实际支持路径| R
+    H -->|行为记录| R
+    R -->|修订候选| V
+    G -->|审计归档| T
     P --> L
     P --> M
     P --> S
@@ -41,7 +73,17 @@ flowchart TB
     P --> H
 ```
 
-Lantern 的投影路径保持单向可审计。
+Python 宿主可选用 [CLIS 关系网](../theory/CLIS.md)。普通投影仍可直接调用插件。知识层引用已登记的运算，按关系版本记录推导。模型可以提议候选，变更权限由宿主的人工复核通道掌握。自照给出结论或下一步，修订生效后另起一次投影。
+
+取证前，`CLISGraph.plan` 复用 `ProjectionRequest.select_axes` 与 `Lantern.plan`，按[单项撤回判据](../research/axes/CLIS_SELECTION.md)比较候选轴集合。取证时，显式传入计划才能让 `choose_paths` 优先安排建议读数。未进入建议集合的路径仍参与原定核查。
+
+设置 `graph.project(..., plan=plan, adaptive=True)` 时，每次投影创建独立的重规划对象。内核在一批读取和规则核查完成后传入来源编号、不可用轴、受阻边和费用。重规划只可返回合格轴的读取优先级。内核仍控制证据、冲突、预算和停止。重规划不占用行为验算后的两层自照。`trial.comparison.replans` 记录每次调整，`pending_checks` 列出待核查的替代路径。
+
+`graph.project(..., stopping=policy)` 可单独使用，也可与重规划组合。内核先处理指定的直接读数。允许提前停止时，[停止检查](../research/axes/CLIS_STOPPING.md)用经确认可重复试算的规则核对所有目标和中间量。试算记录在 `trial.stopping`，不调用宿主模型，不写入证据。
+
+仍有可能的反例时，默认沿用原路径调度。`StopPolicy` 的 `next_question="budget"` 可选择[预算内追问](../research/axes/CLIS_QUESTIONING.md)，只向内核建议下一项读数。内核重新检查该项是否仍在待查路径上、是否可负担，按实际结果更新所有路径。追问不占用行为验算后的两层自照。
+
+显式启用 [`reuse_cases=True`](../research/axes/CLIS_CONTRIBUTION.md) 时，停止检查可以在本次投影内复用相同完整赋值的试算摘要。已读事实、支持路径与待查项仍以当前轮次为准。表不进入证据库或跨会话存储，投影结束即释放。以下时序展示共用的单次投影。
 
 ```mermaid
 sequenceDiagram
@@ -74,6 +116,7 @@ sequenceDiagram
 | reasoning | 反思、演化、关系、条件、前提和结构审查 | `framework/` 下的 `reasoning/`、`evaluation/`、`projection/`、`operations/` | kernel |
 | lifecycle | Agent 状态、动态模块、权限、工具、轴质量和持久化 | `framework/agents/` 和 `framework/operations/` 内的激活、试用模块 | foundation、kernel |
 | plugin | 宿主边界、模型适配和证据索引 | `framework/plugin.py`、`framework/providers/`、`framework/agents/evidence_index.py` | kernel、lifecycle |
+| knowledge | CLIS 关系审阅、选轴与重规划、停止与追问、局部试算、行为验算与修订 | [graph.py](../../lantern/framework/knowledge/graph.py)、[planning.py](../../lantern/framework/knowledge/planning.py)、[stopping.py](../../lantern/framework/knowledge/stopping.py)、[questioning.py](../../lantern/framework/knowledge/questioning.py)、[replay.py](../../lantern/framework/knowledge/replay.py)、[projection.py](../../lantern/framework/knowledge/projection.py) | foundation、kernel、plugin、lifecycle |
 | host | 进程和用户入口 | `cli.py`、`__main__.py`、包公开导出 | plugin、lifecycle |
 | research | 早期发现 API、实验脚本、报告和数据 | `discrete/`、`studies/`、`examples/`、`data/` | foundation |
 

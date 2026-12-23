@@ -1,6 +1,6 @@
 # Lantern 最新开发迭代计划
 
-更新于 2026-12-22
+更新于 2026-12-23
 
 本文件覆盖此前路线版本，是当前唯一的后续开发计划。历史实验记录、理论推演和已完成实现保留在各自文档中，不再把旧阶段表当作当前进度。
 
@@ -19,13 +19,19 @@
 - 用 `evolution` 试用候选，区分 accepted、no_gain、unused、conflict 和丢失必保项。
 - 用 `retention`、`reduction` 和 `distillation` 精简后重新推导。
 - 用 `RelationAxis` 保存关系投影的原始计数、条件顺序和回溯链。
+- 用 [`CLISGraph`](../theory/CLIS.md) 管理经人工确认的关系网。在 Python 中按边版本投影、对照行为结果、复核共同依赖并提交修订。
+- 用 [`CLISGraph.plan`](../research/axes/CLIS_SELECTION.md) 在读数前识别共同边、原理、读数和原件。宿主可显式采用读取优先级，并查看计划和执行的差异。
+- 用 [`StopPolicy`](../research/axes/CLIS_STOPPING.md) 指定必须取得的读数，并在声明的有限范围内核查未读路径对目标和中间量的影响。证据与假设反例分别记录。
+- 用 [`next_question="budget"`](../research/axes/CLIS_QUESTIONING.md) 比较各首问在剩余费用和轮次内可以排除哪些反例、查实哪些冲突。默认沿用原路径调度。
+- 用 [`reuse_cases=True`](../research/axes/CLIS_CONTRIBUTION.md) 在同一次投影中复用完整赋值相同的本地试算，分别计入新试算与复用次数。
+- 在取证中可选用 `adaptive=True`，按剩余预算和路径调整下一批优先轴，记录未完成的核查和新增共同依赖。
 - 用 `ConditionSession` 根据已知分支选择下一项已授权条件。
 - 用 `DynamicAxisCatalog`、`DynamicRuleCatalog` 和质量门控管理版本化能力。
 - 通过 DSH 插件暴露八个工具和九个 host operation（M2 增加 review_operation）。
 
 ### 本次复审后的执行顺序
 
-**当前先迭代[从用户问题生成第一批观察轴的系统提示词](../../dsh/README.md#从用户问题生成第一批轴)。** 本轮保留单 Agent 和原工具协议，由宿主在调用前生成本次 `axes` 和 `goals`。先观察新提示的真实效果，再决定是否需要额外的结构化筛选。框架自指放在整个路线的最后。逐项证据见[系统复审](SYSTEM_AUDIT.md)。
+**当前关注选轴与判断依据之间的联系。** 继续由宿主[从用户问题生成首轮观察轴](../../dsh/README.md#从用户问题生成第一批轴)，保留单 Agent 和原工具协议。CLIS 先检查已发生的投影，最多两层。行为冲突触发复核，修订须经人工确认。自动改写选轴策略或框架本身仍放在最后。逐项证据见[系统复审](SYSTEM_AUDIT.md)。
 
 | 顺序 | 关联阶段 | 交付物 | 通过条件 |
 | --- | --- | --- | --- |
@@ -38,7 +44,7 @@
 
 **下一批待办**
 
-1. [动态选轴](../research/axes/ADAPTIVE_AXES.md)和[缺失后改道](../research/axes/EVIDENCE_RECOVERY.md)已完成离线对照。下一步研究在首问之前就考虑来源可能不可用时，怎样选择仍能完成任务的路径。比较单一来源缺失、若干副本同源失效和无缺失三种情况，分别记录最坏判断损失、额外费用与未完成的指定核查。
+1. [首轮选轴](../research/axes/CLIS_SELECTION.md)、[停止检查](../research/axes/CLIS_STOPPING.md)、[预算内追问](../research/axes/CLIS_QUESTIONING.md)和[知识层与试算复用对照](../research/axes/CLIS_CONTRIBUTION.md)已完成合成验证。下一步固定关系网、行为反例和已知错误位置，比较通用复核与按关系类型自照在定位错误边、误改正确边和核查次数上的差异。独立保留无错、同源误导和多处错误对照。算法方向继续检查首轮补全表超限时如何按依赖分解，避免读取或本地计算超支。
    网关恢复后，用当前宿主模型依次验收[原文取证](../research/axes/AXIS_PROMPT_STUDY.md)、[补测问题](../research/axes/AXIS_GROWTH.md)、[共同前提](../research/axes/SHARED_PREMISES.md)、[多因并存](../research/axes/PARTIAL_IDENTIFICATION.md)、动态选轴和缺失后改道。按[首轮复核流程](../research/axes/AXIS_SELECTION.md)记录漏问、错引、误触发、过度归因和后续补救，另核对后续调用是否依赖已核实的读数。
 2. [六组互补证据对照](SYSTEM_AUDIT.md)已完成。下一组协作实验使用宿主当前模型和独立材料，固定单、双角色可见信息，并单列角色权限不同的情形。比较相同证据覆盖下的错误率、遗漏、请求数、token 和耗时。保留单角色默认路径。
 3. [目录绑定、必保目标、跨进程唤醒与多级撤回](../guides/OPERATION_LIFECYCLE.md)的机制测试已通过。接下来在独立材料上检查休眠原因与实际错误是否一致，比较新增覆盖、已有答案损失和额外复核成本。
@@ -48,9 +54,9 @@
 
 - [理论篇](../theory/FOUNDATIONS.md)给出充分性、汇聚和补充信息下界。代码、研究材料、测试和文档按[职责](../design/ARCHITECTURE.md)分开，保留已有库导入与研究命令。
 
-- M0 固定于 `d51fbb3`。本轮审查本地 `main` 的 `e47c423`，较 `8045b85` 增加 15 次提交。
-- Python 706 项、Node 64 项（含本机 DSH 组装与本地子进程调用）通过。两份双预算示例、[插件复核示例](../guides/PLUGIN.md)、[候选唤醒示例](../guides/OPERATION_LIFECYCLE.md)、[按需精简示例](../guides/PLUGIN.md)和[递归组合示例](../guides/PLUGIN.md#递归组合局部投影)均已运行。
-- 本机 DSH 已组装新版 `tool:lantern`。本轮只读新会话仍在进入工具前被本机模型网关拒绝连接，真实模型自行选轴待验收。
+- M0 固定于 `d51fbb3`。2026-12-22 的复审基线为 `e47c423`，本次 CLIS 变更基于 `bce8108`。
+- 当前工作区通过 Python 793 项、Node 70 项，含本机 DSH 组装与本地子进程调用。此前两份双预算示例、[插件复核示例](../guides/PLUGIN.md)、[候选唤醒示例](../guides/OPERATION_LIFECYCLE.md)、[按需精简示例](../guides/PLUGIN.md)和[递归组合示例](../guides/PLUGIN.md#递归组合局部投影)均已运行。
+- [CLIS 合成示例](../../lantern/examples/clis_demo.py)默认只预览。回归使用模拟复核通道，没有正式知识入库。前次 DSH 只读新会话在进入工具前遭遇网关连接失败，真实模型自行选轴与关系提取仍待验收。
 
 ### 当前边界
 

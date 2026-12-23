@@ -115,7 +115,7 @@ def outstanding(audits, task, limits, supplied):
             yield path
 
 
-def choose_paths(paths, task, axes, supplied, has_reader, remaining, limit):
+def choose_paths(paths, task, axes, supplied, has_reader, remaining, limit, *, preferred=()):
     """Choose joint observations, charging a shared prerequisite only once."""
     goals = sorted(task.goals, key=lambda k: (k not in task.protected, -task.weights[k]))
     options = {k: [] for k in goals}
@@ -123,33 +123,38 @@ def choose_paths(paths, task, axes, supplied, has_reader, remaining, limit):
         options[path.route.goal].append(path)
     groups = [group for group in options.values() if group]
 
+    def price(keys):
+        return sum(axes[k].cost for k in keys)
+
+    def rank_readings(missing):
+        # An ordering hint never removes competing routes or relaxes the budget.
+        cost = price(missing)
+        absent = 0 if has_reader else len(missing-supplied)
+        outside = price(missing.difference(preferred)) if preferred else 0
+        return absent, remaining is not None and cost > remaining, outside, cost, len(missing)
+
     def score(batch):
         missing = {k for p in batch for k in p.missing}
-        cost = sum(axes[k].cost for k in missing)
-        absent = 0 if has_reader else len(missing-supplied)
         steps = {k for p in batch for k in p.route.rules}
-        return (absent, cost, len(missing), len(steps),
+        return (rank_readings(missing), len(steps),
                 tuple((p.route.rules, p.route.observations) for p in batch))
 
     if prod(map(len, groups)) <= limit:
         best = min(product(*groups), key=score)
-        cost = score(best)[1]
+        cost = price({k for p in best for k in p.missing})
         if remaining is None or cost <= remaining:
-            return tuple(p.route for p in best), cost, True
+            return tuple(p.route for p in best), cost, not preferred
 
     # Incomplete budgets or oversized products use a bounded greedy schedule.
     selected, shared = [], set()
     for candidates in groups:
         def rank(p):
             extra = set(p.missing)-shared
-            cost = sum(axes[k].cost for k in extra)
-            unavailable = 0 if has_reader else len(extra-supplied)
-            return (unavailable, remaining is not None and cost > remaining,
-                    cost, len(extra), len(p.route.rules), p.route.rules, p.route.observations)
+            return (rank_readings(extra), len(p.route.rules), p.route.rules, p.route.observations)
 
         path = min(candidates, key=rank)
         if remaining is not None:
-            remaining -= rank(path)[2]
+            remaining -= price(set(path.missing)-shared)
         selected.append(path.route)
         shared.update(path.missing)
-    return tuple(selected), sum(axes[k].cost for k in shared), False
+    return tuple(selected), price(shared), False

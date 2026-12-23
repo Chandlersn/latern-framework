@@ -35,7 +35,14 @@ def domain_digest(domain):
     # Exclude executable callbacks. Bind their registered semantics and domain version.
     rules = [(r.key, r.inputs, r.output, r.question, r.principle, r.expression,
               r.operator, r.field) for r in domain.rules.values()]
-    return fingerprint((domain.version, domain.axes, rules))
+    identity = (domain.version, domain.axes, rules)
+    if domain.preferred_axes:
+        identity += (domain.preferred_axes,)
+    if domain.reorder is not None:
+        identity += ("adaptive-order",)
+    if domain.stop_guard is not None:
+        identity += (domain.stop_guard.digest,)
+    return fingerprint(identity)
 
 
 def input_digest(task, domain, facts, documents_digest, memory, limits):

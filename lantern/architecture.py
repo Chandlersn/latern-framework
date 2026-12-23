@@ -90,6 +90,14 @@ LAYERS = (
         ("kernel", "lifecycle"),
     ),
     ArchitectureLayer(
+        "knowledge",
+        "CLIS 关系网",
+        "人工确认概念与关系边，按共同依赖规划观察，复用本次试算并按预算追问，按行为结果复核与修订",
+        ("lantern.framework.knowledge.*",),
+        ("foundation", "kernel", "plugin", "lifecycle"),
+        status="experimental",
+    ),
+    ArchitectureLayer(
         "host",
         "宿主入口",
         "提供 CLI 和 Python 导出，不把业务行动工具写入投影内核",
@@ -126,6 +134,7 @@ PUBLIC_ENTRYPOINTS = (
     "lantern.ProjectionPlugin",
     "lantern.ProjectionRequest",
     "lantern.ProjectionResponse",
+    "lantern.framework.knowledge.CLISGraph",
     "lantern.DynamicModuleManager",
     "lantern.OperationCatalog",
     "lantern.OperationActivationManager",

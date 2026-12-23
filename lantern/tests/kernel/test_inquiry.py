@@ -97,6 +97,22 @@ class SynthesisTests(TestCase):
 
 
 class PlanningTests(TestCase):
+    def test_preference_cannot_outrank_a_feasible_budget_or_skip_joint_costs(self):
+        axes = [Axis("a", "a"), Axis("b", "b", 2)]
+        rules = [rule(g, f, key=g+f) for g in "uvwxy" for f in "ab"]
+        with self.assertRaises(ValueError):
+            Lantern(axes, rules, version="v", preferred_axes=("removed",))
+        app = Lantern(axes, rules, version="v", preferred_axes=("b",))
+        for limit in (24, 64):  # Greedy and exhaustive joint schedules.
+            for budget, expected in ((1, "a"), (2, "b")):
+                result = app.run(task(*"uvwxy"), reader=lambda _, axis: supplied(1, axis.key),
+                                 limits=Limits(route_limit=limit, read_budget=budget, review="available"))
+                self.assertEqual(result.status, "resolved")
+                self.assertEqual(tuple(result.cycles[0].observed), (expected,))
+                self.assertEqual(result.cycles[0].request_cost, budget)
+                self.assertEqual(result.spent, budget)
+                self.assertFalse(result.cycles[0].request_optimal)
+
     def test_bounded_path_selection_is_explicit(self):
         axes = [Axis(k, k) for k in "ab"]
         rules = [rule(g, f, key=g+f) for g in "uvwxy" for f in "ab"]

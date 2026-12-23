@@ -5,7 +5,7 @@ from dataclasses import replace
 from ..core import Axis
 from .bindings import Domain, synthesize
 from .contracts import (Cycle, Limits, Memory, Observation, Plan, Proposal, Result, Review,
-                        Rule, Step, Task, frozen, name, same)
+                        Rule, Step, Task, frozen, name, names, same, scalar_key)
 from .retention import checked_steps, restore, select, stages
 from .reasoning.reflection import expand, reflect
 from .routes import audit_routes, choose_paths, outstanding, routes_for
@@ -51,9 +51,16 @@ def _propose(task, ready, values, proposer):
 class Lantern:
     """Immutable domain bindings. Per-task state lives only in run()."""
 
-    def __init__(self, axes, rules=(), *, version):
+    def __init__(self, axes, rules=(), *, version, preferred_axes=(), reorder=None, stop_guard=None):
         self.version = name(version)
         self.axes = _index(axes, Axis)
+        self.preferred_axes = frozenset(names(preferred_axes))
+        if not self.preferred_axes.issubset(self.axes):
+            raise ValueError("preferred axes must be eligible observations")
+        if reorder is not None and not callable(reorder):
+            raise TypeError("reorder must be a scheduling callback")
+        self.reorder = reorder
+        self.stop_guard = stop_guard
         self.rules = _index(rules, Rule)
         if not self.axes:
             raise ValueError("需要至少一个可观察维度")
@@ -201,7 +208,7 @@ class _TrialChecks:
             v = values[k]
             if type(v) not in (bool, int, float, str):
                 return None
-            arguments.append((k, type(v), v.hex() if type(v) is float else v))
+            arguments.append((k, *scalar_key(v)))
         return rule.operator, rule.field, tuple(arguments)
 
     def has_match(self, rules, values):
@@ -214,6 +221,9 @@ class _Execution:
     def __init__(self, app, task, facts, reader, proposer, memory, limits, *, evidence=None,
                  archive=None, trial_checks=None):
         self.app, self.task, self.limits = app, task, limits
+        self.guard = app.stop_guard
+        self.review_limits = limits if self.guard is None else replace(limits, review="all")
+        self.direct = {}
         self.trial_checks = trial_checks if trial_checks and trial_checks.pure else None
         self.reused_checks = self.restore_checks = 0
         self.reader, self.proposer = reader, proposer
@@ -291,7 +301,7 @@ class _Execution:
             waiting.difference_update(unlocked)
 
     def pending(self, audits):
-        return tuple(outstanding(audits, self.task, self.limits, self.supplied))
+        return tuple(outstanding(audits, self.task, self.review_limits, self.supplied))
 
     @property
     def remaining(self):
@@ -302,9 +312,17 @@ class _Execution:
         return (not path.missing or self.remaining is None or
                 any(self.app.axes[k].cost <= self.remaining for k in path.missing))
 
-    def observe(self, routes, log):
-        for route in routes:
-            order = sorted(route.observations, key=lambda k: k not in self.supplied)
+    def question_costs(self, paths):
+        """Only pending, affordable direct observations may be taken out of a batch."""
+        if self.reader is None:
+            return {}
+        return {k: self.app.axes[k].cost for path in paths for k in path.missing
+                if k not in self.sources and k not in self.unavailable and k not in self.supplied
+                and (self.remaining is None or self.app.axes[k].cost <= self.remaining)}
+
+    def observe(self, groups, log):
+        for keys in groups:
+            order = sorted(keys, key=lambda k: k not in self.supplied)
             for k in order:
                 if k in self.sources:
                     continue
@@ -338,6 +356,8 @@ class _Execution:
                     return "conflict"
                 self.active[k] = obs.value
                 self.sources[k] = obs.source
+                if self.guard is not None:
+                    self.direct[k] = obs.value
 
     def ready(self):
         routes = self.pending(self.audit())
@@ -414,14 +434,34 @@ class _Execution:
     def run(self):
         if not self.complete:
             return self.result("route_limit")
+        preferred = self.app.preferred_axes
+        question = None
         for number in range(1, self.limits.rounds+1):
             observed = dict(self.reused) if number == 1 else {}
             reviews = []
-            paths = tuple(p for p in self.pending(self.audit()) if self.affordable(p))
-            requested, price, optimal = choose_paths(
-                paths, self.task, self.app.axes, self.supplied, self.reader is not None,
-                self.remaining, self.limits.route_limit)
-            stop = self.observe(requested, observed)
+            # Explicit checks need a real observation even if the same key
+            # can also be derived. Charge them before optional routes.
+            required = self.guard.required if self.guard is not None else ()
+            stop = None
+            if required and number == 1:
+                stop = self.observe(((k,) for k in required), observed)
+            paths = () if stop else tuple(p for p in self.pending(self.audit()) if self.affordable(p))
+            if question is not None and question in self.question_costs(paths):
+                # One observation is not itself a proof route. The complete
+                # set of pending routes still participates in ready() and audit().
+                requested, price, optimal = (), self.app.axes[question].cost, False
+                groups = ((question,),)
+            else:
+                requested, price, optimal = choose_paths(
+                    paths, self.task, self.app.axes, self.supplied, self.reader is not None,
+                    self.remaining, self.limits.route_limit, preferred=preferred)
+                groups = (route.observations for route in requested)
+            question = None
+            if required and number == 1:
+                price += self.spent
+                optimal = False
+            if stop is None:
+                stop = self.observe(groups, observed)
             projected = tuple(self.active)
             ready = () if stop else self.ready()
             proposals, cross_checks = (), ()
@@ -455,24 +495,53 @@ class _Execution:
                 log(None, (), stop)
                 return self.result(stop)
 
+            # Only ordering can change between batches. The adviser gets IDs
+            # and costs, never values, derived answers or mutable engine state.
+            if self.app.reorder is not None:
+                unavailable = frozenset(self.unavailable)
+                if self.reader is None:
+                    unavailable = unavailable.union(self.app.axes.keys() - self.supplied)
+                updated = self.app.reorder(
+                    number, sources=frozen(self.sources), unavailable=unavailable,
+                    blocked=frozenset(self.blocked), spent=self.spent, remaining=self.remaining,
+                )
+                if updated is not None:
+                    preferred = frozenset(names(updated))
+                    if not preferred.issubset(self.app.axes):
+                        raise ValueError("reordered axes must be eligible observations")
+
             audits = self.audit()
             todo = self.pending(audits)
-            open_paths = set(todo)
-            pending_rules = {k for p in todo for k in p.route.rules if k not in self.passed}
             unconfirmed = {a.goal for a in audits if a.goal in self.task.confirm and not a.disjoint}
             answers = {k: self.active[k] for k in self.task.goals
                        if k in self.active and k not in unconfirmed}
             missing = set(self.task.goals).difference(answers)
+            unmet = set(required).difference(self.direct)
+            if (self.guard is not None and self.limits.review == "available" and todo
+                    and not missing and not unmet
+                    and not any(outstanding(audits, self.task, self.limits, self.supplied))):
+                costs = self.question_costs(todo) if number < self.limits.rounds else {}
+                attempt = self.guard.assess(number, audits, frozen(self.direct),
+                                            frozenset(self.unavailable), frozen(answers), frozen(costs),
+                                            self.remaining, frozen(self.sources))
+                if attempt.status == "stable":
+                    todo = ()
+                else:
+                    question = attempt.question
+            open_paths = set(todo)
+            pending_rules = {k for p in todo for k in p.route.rules if k not in self.passed}
             need_keys = {k for a in audits for p in a.paths
                          if (a.goal in missing and p.status == "unavailable") or p in open_paths
                          for k in p.missing}
-            needs = tuple(k for k in self.app.axes if k in need_keys)
+            needs = tuple(k for k in self.app.axes if k in need_keys or k in unmet)
             continuing = any(self.affordable(p) for p in todo)
             if continuing and number == self.limits.rounds:
                 stop = "round_limit"
             elif not continuing:
-                if todo:
+                if todo or unmet.difference(self.unavailable):
                     stop = "read_limit"
+                elif unmet:
+                    stop = "needs_evidence"
                 elif unconfirmed.intersection(self.active):
                     stop = "needs_confirmation"
                 elif missing:
@@ -482,7 +551,7 @@ class _Execution:
 
             # Unfinished competing routes must not be bypassed by resuming
             # from a provisional value that looks like a settled answer.
-            if stop and (any(p.route.goal in self.active for p in todo)
+            if stop and (unmet or any(p.route.goal in self.active for p in todo)
                          or any(self.app.rules[k].output in self.active for k in pending_rules)):
                 log(None, (), stop)
                 return self.result(stop, needs=needs)
